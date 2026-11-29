@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- 🏷️ Version de l'appli : augmentée automatiquement par publier-site.cmd à chaque publication -->
-<meta name="app-version" content="1.0.58" data-date="2026-11-27">
+<meta name="app-version" content="1.0.59" data-date="2026-11-29">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <title>AllInOneVision — Lire, écouter, apprendre (FR ↔ AR)</title>
 <script>
@@ -2541,6 +2541,12 @@
   .tbw.tag.tag-x{ background-image:linear-gradient(102deg, transparent 0 .12em, var(--tb-hl) .3em 100%); box-shadow:.3em 0 0 var(--tb-hl); }
   .tb-pickpill{ position:fixed; z-index:9990; display:inline-flex; align-items:center; gap:8px; max-width:calc(100vw - 16px); padding:8px 14px; border:0; border-radius:999px; background:#1B1F27; color:#fff; font:800 13.5px 'Nunito','Inter',sans-serif; box-shadow:0 12px 28px -10px rgba(15,23,42,.6); cursor:pointer; animation:tbkPop .14s ease-out; }
   .tb-pickpill[hidden]{ display:none; }
+  /* 🖍 1.0.59 : la sélection : une couleur pour la surligner, ou la traduire */
+  .tb-pickbar{ cursor:default; padding:5px 6px 5px 8px; gap:6px; }
+  .tb-pk-fl{ display:inline-flex; gap:5px; padding-right:6px; border-right:1px solid rgba(255,255,255,.22); }
+  .tb-pk-c{ width:24px; height:24px; border-radius:50%; border:2px solid rgba(255,255,255,.9); background:rgb(var(--fl)); cursor:pointer; padding:0; flex:none; }
+  .tb-pk-c:hover{ transform:scale(1.12); }
+  .tb-pk-go{ display:inline-flex; align-items:center; gap:8px; min-width:0; border:0; background:transparent; color:inherit; font:inherit; cursor:pointer; padding:3px 8px 3px 2px; }
   .tb-pickpill b{ font-family:'Literata',Georgia,serif; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:52vw; }
   .tb-pickpill span{ font-size:11.5px; opacity:.75; white-space:nowrap; }
   .tb-lbl-h{ font-weight:700; opacity:.75; }
@@ -2872,6 +2878,63 @@
   .tb-s.marked{ background-image:linear-gradient(transparent 62%, rgba(229,72,77,.18) 62%); }
   .tb-mkgo{ position:absolute; left:50%; top:calc(env(safe-area-inset-top, 0px) + 62px); transform:translateX(-50%); z-index:6; border:0; border-radius:999px; padding:9px 16px; background:#E5484D; color:#fff; font:800 14px 'Nunito','Inter',sans-serif; box-shadow:0 10px 24px -10px rgba(229,72,77,.8); cursor:pointer; transition:opacity .35s, transform .35s; }
   .tb-mkgo.out{ opacity:0; transform:translate(-50%, -10px); }
+  /* ============ 🖍 1.0.59 : les surligneurs fluo ============ */
+  ::highlight(tbhl-y){ background-color:rgba(255,214,0,.46); } ::highlight(tbhl-g){ background-color:rgba(52,211,105,.36); } ::highlight(tbhl-b){ background-color:rgba(56,165,248,.34); }
+  ::highlight(tbhl-p){ background-color:rgba(244,104,170,.34); } ::highlight(tbhl-o){ background-color:rgba(251,140,40,.40); }
+  html[data-theme="dark"] ::highlight(tbhl-y){ background-color:rgba(255,214,0,.40); } html[data-theme="dark"] ::highlight(tbhl-g){ background-color:rgba(52,211,105,.32); } html[data-theme="dark"] ::highlight(tbhl-b){ background-color:rgba(56,165,248,.36); }
+  html[data-theme="dark"] ::highlight(tbhl-p){ background-color:rgba(244,104,170,.36); } html[data-theme="dark"] ::highlight(tbhl-o){ background-color:rgba(251,140,40,.42); }
+  .tb.hl-fb .tbw.hlw-y{ background-color:rgba(255,214,0,.46); } .tb.hl-fb .tbw.hlw-g{ background-color:rgba(52,211,105,.36); } .tb.hl-fb .tbw.hlw-b{ background-color:rgba(56,165,248,.34); }
+  .tb.hl-fb .tbw.hlw-p{ background-color:rgba(244,104,170,.34); } .tb.hl-fb .tbw.hlw-o{ background-color:rgba(251,140,40,.40); }
+  .tb-fl-ico{ display:inline-block; vertical-align:-.2em; flex:none; }
+  .tb-fl-btn{ position:relative; }
+  .tb-fl-n{ position:absolute; top:1px; right:0; min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:var(--tb-acc); color:var(--tb-on-acc); font:800 10px/16px 'Nunito','Inter',sans-serif; text-align:center; }
+  .tb-fl-n:empty{ display:none; }
+  .tb-flgo{ background:#1B1F27; box-shadow:0 10px 24px -10px rgba(15,23,42,.7); display:inline-flex; align-items:center; gap:7px; }
+  /* le mode Fluo : la phrase (ou le paragraphe) sous la souris se colore un peu, la barre du bas a ses couleurs */
+  .tb.tb-fluo #tbBody .tb-s{ cursor:pointer; border-radius:.25em; transition:background-color .12s; }
+  @media (hover:hover){ .tb.tb-fluo:not(.fl-p) #tbBody .tb-s:hover{ background-color:rgba(var(--fl, 255,214,0), .16); } .tb.tb-fluo.fl-p #tbBody [data-b]:hover{ background-color:rgba(var(--fl, 255,214,0), .12); border-radius:.3em; } }
+  .tb-flhud{ gap:8px; }
+  .tb-dock.fluo{ gap:4px; padding:6px 8px; }
+  .tb-fl-pens{ flex:1 1 auto; display:flex; align-items:center; justify-content:center; gap:6px; min-width:0; }
+  .tb-fl-pen{ flex:none; width:34px; height:34px; border-radius:50%; border:0; background:transparent; display:grid; place-items:center; cursor:pointer; padding:0; }
+  .tb-fl-pen i{ width:24px; height:24px; border-radius:50%; background:rgb(var(--fl)); box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.12); transition:transform .12s; }
+  .tb-fl-pen.on{ box-shadow:0 0 0 2.5px rgb(var(--fl)); } .tb-fl-pen.on i{ transform:scale(.82); }
+  .tb-dock.fluo .tb-dk{ flex:0 0 58px; }
+  @media (max-width:420px){ .tb-fl-pen{ width:29px; height:29px; } .tb-fl-pen i{ width:21px; height:21px; } .tb-fl-pens{ gap:3px; } .tb-dock.fluo .tb-dk{ flex-basis:50px; font-size:10.5px; } }
+  /* la fiche d'un mot */
+  .tb-sh-fl{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; margin:0 0 10px; padding:8px 10px; border-radius:14px; background:var(--tb-band); }
+  .tb-sh-fl-l{ display:inline-flex; align-items:center; gap:5px; font-weight:900; font-size:13.5px; }
+  .tb-sh-fl-w{ font-size:13px; font-weight:700; color:var(--tb-ink2); }
+  .tb-fl-dots{ display:inline-flex; gap:6px; margin-left:auto; }
+  .tb-fl-dot{ width:28px; height:28px; border-radius:50%; border:2px solid var(--tb-paper, #fff); background:rgb(var(--fl)); box-shadow:0 0 0 1px rgba(0,0,0,.14); cursor:pointer; padding:0; }
+  .tb-fl-dot.on{ box-shadow:0 0 0 2.5px rgb(var(--fl)), 0 0 0 4px var(--tb-ink2); }
+  .tb-sh-fl .tb-seg{ flex:0 0 auto; padding:2px; }
+  .tb-sh-fl .tb-seg button{ flex:none; white-space:nowrap; padding:5px 10px; font-size:12.5px; }
+  /* la liste */
+  .tb-fl-chips{ display:flex; flex-wrap:wrap; gap:6px; margin:0 0 10px; }
+  .tb-fl-chips .tb-chip b{ margin-left:3px; opacity:.7; }
+  .tb-fl-fc i{ display:inline-block; width:11px; height:11px; border-radius:50%; background:rgb(var(--fl)); margin-right:5px; vertical-align:-1px; }
+  .tb-fl-list{ display:flex; flex-direction:column; gap:8px; margin:0 0 12px; }
+  .tb-fl-it{ display:flex; align-items:flex-start; gap:6px; border-radius:12px; background:var(--tb-band, var(--surface-sunken)); padding:4px 4px 4px 0; }
+  .tb-fl-it.lost{ opacity:.6; }
+  .tb-fl-go{ flex:1; min-width:0; text-align:left; border:0; background:transparent; color:inherit; cursor:pointer; padding:8px 10px 8px 13px; border-left:5px solid rgb(var(--fl)); border-radius:10px 0 0 10px; font:inherit; }
+  .tb-fl-x{ display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden; font-family:'Literata', Georgia, serif; font-size:15px; line-height:1.5; }
+  .tb-fl-go:hover .tb-fl-x{ text-decoration:underline; text-decoration-color:rgba(var(--fl), .9); text-decoration-thickness:2px; }
+  .tb-fl-m{ display:block; margin-top:4px; font-size:11.5px; font-weight:700; opacity:.65; }
+  .tbfl-ov .tb-fl-it{ background:var(--surface-sunken); border:1px solid var(--border); }
+  .tbfl-ov .tb-fl-chips{ margin:8px 0 0; }
+  .tbfl-ov .tb-chip{ border:1px solid var(--border); background:var(--surface); color:var(--text); border-radius:999px; padding:5px 11px; font:inherit; font-size:13px; font-weight:800; cursor:pointer; }
+  .tbfl-ov .tb-chip.on{ background:var(--purple); color:#fff; border-color:var(--purple); }
+  .tbfl-ov .tb-ib{ border:0; background:transparent; color:var(--text-dim); font-size:15px; cursor:pointer; padding:8px; border-radius:10px; }
+  .tbfl-ov .tb-ib.warn{ background:#FEE2E2; color:#B91C1C; font-size:12.5px; font-weight:800; }
+  .tbfl-g{ display:flex; flex-direction:column; gap:7px; }
+  .tbfl-g + .tbfl-g{ margin-top:8px; }
+  .tbfl-gh{ display:flex; align-items:center; gap:8px; padding:2px 2px 0; }
+  .tbfl-gh b{ flex:1; min-width:0; font-size:14.5px; font-weight:900; color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .tbfl-gh small{ font-size:12px; font-weight:800; color:var(--text-dim); background:var(--surface-sunken); border-radius:999px; padding:2px 8px; }
+  .tbl-fl-dots{ display:inline-flex; gap:3px; margin-left:4px; vertical-align:-1px; }
+  .tbl-fl-dots i, .tbl-flc i{ display:inline-block; width:10px; height:10px; border-radius:50%; background:rgb(var(--fl)); }
+  .tbl-flc{ display:inline-flex; align-items:center; gap:4px; }
   /* 📚 1.0.27 : la bibliothèque de la Tablette (rayons par catégorie) */
   .tbl{ position:relative; text-align:left; margin:6px 0 24px; }
   body.tbk-wide .tbl{ max-width:980px; margin-left:auto; margin-right:auto; }
@@ -24822,6 +24885,8 @@ const COLOR_PRESETS = {
 /* ============ 🆕 NOUVEAUTÉS — pour que tout ce qui a été ajouté reste découvrable ============ */
 const WHATS_NEW_SECTIONS = [
   { icon:'🆕', title:'Nouveautés', items:[
+    { name:'🖍 Les surligneurs fluo', desc:"Dans un texte de la Tablette, touche « Fluo » dans la barre du bas, choisis ta couleur (jaune, vert, bleu, rose, orange), puis touche une phrase qui t'intéresse : elle est surlignée. « Phrase / Paragraphe » pour surligner tout le paragraphe ; touche encore pour l'enlever. Tu peux aussi sélectionner des mots, puis une couleur, ou passer par la fiche d'un mot." },
+    { name:'📚 Mes surlignages', desc:"En haut du texte (le surligneur), la liste de ses passages surlignés, par couleur : touche-en un, tu y vas. Dans ta bibliothèque, « Mes surlignages » réunit ceux de tous tes textes, avec une recherche. Ils sont gardés avec le texte, sur tous tes appareils." },
     { name:'🏷️ L\'appli s\'appelle AllInOneVision', desc:"Elle fait bien plus que du vocabulaire : lire (textes, PDF, livres, documents), écouter, apprendre. Tes mots, tes textes, tes réglages et l'adresse du site ne changent pas." },
     { name:'📝 Les .md comme un vrai document', desc:"À l'import d'un .md, « 📖 Tel quel » : il s'ouvre comme dans une liseuse, mis en page proprement (titres, tableaux, encadrés, code, cases à cocher, liens), avec le sommaire à côté sur grand écran (☰ sur téléphone), la recherche, les thèmes jour, sépia, nuit, et touche un mot pour sa définition. Il est rangé avec tes PDF et tes livres. « 📰 En texte, sur la Tablette » reste possible." },
     { name:'▭ Encadrer la partie à lire', desc:"Dans la Tablette (▭ Cadre), un PDF ou un livre (▭) : trace un cadre au doigt ou à la souris autour d'un article ou d'une colonne. 🔊 et 🎤 lisent seulement ce qui est encadré. ✕ pour l'enlever." },
@@ -50583,6 +50648,7 @@ function tbTapWord(k){
     tbSelfJump(k); return;
   }
   if(TB.selfPick && !TB.mode){ TB.selfPick = false; tbSelfStart(tk.s, k); return; }
+  if(TB.fluo && !TB.mode){ tbFluoTap(k); return; }                 // 🖍 1.0.59 : le mode Fluo
   if(tk.sym && !TB.mode && !TB.hunt){ tbSay(vvSayFix(tk.form)); return; }
   if(TB.mode === 'replay'){ if(tk.s < tbNS()) tbReplaySeekS(tk.s); return; }
   if(TB.hunt){ tbSay(tk.form); tbToggleTag(k); return; }
@@ -50840,7 +50906,7 @@ function tbLibRow(a, c){
   return `<div class="tbk-item tbl-row ${st}" data-tbk-open="${tbAttr(a.id)}" data-id="${tbAttr(a.id)}" role="button" tabindex="0" draggable="true" style="--cc:${c.color}">
       <span class="tbl-th ${img ? '' : 'none'}" ${img ? `data-img="${tbAttr(img)}"` : ''} aria-hidden="true">${img ? '<img alt="">' : escapeHtml(tbInitial(a.title))}</span>
       <div class="tbk-main"><b>${escapeHtml(a.title || 'Sans titre')}</b>
-        <span class="tbk-meta"><span class="tbl-st">${stl}</span><span>${a.comic ? `🖼 ${a.comic} pages` : `${n} mots`}</span>${a.book && !a.comic ? `<span>📑 ch. ${(a.ord || 0) + 1}</span>` : ''}${tags ? `<span title="Mots tagués">🖍 ${tags}</span>` : ''}${a.mark ? '<span title="Marque-page posé">🔖</span>' : ''}${a.src && a.src !== 'Collé' ? `<span>${escapeHtml(a.src)}</span>` : ''}</span>
+        <span class="tbk-meta"><span class="tbl-st">${stl}</span><span>${a.comic ? `🖼 ${a.comic} pages` : `${n} mots`}</span>${a.book && !a.comic ? `<span>📑 ch. ${(a.ord || 0) + 1}</span>` : ''}${tags ? `<span title="Mots tagués">🖍 ${tags}</span>` : ''}${(a.hls || []).length ? `<span class="tbl-flc" title="Passages surlignés" style="--fl:${TB_FLUO[tbFlC(a.hls[0].c)][1]}"><i></i>${a.hls.length}</span>` : ''}${a.mark ? '<span title="Marque-page posé">🔖</span>' : ''}${a.src && a.src !== 'Collé' ? `<span>${escapeHtml(a.src)}</span>` : ''}</span>
         <span class="tbk-bar"><i style="width:${pct}%;"></i></span></div>
       <span class="tbl-pct" title="Lu à ${pct} %">${tbRing(p)}<em>${a.done ? '✓' : pct + '%'}</em></span>
       <button type="button" class="tbk-ib" data-tbk-edit="${tbAttr(a.id)}" aria-label="Modifier « ${tbAttr(a.title || '')} »" title="Modifier le texte">✏️</button>
@@ -51054,6 +51120,7 @@ function tbLibRefresh(){
       <span class="tbl-hero-ring">${tbRing(tbPct(r), 58)}<b>${Math.round(tbPct(r) * 100)}%</b></span>
       <span class="tbl-hero-t"><small>Reprendre ta lecture, ${rc.icon} ${escapeHtml(rc.name)}</small><b>${escapeHtml(r.title || 'Sans titre')}</b><span>Encore ${Math.max(1, Math.round(tbWordsCount(r.text) * (1 - tbPct(r)) / 170))} min${r.mark ? ', 🔖 marque-page posé' : ''}</span></span>
       <span class="tbl-hero-go" aria-hidden="true">▶</span></button>` : ''}
+    ${(() => { const F = tbFlAll(); if(!F.length) return ''; const nT = new Set(F.map(o => o.a.id)).size, cs = [...new Set(F.map(o => tbFlC(o.h.c)))]; return `<button type="button" class="tbl-arv tbl-fl" data-tbl="hls"><span aria-hidden="true">${tbFlIcon(cs[0], 26)}</span><span><b>Mes surlignages</b><small>${F.length} passage${F.length > 1 ? 's' : ''} dans ${nT} texte${nT > 1 ? 's' : ''} <span class="tbl-fl-dots">${cs.map(c => `<i style="--fl:${TB_FLUO[c][1]}"></i>`).join('')}</span></small></span><span class="tbl-arv-go" aria-hidden="true">›</span></button>`; })()}
     ${tbExtList().length ? `<button type="button" class="tbl-arv tbl-ext" data-tbl="extracts"><span aria-hidden="true">📌</span><span><b>Mes extraits</b><small>${tbExtList().length} passage${tbExtList().length > 1 ? 's' : ''} gardé${tbExtList().length > 1 ? 's' : ''}</small></span></button>` : ''}
     ${tbArWords().length ? `<button type="button" class="tbl-arv" data-tbl="ar-review"><span aria-hidden="true">🔄</span><span><b>Revoir l'arabe de tes mots</b><small>${tbArWords().length} mot${tbArWords().length > 1 ? 's' : ''} ajouté${tbArWords().length > 1 ? 's' : ''} depuis la Tablette : je propose la bonne traduction</small></span><span class="tbl-arv-go" aria-hidden="true">›</span></button>` : ''}
     <div class="tbl-chips" role="group" aria-label="Catégories">${chip('all', '📚', 'Tout', all.length)}${C.map(c => tbCatShut(c) ? `<button type="button" class="tbl-chip lk" data-tbl="unlock" data-cat="${tbAttr(c.id)}" style="--cc:${c.color}"><span aria-hidden="true">🔒</span>${escapeHtml(c.name)}</button>` : chip(c.id, tbCatLocked(c) ? '🔓' : c.icon, c.name, by.get(c.id).length, c.color)).join('')}<button type="button" class="tbl-chip add" data-tbl="cat-new">＋ Catégorie</button>${C.some(tbCatLocked) ? '' : `<button type="button" class="tbl-chip add priv" data-tbl="cat-priv" title="Une catégorie protégée par un mot de passe">🔒 Catégorie privée</button>`}</div>`;
@@ -51176,6 +51243,7 @@ function tbLibWire(){
     if(act === 'new-text'){ tbLibGoNew(cat); return; }
     if(act === 'ar-review'){ tbArReview(); return; }
     if(act === 'extracts'){ tbExtOpen(); return; }
+    if(act === 'hls'){ tbFlOpenAll(); return; }
     if(act === 'import'){ const fi = document.getElementById('tbkMdFile'); TB.impCat = cat || null; fi.value = ''; fi.click(); return; }
     if(act === 'art-menu'){ const a = tbGet(id); if(a) tbLibMenu(b, tbArtMenuHtml(a)); return; }
     if(act === 'cat-menu'){ const c = tbCats().find(x => x.id === cat); if(c) tbLibMenu(b, tbCatMenuHtml(c)); return; }
@@ -57927,7 +57995,7 @@ function tbOpen(art){
   TB.art = art; TB.ui = null; tbUi();
   try{ const m0 = tbReadMeta(art.id); art._mseen = (m0 && m0.mupd) || 0; }catch(e){}
   if(!Array.isArray(art.tags)) art.tags = [];
-  TB.mode = ''; TB.playing = false; TB.hunt = false; TB.hintsOn = false; TB.q = ''; TB.hits = []; TB.hitI = -1; TB.sheetK = -1; TB.selfScores = {};
+  TB.mode = ''; TB.playing = false; TB.hunt = false; TB.fluo = false; TB.flF = 'all'; TB.hintsOn = false; TB.q = ''; TB.hits = []; TB.hitI = -1; TB.sheetK = -1; TB.selfScores = {};
   const el = document.createElement('div');
   el.id = 'tbReader'; el.className = 'tb';
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'La Tablette : ' + art.title);
@@ -57937,6 +58005,7 @@ function tbOpen(art){
       <button type="button" class="tb-ib" data-tb="close" aria-label="Fermer la Tablette">${proIcon('chevronLeft', 22) || '‹'}</button>
       <div class="tb-brand">La Tablette</div>
       <button type="button" class="tb-ib" data-tb="search" aria-label="Chercher un mot">${proIcon('search', 20) || '🔍'}</button>
+      <button type="button" class="tb-ib tb-fl-btn" data-tb="hl-list" aria-label="Mes surlignages" title="Mes surlignages">${tbFlIcon(tbFlPen(), 21)}<b class="tb-fl-n" id="tbFlN"></b></button>
       <button type="button" class="tb-ib tb-mk-btn" data-tb="mark" aria-label="Marque-page" aria-expanded="false">${proIcon('bookmark', 20) || '🔖'}</button>
       <button type="button" class="tb-ib tb-aa" data-tb="aa" aria-label="Taille du texte et affichage" aria-expanded="false">Aa</button>
       <form class="tb-find" id="tbFind" hidden>
@@ -57952,6 +58021,7 @@ function tbOpen(art){
     <div class="tb-pop" id="tbAa" hidden></div>
     <div class="tb-pop tb-mkpop" id="tbMk" hidden role="dialog" aria-label="Marque-page"></div>
     <div class="tb-hud" id="tbHud" hidden><span>🖍 Touche les mots difficiles</span><b id="tbHudN">0</b></div>
+    <div class="tb-hud tb-flhud" id="tbFlHud" hidden></div>
     <main class="tb-scroll" id="tbScroll">
       <article class="tb-page" id="tbPage" lang="fr">
         <div class="tb-meta"><span>${escapeHtml(art.src && art.src !== 'Collé' ? art.src : 'Ajouté le ' + tbDateLabel(art.at))}</span><span>${n} mots</span><span>≈ ${Math.max(1, Math.round(n / 170))} min de lecture</span></div>
@@ -57988,6 +58058,7 @@ function tbOpen(art){
     }
   }
   tbMarkChip();
+  tbFlChip();
   try{ markUserInteraction(); }catch(e){}
   // après la page de l'appli (qui s'inscrit dans l'historique juste après) : « précédent » ferme d'abord la Tablette
   setTimeout(() => { if(document.getElementById('tbReader') && TB.art === art) bkPush('tb', () => { tbClose(); try{ if(document.getElementById('tbkLib')) tbLibRefresh(); else renderTabletteHome(); }catch(e){} }); }, 0);
@@ -58028,6 +58099,7 @@ function tbClose(quiet, keepBk){
   if(TB.art && el) tbSavePosNow();
   if(el && !keepBk){ bkPop('tb'); tbWake(false); }
   if(el) el.remove();
+  if(el) tbFlClear();
   document.body.classList.remove('tb-open');
   if(!quiet){ try{ window.speechSynthesis.cancel(); }catch(e){} }
 }
@@ -58063,6 +58135,7 @@ function tbRender(keep){
   try{ tbZonePaint(); }catch(e){}
   tbRelocateTags();
   tbPaintTags(); tbPaintHits(); if(TB.hintsOn) tbPaintHints(true);
+  try{ tbFlRelocate(); tbPaintFl(); }catch(e){ console.warn('fluo', e); }
   tbEndHtml();
   tbPaintMark();
   tbPaintKnown();
@@ -58107,6 +58180,7 @@ function tbEndHtml(){
     <button type="button" class="tb-btn tb-out" data-tb="close">← Retour à ma bibliothèque</button>
     <div class="tb-end-b">
       ${n ? `<button type="button" class="tb-btn hl" data-tb="carnet">🏷️ Ouvrir le carnet</button>` : `<button type="button" class="tb-btn hl" data-tb="hunt">🖍 Chasser les mots difficiles</button>`}
+      ${(TB.art.hls || []).length ? `<button type="button" class="tb-btn" data-tb="hl-list">${tbFlIcon(TB.art.hls[0].c, 18)} Mes surlignages (${TB.art.hls.length})</button>` : ''}
       <button type="button" class="tb-btn" data-tb="self-0">🎤 Le lire à voix haute</button>
       ${TB.lastRec && TB.art && TB.lastRec.id === TB.art.id ? `<button type="button" class="tb-btn" data-tb="rp-go">🎧 Réécouter ma lecture</button>` : ''}
       <button type="button" class="tb-btn" data-tb="top">↑ Revenir en haut</button>
@@ -58292,6 +58366,7 @@ function tbDock(){
       <button type="button" class="tb-dk on" data-tb="hunt"><span class="tb-dk-i">✓</span><span>Terminer</span></button>`;
     return;
   }
+  if(TB.fluo){ d.className = 'tb-dock fluo'; d.innerHTML = tbFlDockHtml(); return; }
   d.className = 'tb-dock';
   d.innerHTML = `
     <button type="button" class="tb-dk" data-tb="listen"><span class="tb-dk-i">▶</span><span>Écouter</span></button>
@@ -58299,6 +58374,7 @@ function tbDock(){
     <button type="button" class="tb-dk ${tbZoneOn() ? 'on' : ''}" data-tb="frame" title="Encadrer la partie à lire"><span class="tb-dk-i">▭</span><span>Cadre</span></button>
     <button type="button" class="tb-dk ${dxOn() ? 'on' : ''}" data-tb="marks" aria-pressed="${dxOn()}"><span class="tb-dk-i">🫁</span><span>Liaisons</span></button>
     <button type="button" class="tb-dk ${TB.hunt ? 'on' : ''}" data-tb="hunt" aria-pressed="${TB.hunt}"><span class="tb-dk-i">🖍</span><span>Chasse</span></button>
+    <button type="button" class="tb-dk tb-dk-fl" data-tb="fluo" aria-pressed="false" title="Surligner les phrases qui t'intéressent"><span class="tb-dk-i">${tbFlIcon(tbFlPen(), 22)}</span><span>Fluo</span></button>
     <button type="button" class="tb-dk" data-tb="carnet"><span class="tb-dk-i">🏷️<b class="tb-badge" id="tbBadge">${n || ''}</b></span><span>Carnet</span></button>`;
 }
 function tbToast(msg, ms){
@@ -59154,6 +59230,298 @@ function tbReflowUndo(){
   if(!document.getElementById('tbAa').hidden) tbToggleAa(true);
 }
 
+
+/* ============ 🖍 1.0.59 : LES SURLIGNEURS FLUO de la Tablette ============
+   Une phrase, un paragraphe (ou les mots que tu sélectionnes) en jaune, vert, bleu, rose ou orange.
+   Gardés avec le texte (sur tous tes appareils) ; « Mes surlignages » les liste, et on y retourne d'un geste.
+   Un surlignage = { id, c (couleur), s, t (son 1er mot : phrase, place dans la phrase), n (nombre de mots),
+   h (sa signature, pour le retrouver si le texte change), x (le passage), at }. */
+var TB_FLUO = { y:['Jaune', '255,214,0'], g:['Vert', '52,211,105'], b:['Bleu', '56,165,248'], p:['Rose', '244,104,170'], o:['Orange', '251,140,40'] };
+var TB_FL_MAX = 600;                                                  // un passage : 600 mots au plus
+function tbFlC(c){ return TB_FLUO[c] ? c : 'y'; }
+function tbFlPen(){ return tbFlC(tbUi().hlC); }
+function tbFlUnit(){ return tbUi().hlU === 'p' ? 'p' : 's'; }
+function tbFlIcon(c, sz){
+  const rgb = TB_FLUO[tbFlC(c)][1], s = sz || 22;
+  return `<svg class="tb-fl-ico" viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true"><path d="M3.5 20.5h17" stroke="rgb(${rgb})" stroke-width="3.4" stroke-linecap="round"/><path d="M14.2 3.6l4.6 4.6-8.4 8.4H5.8v-4.6z" fill="rgba(${rgb},.28)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12.2 5.6l4.6 4.6" stroke="currentColor" stroke-width="1.8"/></svg>`;
+}
+function tbFlBody(k){ const tk = TB.toks[k]; return !!(tk && tk.s < tbNS() && tk.ocr == null); }   // le texte (pas le titre, pas une image)
+function tbFlSig(ks){ const f = (k) => dxFold(TB.toks[k].form); return ks.slice(0, 6).map(f).join(' ') + '|' + ks.slice(-3).map(f).join(' '); }
+function tbFlK0(h){ const L = TB.sentToks[h.s] || []; for(const k of L){ if(TB.toks[k] && TB.toks[k].t === h.t) return k; } return -1; }
+function tbFlKs(h){
+  if(!h || h.lost) return [];
+  const a = tbFlK0(h); if(a < 0) return [];
+  const out = []; for(let k = a; k < a + (h.n || 1) && tbFlBody(k); k++) out.push(k);
+  return out;
+}
+/* le texte a changé (modifié, recollé…) : on retrouve chaque passage par ses mots */
+function tbFlRelocate(){
+  const L = TB.art && TB.art.hls; if(!L || !L.length) return;
+  let moved = false;
+  L.forEach(h => {
+    const a = tbFlK0(h), ks = [];
+    if(a >= 0) for(let k = a; k < a + h.n && tbFlBody(k); k++) ks.push(k);
+    if(ks.length === h.n && tbFlSig(ks) === h.h){ if(h.lost){ delete h.lost; moved = true; } return; }
+    const f0 = String(h.h || '').split(/[ |]/)[0]; let found = -1;
+    for(let k = 0; k + h.n - 1 < TB.toks.length && found < 0; k++){
+      if(!tbFlBody(k) || dxFold(TB.toks[k].form) !== f0) continue;
+      const ks2 = []; for(let j = k; j < k + h.n && tbFlBody(j); j++) ks2.push(j);
+      if(ks2.length === h.n && tbFlSig(ks2) === h.h) found = k;
+    }
+    if(found >= 0){ h.s = TB.toks[found].s; h.t = TB.toks[found].t; delete h.lost; moved = true; }
+    else if(!h.lost){ h.lost = 1; moved = true; }
+  });
+  if(moved) tbSaveArt();
+}
+/* le passage, tel qu'on le lit (les phrases entières telles quelles, sinon ses mots) */
+function tbFlText(ks){
+  const by = new Map(); ks.forEach(k => { const s = TB.toks[k].s; if(!by.has(s)) by.set(s, []); by.get(s).push(k); });
+  const out = [];
+  by.forEach((L, s) => { const all = (TB.sentToks[s] || []).filter(tbFlBody); out.push(L.length === all.length ? String(TB.sents[s] || '') : L.map(k => TB.toks[k].raw).join(' ')); });
+  const x = out.join(' ').replace(/\s+/g, ' ').trim();
+  return x.length > 900 ? x.slice(0, 897).replace(/\s+\S*$/, '') + '…' : x;
+}
+function tbFlRange(ks){
+  const a = TB.spans[ks[0]], z = TB.spans[ks[ks.length - 1]]; if(!a || !z) return null;
+  const r = document.createRange(), sa = a.closest('.tb-s'), sz = z.closest('.tb-s');
+  const L0 = TB.sentToks[TB.toks[ks[0]].s] || [], L1 = TB.sentToks[TB.toks[ks[ks.length - 1]].s] || [];
+  try{
+    if(sa && L0[0] === ks[0]) r.setStart(sa, 0); else r.setStartBefore(a);                  // la phrase entière : avec sa ponctuation
+    r.setEndAfter(z);
+    if(sz && L1[L1.length - 1] === ks[ks.length - 1]){                                     // la ponctuation finale, sans le signe de pause qui la suit
+      let n = z.nextSibling, last = null;
+      while(n && !(n.nodeType === 1 && n.classList && (n.classList.contains('dx-m') || n.classList.contains('tbw')))){ last = n; n = n.nextSibling; }
+      if(last && last.nodeType === 3){ const m = last.data.replace(/[\s\u00a0]+$/, '').length; if(m > 0) r.setEnd(last, m); }
+      else if(last && last.nodeType === 1) r.setEndAfter(last);
+    }
+  }catch(e){ return null; }
+  return r;
+}
+function tbFlHlApi(){ return typeof CSS !== 'undefined' && CSS.highlights && typeof Highlight === 'function'; }
+function tbFlClear(){
+  if(tbFlHlApi()) Object.keys(TB_FLUO).forEach(c => { try{ CSS.highlights.delete('tbhl-' + c); }catch(e){} });
+}
+function tbPaintFl(){
+  const R = document.getElementById('tbReader');
+  tbFlClear();
+  (TB.spans || []).forEach(sp => { if(sp && sp.dataset.fl){ sp.classList.remove('hlw', 'hlw-' + sp.dataset.fl); delete sp.dataset.fl; } });
+  if(!R || !TB.art || TB.art._pdv) return;
+  const api = tbFlHlApi(), by = {};
+  R.classList.toggle('hl-fb', !api);
+  (TB.art.hls || []).forEach(h => {
+    const ks = tbFlKs(h); if(!ks.length) return;
+    const c = tbFlC(h.c);
+    if(api){ const r = tbFlRange(ks); if(r) (by[c] || (by[c] = [])).push(r); }
+    else ks.forEach(k => { const sp = TB.spans[k]; if(sp){ sp.classList.add('hlw', 'hlw-' + c); sp.dataset.fl = c; } });
+  });
+  if(api) Object.keys(by).forEach(c => { try{ CSS.highlights.set('tbhl-' + c, new Highlight(...by[c])); }catch(e){} });
+  const n = (TB.art.hls || []).length;
+  const b = document.getElementById('tbFlN'); if(b) b.textContent = n || '';
+  const d = document.getElementById('tbFlBadge'); if(d) d.textContent = n || '';
+}
+function tbFlAt(k){ return (TB.art && TB.art.hls || []).find(h => tbFlKs(h).includes(k)) || null; }
+function tbFlSort(){ const L = TB.art.hls || []; L.sort((x, y) => (x.lost ? 1 : 0) - (y.lost ? 1 : 0) || (x.s - y.s) || (x.t - y.t)); }
+/* surligner les mots a…z (un passage qui en touche un autre : ils n'en font plus qu'un, de la nouvelle couleur) */
+function tbFlAdd(k1, k2, c){
+  if(!TB.art || TB.art._pdv) return null;
+  let a = Math.min(k1, k2), z = Math.max(k1, k2);
+  while(a <= z && !tbFlBody(a)) a++;
+  while(z >= a && !tbFlBody(z)) z--;
+  if(a > z) return null;
+  let cut = false;
+  if(z - a + 1 > TB_FL_MAX){ z = a + TB_FL_MAX - 1; cut = true; }
+  const hls = TB.art.hls || (TB.art.hls = []);
+  for(let i = hls.length - 1; i >= 0; i--){ const ks = tbFlKs(hls[i]); if(!ks.length) continue; if(ks[ks.length - 1] >= a && ks[0] <= z){ a = Math.min(a, ks[0]); z = Math.max(z, ks[ks.length - 1]); hls.splice(i, 1); } }
+  if(z - a + 1 > TB_FL_MAX){ z = a + TB_FL_MAX - 1; cut = true; }
+  const ks = []; for(let k = a; k <= z; k++) if(tbFlBody(k)) ks.push(k);
+  const tk = TB.toks[a];
+  const h = { id:'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), c:tbFlC(c), s:tk.s, t:tk.t, n:ks.length, h:tbFlSig(ks), x:tbFlText(ks), at:Date.now() };
+  hls.push(h); tbFlSort();
+  const an = tbAnchorGet();
+  tbPaintFl(); tbSaveArtNow(); if(an && TB.restoreA) tbAnchorSet(an);
+  try{ playChime([659, 988], { type:'sine', noteDur:0.045, gap:0.012, volume:0.05 }); }catch(e){}
+  if(cut) tbToast(`🖍 Un passage surligné garde ${TB_FL_MAX} mots au plus`, 2600);
+  return h;
+}
+function tbFlDel(id){
+  const L = TB.art && TB.art.hls; if(!L) return;
+  const i = L.findIndex(h => h.id === id); if(i < 0) return;
+  L.splice(i, 1); tbPaintFl(); tbSaveArtNow();
+}
+function tbFlRecolor(id, c){ const h = (TB.art.hls || []).find(x => x.id === id); if(!h) return; h.c = tbFlC(c); h.at = Date.now(); tbPaintFl(); tbSaveArtNow(); }
+/* une phrase, ou son paragraphe */
+function tbFlUnitKs(k, u){
+  if(!tbFlBody(k)) return [];
+  if(u === 'p'){
+    const sp = TB.spans[k], blk = sp && sp.closest('[data-b]');
+    if(blk){ const ks = [...blk.querySelectorAll('.tbw[data-k]')].map(x => +x.dataset.k).filter(tbFlBody).sort((x, y) => x - y); if(ks.length) return ks; }
+  }
+  return (TB.sentToks[TB.toks[k].s] || []).filter(tbFlBody);
+}
+/* ✏️ le mode « Fluo » : toucher une phrase la surligne (encore une fois : on l'enlève ; une autre couleur : on la change) */
+function tbFluoTap(k){
+  const ks = tbFlUnitKs(k, tbFlUnit()); if(!ks.length) return;
+  const c = tbFlPen(), a = ks[0], z = ks[ks.length - 1];
+  const same = (TB.art.hls || []).find(h => { const L = tbFlKs(h); return L.length && L[0] === a && L[L.length - 1] === z; });
+  if(same && same.c === c){ tbFlDel(same.id); tbToast('Surlignage enlevé', 1200); return; }
+  if(same){ tbFlRecolor(same.id, c); return; }
+  const inside = (TB.art.hls || []).find(h => { const L = tbFlKs(h); return L.length && L[0] <= a && L[L.length - 1] >= z; });
+  if(inside && inside.c === c){ tbFlDel(inside.id); tbToast('Surlignage enlevé', 1200); return; }
+  tbFlAdd(a, z, c);
+}
+function tbFluoToggle(force){
+  TB.fluo = force != null ? !!force : !TB.fluo;
+  const el = document.getElementById('tbReader'); if(!el) return;
+  if(TB.fluo && TB.hunt) tbHuntToggle(false);
+  el.classList.toggle('tb-fluo', TB.fluo);
+  tbFlHud();
+  if(TB.fluo){ tbCloseSheet(); const g = document.getElementById('tbFlGo'); if(g) g.remove(); if(!tbUi().hlSeen){ tbUi().hlSeen = 1; tbSaveUi(); } }
+  tbDock();
+}
+function tbFlHud(){
+  const el = document.getElementById('tbReader'), hud = document.getElementById('tbFlHud'); if(!el || !hud) return;
+  const c = tbFlPen(), u = tbFlUnit();
+  el.style.setProperty('--fl', TB_FLUO[c][1]);
+  el.classList.toggle('fl-p', u === 'p');
+  hud.hidden = !TB.fluo;
+  hud.innerHTML = `${tbFlIcon(c, 18)}<span>Touche ${u === 'p' ? 'un paragraphe' : 'une phrase'} pour ${u === 'p' ? 'le' : 'la'} surligner · encore une fois pour l'enlever</span>`;
+}
+function tbFlDockHtml(){
+  const c = tbFlPen(), u = tbFlUnit(), n = (TB.art.hls || []).length;
+  return `<div class="tb-fl-pens" role="radiogroup" aria-label="Couleur du surligneur">${Object.entries(TB_FLUO).map(([k, F]) => `<button type="button" class="tb-fl-pen ${k === c ? 'on' : ''}" data-tb="fl-c" data-v="${k}" role="radio" aria-checked="${k === c}" aria-label="${F[0]}" title="${F[0]}" style="--fl:${F[1]}"><i></i></button>`).join('')}</div>
+    <button type="button" class="tb-dk tb-fl-u" data-tb="fl-u" title="Surligner une phrase, ou tout le paragraphe"><span class="tb-dk-i">${u === 'p' ? '¶' : '❝'}</span><span>${u === 'p' ? 'Paragraphe' : 'Phrase'}</span></button>
+    <button type="button" class="tb-dk" data-tb="hl-list"><span class="tb-dk-i">☰<b class="tb-badge" id="tbFlBadge">${n || ''}</b></span><span>Liste</span></button>
+    <button type="button" class="tb-dk on" data-tb="fluo"><span class="tb-dk-i">✓</span><span>Terminer</span></button>`;
+}
+/* dans la fiche d'un mot : surligner sa phrase, son paragraphe, ou les mots choisis */
+function tbShFlHtml(k, kz){
+  if(!tbFlBody(k)) return '';
+  const h = tbFlAt(k), multi = kz != null && kz !== k;
+  const dots = (on, act) => Object.entries(TB_FLUO).map(([c, F]) => `<button type="button" class="tb-fl-dot ${on === c ? 'on' : ''}" data-tb="${act}" data-v="${c}" style="--fl:${F[1]}" aria-label="${F[0]}" title="${F[0]}"></button>`).join('');
+  if(h && !multi) return `<div class="tb-sh-fl" id="tbShFl"><span class="tb-sh-fl-l">${tbFlIcon(h.c, 18)} Surligné</span><span class="tb-fl-dots">${dots(h.c, 'fl-re')}</span><button type="button" class="tb-chip sm" data-tb="fl-del" data-id="${tbAttr(h.id)}">✕ Enlever</button></div>`;
+  const u = tbFlUnit();
+  return `<div class="tb-sh-fl" id="tbShFl"><span class="tb-sh-fl-l">${tbFlIcon(tbFlPen(), 18)} Surligner</span>${multi ? '<span class="tb-sh-fl-w">ces mots</span>' : `<span class="tb-seg sm" role="group" aria-label="Quoi surligner"><button type="button" data-tb="fl-u-sh" data-v="s" class="${u === 's' ? 'on' : ''}">la phrase</button><button type="button" data-tb="fl-u-sh" data-v="p" class="${u === 'p' ? 'on' : ''}">le paragraphe</button></span>`}<span class="tb-fl-dots">${dots('', 'fl-sh')}</span></div>`;
+}
+/* 🎯 aller à un passage surligné */
+function tbFlGo(id){
+  const h = (TB.art && TB.art.hls || []).find(x => x.id === id); if(!h) return false;
+  const ks = tbFlKs(h), sp = ks.length && TB.spans[ks[0]];
+  if(!sp){ tbToast("Ce passage n'est plus dans le texte (il a été modifié)", 2600); return false; }
+  TB.restoreA = null;
+  const sc = document.getElementById('tbScroll'); if(!sc) return false;
+  const line = sc.getBoundingClientRect().top + 64;
+  sc.scrollTo({ top:Math.max(0, sc.scrollTop + (sp.getBoundingClientRect().top - line) - 60), behavior:'smooth' });
+  [...new Set(ks.map(k => TB.toks[k].s))].slice(0, 30).forEach(s => { const el = sc.querySelector(`.tb-s[data-s="${s}"]`); if(el){ el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash'); } });
+  return true;
+}
+/* ☰ la liste des passages surlignés de ce texte */
+function tbFlSheet(){
+  const sh = document.getElementById('tbSheet'); if(!sh || !TB.art) return;
+  TB.sheetK = -9;
+  const L = TB.art.hls || [], f = TB.flF && L.some(h => h.c === TB.flF) ? TB.flF : 'all';
+  const S = f === 'all' ? L : L.filter(h => h.c === f);
+  const cnt = (c) => L.filter(h => h.c === c).length;
+  const chips = L.length ? `<div class="tb-fl-chips" role="group" aria-label="Couleurs"><button type="button" class="tb-chip sm ${f === 'all' ? 'on' : ''}" data-tb="fl-f" data-v="all">Tous <b>${L.length}</b></button>${Object.entries(TB_FLUO).filter(([c]) => cnt(c)).map(([c, F]) => `<button type="button" class="tb-chip sm tb-fl-fc ${f === c ? 'on' : ''}" data-tb="fl-f" data-v="${c}" style="--fl:${F[1]}"><i></i>${F[0]} <b>${cnt(c)}</b></button>`).join('')}</div>` : '';
+  sh.innerHTML = `<div class="tb-sh-in">
+    <div class="tb-grab" aria-hidden="true"></div>
+    <div class="tb-sh-top"><div><div class="tb-sh-w">${tbFlIcon(tbFlPen(), 22)} Mes surlignages</div><div class="tb-sh-ipa">${L.length ? `${L.length} passage${L.length > 1 ? 's' : ''} surligné${L.length > 1 ? 's' : ''} dans ce texte · touche-en un pour y aller` : 'Aucun passage surligné dans ce texte'}</div></div><button type="button" class="tb-ib" data-tb="sheet-x" aria-label="Fermer">✕</button></div>
+    ${chips}
+    <div class="tb-fl-list">${S.map(h => `<div class="tb-fl-it ${h.lost ? 'lost' : ''}" style="--fl:${TB_FLUO[tbFlC(h.c)][1]}">
+        <button type="button" class="tb-fl-go" data-tb="fl-go" data-id="${tbAttr(h.id)}"><span class="tb-fl-x" lang="fr">${escapeHtml(h.x || '')}</span><span class="tb-fl-m">${TB_FLUO[tbFlC(h.c)][0]} · ${escapeHtml(tbDateLabel(h.at))}${h.lost ? ' · ⚠️ plus dans le texte' : ''}</span></button>
+        <button type="button" class="tb-ib sm" data-tb="fl-del" data-id="${tbAttr(h.id)}" aria-label="Enlever ce surlignage">🗑</button></div>`).join('')}</div>
+    ${L.length ? '' : `<div class="tb-info-l">Touche <b>Fluo</b> dans la barre du bas, choisis ta couleur, puis touche une phrase (ou un paragraphe) qui t'intéresse. Tu peux aussi sélectionner des mots, puis une couleur.</div>`}
+    <div class="tb-sh-act">${TB.fluo ? '' : `<button type="button" class="tb-btn hl" data-tb="fluo-on">${tbFlIcon(tbFlPen(), 18)} Surligner en touchant</button>`}${L.length ? `<button type="button" class="tb-btn" data-tb="fl-copy">📋 Copier</button>` : ''}<button type="button" class="tb-btn" data-tb="fl-all">📚 Tous mes surlignages</button></div>
+  </div>`;
+  tbSheetShow(sh);
+}
+/* 📍 en rouvrant un texte : ses passages surlignés sont à un geste */
+function tbFlChip(){
+  const n = (TB.art && TB.art.hls || []).length, el = document.getElementById('tbReader');
+  if(!n || !el || document.getElementById('tbMkGo')) return;
+  el.insertAdjacentHTML('beforeend', `<button type="button" class="tb-mkgo tb-flgo" id="tbFlGo" data-tb="hl-list">${tbFlIcon((TB.art.hls[0] || {}).c, 18)} ${n} passage${n > 1 ? 's' : ''} surligné${n > 1 ? 's' : ''} · voir</button>`);
+  setTimeout(() => { const g = document.getElementById('tbFlGo'); if(g){ g.classList.add('out'); setTimeout(() => { if(g.isConnected) g.remove(); }, 400); } }, 9000);
+}
+/* ============ 📚 « Mes surlignages » : tous les textes ============ */
+function tbFlAll(){
+  const H = (typeof tbHiddenIds === 'function') ? tbHiddenIds() : new Set();
+  const out = [];
+  tbLoad().forEach(a => { if(!a || a.id === 'sample' || H.has(a.id) || tbArtHidden(a)) return; (a.hls || []).forEach(h => { if(h && h.x) out.push({ a, h }); }); });
+  return out;
+}
+function tbFlOpenAll(){
+  document.querySelectorAll('.tbfl-ov').forEach(x => x.remove());
+  const ov = document.createElement('div');
+  ov.className = 'wcp-ov tbx-ov tbfl-ov';
+  const st = { q:'', f:'all' };
+  const draw = () => {
+    const all = tbFlAll(), q = dxFold(st.q.trim());
+    const cnt = (c) => all.filter(o => o.h.c === c).length;
+    if(st.f !== 'all' && !cnt(st.f)) st.f = 'all';
+    const S = all.filter(o => (st.f === 'all' || o.h.c === st.f) && (!q || dxFold(o.h.x).includes(q) || dxFold(o.a.title || '').includes(q)));
+    const groups = new Map();
+    S.forEach(o => { if(!groups.has(o.a.id)) groups.set(o.a.id, { a:o.a, L:[] }); groups.get(o.a.id).L.push(o.h); });
+    const G = [...groups.values()].sort((x, y) => Math.max(...y.L.map(h => h.at || 0)) - Math.max(...x.L.map(h => h.at || 0)));
+    ov.querySelector('#tbflChips').innerHTML = all.length ? `<button type="button" class="tb-chip sm ${st.f === 'all' ? 'on' : ''}" data-tbfl="f" data-v="all">Tous <b>${all.length}</b></button>${Object.entries(TB_FLUO).filter(([c]) => cnt(c)).map(([c, F]) => `<button type="button" class="tb-chip sm tb-fl-fc ${st.f === c ? 'on' : ''}" data-tbfl="f" data-v="${c}" style="--fl:${F[1]}"><i></i>${F[0]} <b>${cnt(c)}</b></button>`).join('')}` : '';
+    ov.querySelector('#tbflList').innerHTML = G.length ? G.map(g => { const c = tbCatOf(g.a); return `<section class="tbfl-g">
+        <div class="tbfl-gh" style="--cc:${c.color}"><span aria-hidden="true">${c.icon}</span><b>${escapeHtml(g.a.title || 'Sans titre')}</b><small>${g.L.length}</small></div>
+        ${g.L.sort((x, y) => (x.s - y.s) || (x.t - y.t)).map(h => `<div class="tb-fl-it ${h.lost ? 'lost' : ''}" style="--fl:${TB_FLUO[tbFlC(h.c)][1]}">
+          <button type="button" class="tb-fl-go" data-tbfl="go" data-aid="${tbAttr(g.a.id)}" data-id="${tbAttr(h.id)}"><span class="tb-fl-x" lang="fr">${escapeHtml(h.x)}</span><span class="tb-fl-m">${TB_FLUO[tbFlC(h.c)][0]} · ${escapeHtml(tbDateLabel(h.at))}${h.lost ? ' · ⚠️ plus dans le texte' : ''}</span></button>
+          <button type="button" class="tb-ib sm" data-tbfl="del" data-aid="${tbAttr(g.a.id)}" data-id="${tbAttr(h.id)}" aria-label="Enlever ce surlignage">🗑</button></div>`).join('')}
+      </section>`; }).join('') : `<div class="tbx-empty">${all.length ? 'Aucun passage surligné ne contient « ' + escapeHtml(st.q.trim()) + ' ».' : "Aucun passage surligné pour l'instant. Dans un texte de la Tablette, touche « Fluo » dans la barre du bas, puis une phrase ou un paragraphe qui t'intéresse."}</div>`;
+    const nT = new Set(all.map(o => o.a.id)).size;
+    ov.querySelector('#tbflN').textContent = all.length ? `${all.length} passage${all.length > 1 ? 's' : ''} dans ${nT} texte${nT > 1 ? 's' : ''}` : '';
+    ov.querySelector('#tbflFoot').hidden = !S.length;
+  };
+  ov.innerHTML = `<div class="wcp tbx tbfl" role="dialog" aria-modal="true" aria-label="Mes surlignages">
+    <div class="wcp-head"><div><div class="wcp-fr">${tbFlIcon(tbFlPen(), 24)} Mes surlignages</div><div class="tbx-n" id="tbflN"></div></div><button type="button" class="wcp-x" data-tbfl="x" aria-label="Fermer">✕</button></div>
+    <input type="search" class="pk-q" id="tbflQ" placeholder="🔍 Chercher dans mes surlignages" aria-label="Chercher dans mes surlignages" autocomplete="off">
+    <div class="tb-fl-chips" id="tbflChips" role="group" aria-label="Couleurs"></div>
+    <div class="tbx-list" id="tbflList"></div>
+    <div class="tbx-foot" id="tbflFoot"><button type="button" data-tbfl="copy">📋 Copier ces passages</button></div>
+  </div>`;
+  document.body.appendChild(ov);
+  requestAnimationFrame(() => ov.classList.add('show'));
+  const close = () => { bkPop('tbfl'); ov.remove(); document.removeEventListener('keydown', onKey, true); };
+  const onKey = (e) => { if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); close(); } };
+  document.addEventListener('keydown', onKey, true);
+  bkPush('tbfl', close);
+  ov.querySelector('#tbflQ').addEventListener('input', (e) => { st.q = e.target.value; draw(); });
+  ov.addEventListener('click', (e) => {
+    if(e.target === ov){ close(); return; }
+    const b = e.target.closest('[data-tbfl]'); if(!b) return;
+    e.stopPropagation();
+    const a = b.dataset.tbfl;
+    if(a === 'x') close();
+    else if(a === 'f'){ st.f = b.dataset.v || 'all'; draw(); }
+    else if(a === 'go'){ close(); tbFlGoArt(b.dataset.aid, b.dataset.id); }
+    else if(a === 'del'){
+      if(!b.classList.contains('warn')){ b.classList.add('warn'); b.textContent = 'Sûr ?'; return; }
+      const art = tbGet(b.dataset.aid); if(!art) return;
+      art.hls = (art.hls || []).filter(h => h.id !== b.dataset.id); tbPut(art);
+      if(TB.art && TB.art.id === art.id){ TB.art.hls = art.hls; tbPaintFl(); }
+      draw(); try{ tbLibRefresh(); }catch(err){}
+    }
+    else if(a === 'copy'){
+      const q = dxFold(st.q.trim());
+      const S = tbFlAll().filter(o => (st.f === 'all' || o.h.c === st.f) && (!q || dxFold(o.h.x).includes(q) || dxFold(o.a.title || '').includes(q)));
+      const t = S.map(o => `« ${o.h.x} »\n— ${o.a.title || 'Sans titre'}`).join('\n\n');
+      try{ navigator.clipboard.writeText(t).then(() => lexSnack('📋 Passages copiés')); }catch(err){}
+    }
+  });
+  draw();
+}
+/* ↗ ouvrir le texte, et aller au passage */
+function tbFlGoArt(aid, id){
+  if(!tbGet(aid)) return;
+  if(!(document.getElementById('tbReader') && TB.art && TB.art.id === aid)){ try{ renderTabletteReader(aid); }catch(e){ return; } }
+  let n = 0;
+  const go = () => {
+    if(document.getElementById('tbReader') && TB.art && TB.art.id === aid && TB.spans && TB.spans.length){ setTimeout(() => tbFlGo(id), 120); return; }
+    if(++n < 40) setTimeout(go, 150);
+  };
+  go();
+}
+
 /* ---------- 🖍 tags (mots difficiles) ---------- */
 function tbTagAt(k){ const tk = TB.toks[k]; if(!tk) return -1; return (TB.art.tags || []).findIndex(g => g.s === tk.s && tk.t >= g.t && tk.t <= (g.t2 == null ? g.t : g.t2)); }
 function tbRelocateTags(){
@@ -59255,6 +59623,7 @@ function tbPaintHints(on){
 function tbHuntToggle(force){
   TB.hunt = force != null ? force : !TB.hunt;
   const el = document.getElementById('tbReader'); if(!el) return;
+  if(TB.hunt && TB.fluo){ TB.fluo = false; el.classList.remove('tb-fluo'); try{ tbFlHud(); }catch(e){} }
   el.classList.toggle('tb-hunt', TB.hunt);
   document.getElementById('tbHud').hidden = !TB.hunt;
   if(!TB.hunt){ TB.hintsOn = false; tbPaintHints(false); }
@@ -59424,12 +59793,21 @@ function tbSelPick(){
   TB.selPick = many ? { ks } : { k1, k2 };
   let el = pill;
   if(!el){
-    el = document.createElement('button'); el.type = 'button'; el.id = 'tbPickPill'; el.className = 'tb-pickpill';
+    el = document.createElement('div'); el.id = 'tbPickPill'; el.className = 'tb-pickpill tb-pickbar';
     el.addEventListener('pointerdown', (e) => e.preventDefault());
-    el.addEventListener('click', (e) => { e.stopPropagation(); const P = TB.selPick; if(!P) return; try{ window.getSelection().removeAllRanges(); }catch(err){} el.hidden = true; TB.pickKeep = false; if(P.ks) tbTransSheet(P.ks); else tbOpenSheet(P.k1, P.k2); });
+    el.addEventListener('click', (e) => {
+      e.stopPropagation(); const P = TB.selPick; if(!P) return;
+      const dot = e.target.closest('.tb-pk-c');                     // 🖍 1.0.59 : une couleur → la sélection est surlignée
+      if(!dot && !e.target.closest('.tb-pk-go')) return;
+      try{ window.getSelection().removeAllRanges(); }catch(err){} el.hidden = true; TB.pickKeep = false;
+      if(dot){ const L = (P.ks || [P.k1, P.k2]).filter(tbFlBody); if(!L.length) return; tbUi().hlC = tbFlC(dot.dataset.v); tbSaveUi(); const h = tbFlAdd(Math.min(...L), Math.max(...L), dot.dataset.v); if(h) tbToast(`🖍 Surligné en ${TB_FLUO[h.c][0].toLowerCase()}`, 1600); return; }
+      if(P.ks) tbTransSheet(P.ks); else tbOpenSheet(P.k1, P.k2);
+    });
     document.getElementById('tbReader').appendChild(el);
   }
-  el.innerHTML = many ? `🌐 <b>Traduire la sélection</b><span>${ks.length} mots</span>` : `🔎 <b>${escapeHtml(tbPickText(k1, k2))}</b><span>${k2 !== k1 ? 'Traduire' : 'Traduire · Taguer'}</span>`;
+  const flOk = ks.some(tbFlBody);
+  el.innerHTML = (flOk ? `<span class="tb-pk-fl" role="group" aria-label="Surligner la sélection">${Object.entries(TB_FLUO).map(([c, F]) => `<button type="button" class="tb-pk-c" data-v="${c}" style="--fl:${F[1]}" aria-label="Surligner en ${F[0].toLowerCase()}" title="Surligner en ${F[0].toLowerCase()}"></button>`).join('')}</span>` : '')
+    + `<button type="button" class="tb-pk-go">${many ? `🌐 <b>Traduire la sélection</b><span>${ks.length} mots</span>` : `🔎 <b>${escapeHtml(tbPickText(k1, k2))}</b><span>${k2 !== k1 ? 'Traduire' : 'Traduire · Taguer'}</span>`}</button>`;
   el.hidden = false;
   const rr = r.getBoundingClientRect(), w = el.offsetWidth, h = el.offsetHeight;
   let top = TB.selTouch ? rr.bottom + 12 : rr.top - h - 10;
@@ -59516,6 +59894,7 @@ function tbOpenSheet(k, k2){
       <button type="button" class="tb-chip sm" data-tb="pick-r" ${ib < 0 || ib >= all.length - 1 ? 'disabled' : ''}>＋ mot après</button>
     </div>
     <div class="tb-sh-say"><button type="button" class="tb-chip" data-tb="say">🔊 Écouter</button><button type="button" class="tb-chip" data-tb="slow">🐢 Lentement</button><button type="button" class="tb-chip" data-tb="say-sent">🗣️ La phrase</button>${tk.s < tbNS() ? `<button type="button" class="tb-chip" data-tb="mark-sent" title="Marquer cette phrase : c'est là que je m'arrête">🔖 Marque-page ici</button>` : ''}</div>
+    ${TB.art && !TB.art._pdv && document.getElementById('tbReader') ? tbShFlHtml(k, kz) : ''}
     <div class="tb-info" id="tbInfo">${tbInfoHtml(cached, tk)}</div>
     <div id="tbImgW">${!multi && cached && ((cached.defs && cached.defs.length) || (cached.ar && cached.ar.length)) ? wimgSlot({ fr:cached.lemma || lemma, ar:(cached.ar || [])[0] || '' }, 'sheet') : ''}</div>
     <blockquote class="tb-ctx" lang="fr">${tbCtxHtml(tk, kz)}</blockquote>
@@ -60044,6 +60423,7 @@ document.addEventListener('keydown', (e) => {
     const mk = document.getElementById('tbMk'); if(mk && !mk.hidden){ tbToggleMark(false); e.preventDefault(); return; }
     const f = document.getElementById('tbFind'); if(f && !f.hidden){ tbFindOpen(false); e.preventDefault(); return; }
     if(TB.hunt){ tbHuntToggle(false); e.preventDefault(); return; }
+    if(TB.fluo && !TB.mode){ tbFluoToggle(false); e.preventDefault(); return; }
     if(TB.mode){ tbStopModes(); e.preventDefault(); return; }
     return;
   }
@@ -60151,6 +60531,26 @@ function tbAction(id, btn, e){
     case 'fix-flow': tbReflowArt(true); return;
     case 'fix-undo': tbReflowUndo(); return;
     case 'fix-x': { const fb = document.getElementById('tbFixBar'); if(fb) fb.remove(); return; }
+    case 'fluo': tbFluoToggle(); return;
+    case 'fluo-on': tbCloseSheet(); tbFluoToggle(true); return;
+    case 'fl-c': { tbUi().hlC = tbFlC(btn.dataset.v); tbSaveUi(); tbFlHud(); tbDock(); return; }
+    case 'fl-u': { tbUi().hlU = tbFlUnit() === 'p' ? 's' : 'p'; tbSaveUi(); tbFlHud(); tbDock(); tbToast(tbFlUnit() === 'p' ? '¶ Un toucher surligne tout le paragraphe' : '❝ Un toucher surligne la phrase', 1800); return; }
+    case 'fl-u-sh': { tbUi().hlU = btn.dataset.v === 'p' ? 'p' : 's'; tbSaveUi(); const r = document.getElementById('tbShFl'); if(r && TB.pick) r.outerHTML = tbShFlHtml(TB.pick.k1, TB.pick.k2); return; }
+    case 'fl-sh': {
+      const P0 = TB.pick || { k1:TB.sheetK, k2:TB.sheetK }; if(!TB.toks[P0.k1]) return;
+      const ks = P0.k2 !== P0.k1 ? [P0.k1, P0.k2] : tbFlUnitKs(P0.k1, tbFlUnit());
+      tbUi().hlC = tbFlC(btn.dataset.v); tbSaveUi();
+      const h = ks.length ? tbFlAdd(ks[0], ks[ks.length - 1], btn.dataset.v) : null;
+      tbCloseSheet(); if(h) tbToast(`🖍 Surligné en ${TB_FLUO[h.c][0].toLowerCase()}`, 1600);
+      return;
+    }
+    case 'fl-re': { const h = TB.sheetK >= 0 ? tbFlAt(TB.sheetK) : null; if(h){ tbFlRecolor(h.id, btn.dataset.v); const r = document.getElementById('tbShFl'); if(r) r.outerHTML = tbShFlHtml(TB.sheetK, TB.sheetK); } return; }
+    case 'fl-del': { tbFlDel(btn.dataset.id); if(TB.sheetK === -9) tbFlSheet(); else { tbCloseSheet(); tbToast('Surlignage enlevé', 1200); } return; }
+    case 'hl-list': { const g = document.getElementById('tbFlGo'); if(g) g.remove(); tbFlSheet(); return; }
+    case 'fl-f': TB.flF = btn.dataset.v || 'all'; tbFlSheet(); return;
+    case 'fl-go': tbCloseSheet(); tbFlGo(btn.dataset.id); return;
+    case 'fl-all': tbCloseSheet(); tbFlOpenAll(); return;
+    case 'fl-copy': { const t = (TB.art.hls || []).map(h => '« ' + h.x + ' »').join('\n\n') + '\n— ' + (TB.art.title || ''); try{ navigator.clipboard.writeText(t).then(() => tbToast('📋 Passages copiés', 1500)); }catch(err){} return; }
     case 'hunt': tbHuntToggle(); return;
     case 'hunt-on': tbCloseSheet(); tbHuntToggle(true); return;
     case 'hints': { TB.hintsOn = !TB.hintsOn; const n = tbPaintHints(TB.hintsOn); tbDock(); if(TB.hintsOn) tbToast(n ? `💡 ${n} mots soulignés pourraient te poser problème` : "💡 Pas d'indice : tu connais déjà ces mots !"); return; }
