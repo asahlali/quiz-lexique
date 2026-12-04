@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- 🏷️ Version de l'appli : augmentée automatiquement par publier-site.cmd à chaque publication -->
-<meta name="app-version" content="1.0.59" data-date="2026-11-29">
+<meta name="app-version" content="1.0.60" data-date="2026-12-04">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <title>AllInOneVision — Lire, écouter, apprendre (FR ↔ AR)</title>
 <script>
@@ -31,7 +31,7 @@
 <meta name="apple-mobile-web-app-title" content="AllInOneVision">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,700;0,7..72,800;1,7..72,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,700;0,7..72,800;1,7..72,400&display=swap" rel="stylesheet">
 <style>
   :root, [data-theme="light"]{
     /* 🎨 Palette « ludique & pro » : fond crème-lavande, surfaces blanches, accents vifs */
@@ -2935,6 +2935,50 @@
   .tbl-fl-dots{ display:inline-flex; gap:3px; margin-left:4px; vertical-align:-1px; }
   .tbl-fl-dots i, .tbl-flc i{ display:inline-block; width:10px; height:10px; border-radius:50%; background:rgb(var(--fl)); }
   .tbl-flc{ display:inline-flex; align-items:center; gap:4px; }
+  /* ============ 🖍 1.0.60 : le surligneur fluo de la liseuse ============ */
+  ::highlight(lfhl-y){ background-color:rgba(255,214,0,.46); } ::highlight(lfhl-g){ background-color:rgba(52,211,105,.36); } ::highlight(lfhl-b){ background-color:rgba(56,165,248,.34); }
+  ::highlight(lfhl-p){ background-color:rgba(244,104,170,.34); } ::highlight(lfhl-o){ background-color:rgba(251,140,40,.40); }
+  .epv-night ::highlight(lfhl-y){ background-color:rgba(255,214,0,.40); } .epv-night ::highlight(lfhl-o){ background-color:rgba(251,140,40,.42); }
+  .epv-w.lf-y, .pdv-tl span.lf-y{ background-color:rgba(255,214,0,.42) !important; } .epv-w.lf-g, .pdv-tl span.lf-g{ background-color:rgba(52,211,105,.36) !important; }
+  .epv-w.lf-b, .pdv-tl span.lf-b{ background-color:rgba(56,165,248,.34) !important; } .epv-w.lf-p, .pdv-tl span.lf-p{ background-color:rgba(244,104,170,.34) !important; }
+  .epv-w.lf-o, .pdv-tl span.lf-o{ background-color:rgba(251,140,40,.40) !important; }
+  .pdv-tl span.lf{ border-radius:2px; box-shadow:0 0 0 1.5px currentColor; color:transparent; }
+  .pdv-tl span.lf-y{ box-shadow:0 0 0 1.5px rgba(255,214,0,.42); } .pdv-tl span.lf-g{ box-shadow:0 0 0 1.5px rgba(52,211,105,.36); } .pdv-tl span.lf-b{ box-shadow:0 0 0 1.5px rgba(56,165,248,.34); }
+  .pdv-tl span.lf-p{ box-shadow:0 0 0 1.5px rgba(244,104,170,.34); } .pdv-tl span.lf-o{ box-shadow:0 0 0 1.5px rgba(251,140,40,.40); }
+  .lf-flash{ animation:lfFlash 1.8s ease-out; }
+  @keyframes lfFlash{ 0%, 30%{ outline:3px solid rgba(var(--fl, 255,214,0), .9); outline-offset:2px; } 100%{ outline:3px solid transparent; outline-offset:2px; } }
+  .pdv-ib.lf-tb{ position:relative; }
+  .pdv-ib.lf-tb .lf-n{ position:absolute; top:0; right:-2px; min-width:15px; height:15px; padding:0 3px; border-radius:8px; background:#7C5CFF; color:#fff; font:800 9.5px/15px 'Nunito','Inter',sans-serif; text-align:center; }
+  .pdv-ib.lf-tb .lf-n:empty{ display:none; }
+  .pdv-ib.lf-tb.on{ background:rgba(var(--fl, 255,214,0), .28); }
+  .lf-on .epv-book .epv-w, .lf-on .pdv-tl span{ cursor:pointer; }
+  @media (hover:hover){ .lf-on:not(.fl-p) .epv-book p:hover, .lf-on.fl-p .epv-book p:hover, .lf-on .epv-book li:hover{ background-color:rgba(var(--fl, 255,214,0), .1); border-radius:4px; } }
+  .lf-bar{ position:absolute; left:50%; bottom:max(14px, env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:34; display:flex; align-items:center; gap:4px; padding:7px 9px; border-radius:22px;
+    background:#fff; color:#1F2937; box-shadow:0 0 0 1px rgba(15,23,42,.08), 0 16px 34px -12px rgba(15,23,42,.45); max-width:calc(100% - 20px); animation:lfUp .28s cubic-bezier(.34,1.56,.64,1); }
+  @keyframes lfUp{ from{ opacity:0; transform:translate(-50%, 18px) scale(.96); } to{ opacity:1; transform:translate(-50%, 0); } }
+  .lf-b{ flex:0 0 auto; min-width:56px; display:flex; flex-direction:column; align-items:center; gap:1px; border:0; background:transparent; color:inherit; font:800 11px/1.1 'Nunito','Inter',sans-serif; border-radius:14px; padding:5px 6px; cursor:pointer; }
+  .lf-b:hover{ background:rgba(15,23,42,.06); } .lf-b.on{ background:#EEE9FF; color:#5B3FE0; }
+  .lf-bi{ position:relative; font-size:17px; line-height:1.15; }
+  .lf-bi .tb-badge{ position:absolute; top:-6px; right:-12px; min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:#7C5CFF; color:#fff; font:800 10px/16px 'Nunito',sans-serif; }
+  .lf-bi .tb-badge:empty{ display:none; }
+  .lf-bar .tb-fl-pens{ padding:0 4px; }
+  @media (max-width:420px){ .lf-b{ min-width:46px; font-size:10px; } }
+  .lf-chip{ position:absolute; left:50%; transform:translateX(-50%); z-index:33; display:inline-flex; align-items:center; gap:7px; border:0; border-radius:999px; padding:8px 15px; background:#1B1F27; color:#fff; font:800 13px 'Nunito','Inter',sans-serif; cursor:pointer;
+    box-shadow:0 10px 24px -10px rgba(15,23,42,.7); animation:lfUp .3s cubic-bezier(.34,1.56,.64,1); transition:opacity .35s, transform .35s; }
+  .lf-chip.out{ opacity:0; transform:translate(-50%, -10px); }
+  .lf-pan .lf-pan-h{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 4px; }
+  .lf-pan .lf-pan-h b{ display:inline-flex; align-items:center; gap:6px; font:900 16px 'Nunito','Inter',sans-serif; }
+  .lf-pan .lf-x, .lf-pan .lf-del{ border:0; background:transparent; color:inherit; opacity:.6; font-size:15px; cursor:pointer; padding:6px 8px; border-radius:8px; }
+  .lf-pan .lf-x:hover, .lf-pan .lf-del:hover{ opacity:1; background:rgba(127,127,127,.14); }
+  .lf-pan-s{ font-size:12.5px; opacity:.7; margin:0 0 10px; }
+  .lf-pan .tb-fl-it{ background:rgba(127,127,127,.09); }
+  .lf-pan .tb-chip{ border:1px solid rgba(127,127,127,.3); background:transparent; color:inherit; border-radius:999px; padding:4px 10px; font:800 12.5px 'Nunito','Inter',sans-serif; cursor:pointer; }
+  .lf-pan .tb-chip.on{ background:#7C5CFF; border-color:#7C5CFF; color:#fff; }
+  .lf-pan-b{ display:flex; flex-wrap:wrap; gap:6px; }
+  .lf-pan-b button{ flex:1 1 auto; border:1px solid rgba(127,127,127,.3); background:transparent; color:inherit; border-radius:12px; padding:9px 10px; font:800 13px 'Nunito','Inter',sans-serif; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:6px; }
+  .lf-pan-b button:hover{ background:rgba(127,127,127,.12); }
+  .lr-fl-go{ display:flex; align-items:center; gap:10px; width:100%; text-align:left; margin:2px 0 10px; padding:10px 12px; border-radius:12px; border:2px solid #FACC15; background:rgba(250,204,21,.14); color:inherit; cursor:pointer; font:inherit; }
+  .lr-fl-go span{ display:flex; flex-direction:column; gap:2px; } .lr-fl-go b{ font-size:13.5px; } .lr-fl-go small{ font-size:11.5px; opacity:.75; }
   /* 📚 1.0.27 : la bibliothèque de la Tablette (rayons par catégorie) */
   .tbl{ position:relative; text-align:left; margin:6px 0 24px; }
   body.tbk-wide .tbl{ max-width:980px; margin-left:auto; margin-right:auto; }
@@ -5650,6 +5694,267 @@
     html body .splash-screen.sp4.sp4 .sp-brand span, html body .splash-screen.sp4.sp4 .sp-brand span.acc{ transform:none; filter:none; animation:spUp .4s ease forwards !important; }
     html body .splash-screen.sp4.sp4.fox-in .sp-fox{ animation:spUp .5s ease forwards !important; }
   }
+
+  /* ==================================================================================
+     🎈 1.0.60 : DESIGN LUDIQUE — coloré, rond, en relief (comme un jeu), des icônes dessinées en deux tons,
+     des animations qui rebondissent. Calque final, clair et sombre. Les couleurs du menu « Couleurs » restent prioritaires.
+     ================================================================================== */
+  :root, [data-theme="light"]{
+    --bg:#F5F3FF; --bg-secondary:#F5F3FF; --surface:#FFFFFF; --surface-hover:#FAF8FF; --surface-sunken:#F1EDFF;
+    --border:#E4DEFA; --border-strong:#D2C8F5; --edge:#DDD5F8; --text:#272052; --text-dim:#5E5788; --text-faint:#9A93C2;
+    --shadow-sm:0 2px 0 var(--edge); --shadow-md:0 4px 0 var(--edge); --shadow-lg:0 24px 46px -20px rgba(74,48,180,.42);
+    --purple:#7C5CFF; --purple-dark:#5B3FE0; --pink:#FF5FA8; --orange:#FF9600; --yellow:#FFC800;
+    --green:#58CC02; --green-dark:#46A302; --red:#FF4B4B; --red-dark:#E0302F; --blue:#1CB0F6; --ink:#272052; --card:#FFFFFF;
+    --accent:var(--purple); --btn:#7C5CFF; --btn-hover:#8B6DFF; --btn-edge:#5A3BD9;
+    --accent-soft:#EEE9FF; --accent-line:#CFC2FF; --ok-soft:#E8F8D9; --ok-line:#A5E26B; --ko-soft:#FFEBEB; --ko-line:#FFB3B3; --warn-soft:#FFF5D1; --warn-line:#FFD84D;
+    --lud-v:#7C5CFF; --lud-v2:#5A3BD9; --lud-g:#58CC02; --lud-g2:#46A302; --lud-b:#1CB0F6; --lud-b2:#1291CF; --lud-o:#FF9600; --lud-o2:#DB7F00;
+    --lud-r:#FF4B4B; --lud-r2:#DA2E2E; --lud-y:#FFC800; --lud-y2:#DCA900; --lud-p:#FF5FA8; --lud-p2:#DB3F88; --lud-t:#14C8B4; --lud-t2:#0FA392;
+    --lud-ease:cubic-bezier(.34,1.56,.64,1);
+  }
+  [data-theme="dark"]{
+    --bg:#13112A; --bg-secondary:#13112A; --surface:#1D1A3C; --surface-hover:#242049; --surface-sunken:#18153A;
+    --border:#2F2A5E; --border-strong:#3E3878; --edge:#0B091E; --text:#F2EFFF; --text-dim:#B9B2E3; --text-faint:#7E77B0;
+    --shadow-sm:0 2px 0 var(--edge); --shadow-md:0 4px 0 var(--edge); --shadow-lg:0 26px 52px -20px rgba(0,0,0,.85);
+    --purple:#A08BFF; --purple-dark:#8B70FF; --pink:#FF7DB9; --orange:#FFAB3D; --yellow:#FFD23F;
+    --green:#7BE33A; --green-dark:#58CC02; --red:#FF6B6B; --red-dark:#FF4B4B; --blue:#4CC3FA; --ink:#F2EFFF; --card:#1D1A3C;
+    --btn:#7C5CFF; --btn-hover:#8B6DFF; --btn-edge:#4A2FBF;
+    --accent-soft:rgba(160,139,255,.16); --accent-line:rgba(160,139,255,.42); --ok-soft:rgba(123,227,58,.13); --ok-line:rgba(123,227,58,.42); --ko-soft:rgba(255,107,107,.13); --ko-line:rgba(255,107,107,.42); --warn-soft:rgba(255,210,63,.13); --warn-line:rgba(255,210,63,.42);
+  }
+  /* ---- les animations ---- */
+  @keyframes ludPop{ from{ opacity:0; transform:translateY(14px) scale(.97); } to{ opacity:1; transform:none; } }
+  @keyframes ludRise{ from{ opacity:0; transform:translateY(16px) scale(.94); } to{ opacity:1; transform:none; } }
+  @keyframes ludSlide{ from{ opacity:0; transform:translateX(26px); } to{ opacity:1; transform:none; } }
+  @keyframes ludWiggle{ 0%,100%{ transform:rotate(0); } 25%{ transform:rotate(-10deg) scale(1.08); } 55%{ transform:rotate(8deg) scale(1.08); } 80%{ transform:rotate(-3deg); } }
+  @keyframes ludYes{ 0%{ transform:scale(1); } 35%{ transform:scale(1.045); } 65%{ transform:scale(.99); } 100%{ transform:scale(1); } }
+  @keyframes ludNo{ 0%,100%{ transform:translateX(0); } 20%{ transform:translateX(-8px); } 40%{ transform:translateX(7px); } 60%{ transform:translateX(-4px); } 80%{ transform:translateX(2px); } }
+  @keyframes ludBounceIn{ 0%{ opacity:0; transform:scale(.6); } 60%{ opacity:1; transform:scale(1.08); } 100%{ transform:scale(1); } }
+  @keyframes ludBreath{ 0%,100%{ transform:translateY(0); } 50%{ transform:translateY(-2px); } }
+  @keyframes ludFloat{ 0%,100%{ transform:translate(0,0) rotate(0); } 50%{ transform:translate(6px,-8px) rotate(8deg); } }
+  @keyframes ludShine{ from{ background-position:-120px 0; } to{ background-position:calc(100% + 120px) 0; } }
+  @keyframes ludPing{ 0%{ box-shadow:0 0 0 0 rgba(124,92,255,.45); } 100%{ box-shadow:0 0 0 12px rgba(124,92,255,0); } }
+
+  /* ---- base & typo : une police ronde, bien grasse ---- */
+  html body{ font-family:'Nunito', 'Inter', -apple-system, 'Segoe UI', Roboto, sans-serif; font-weight:600; letter-spacing:0; font-feature-settings:normal; }
+  [data-theme="light"] body{ background:radial-gradient(820px 380px at 8% -150px, rgba(124,92,255,.17), rgba(124,92,255,0) 70%) no-repeat, radial-gradient(760px 360px at 100% -110px, rgba(255,95,168,.13), rgba(255,95,168,0) 70%) no-repeat, var(--bg) !important; }
+  [data-theme="dark"] body{ background:radial-gradient(820px 380px at 8% -150px, rgba(124,92,255,.24), rgba(124,92,255,0) 70%) no-repeat, radial-gradient(760px 360px at 100% -110px, rgba(255,95,168,.12), rgba(255,95,168,0) 70%) no-repeat, var(--bg) !important; }
+  ::selection{ background:rgba(124,92,255,.25); }
+  .pi-duo .pi-b{ fill:var(--pi-b, currentColor); opacity:var(--pi-bo, .25); }
+  .pi-duo .pi-f{ fill:var(--pi-f, currentColor); }
+
+  /* ---- la barre du haut ---- */
+  html body .navbar{ background:var(--surface); -webkit-backdrop-filter:none; backdrop-filter:none; border:2px solid var(--border); border-radius:20px; box-shadow:0 3px 0 var(--edge); padding:8px 10px 8px 12px; }
+  html body .brand-word{ font-weight:900; letter-spacing:-0.015em; }
+  html body .brand-accent{ background:linear-gradient(92deg, #7C5CFF 0%, #FF5FA8 60%, #FF9600 100%) !important; -webkit-background-clip:text !important; background-clip:text !important; -webkit-text-fill-color:transparent !important; color:transparent !important; }
+  html body .theme-toggle, html body .menu-toggle{ border-radius:14px !important; border:2px solid var(--border) !important; box-shadow:0 3px 0 var(--edge) !important; transition:transform .12s, box-shadow .12s !important; }
+  html body .theme-toggle:active, html body .menu-toggle:active, html body #userChipBtn:active{ transform:translateY(2px); box-shadow:0 1px 0 var(--edge) !important; }
+  html body #themeToggle{ color:#E0A800 !important; } html body #vaNavBtn{ color:#FF7A1A !important; }
+  html body #themeToggle .pi, html body #vaNavBtn .pi{ --pi-bo:.35; }
+  html body #userChipBtn{ border:2px solid var(--border) !important; box-shadow:0 3px 0 var(--edge) !important; border-radius:14px !important; font-weight:800 !important; color:var(--lud-b2) !important; }
+  [data-theme="dark"] body #userChipBtn{ color:var(--blue) !important; }
+  html body .nav-hist{ border:2px solid var(--border) !important; border-radius:14px !important; box-shadow:0 3px 0 var(--edge) !important; background:var(--surface) !important; }
+
+  /* ---- cartes, titres, étiquettes ---- */
+  html body .card{ border:2px solid var(--border); border-radius:26px; box-shadow:0 5px 0 var(--edge), 0 26px 44px -34px rgba(74,48,180,.5); animation:ludPop .45s var(--lud-ease) both; }
+  html body .word-fr{ font-weight:900; letter-spacing:-0.02em; }
+  html body .question-line, html body .word-def{ font-weight:700; }
+  html body .cat-tag, html body .block-cat-tag{ background:var(--accent-soft) !important; color:var(--purple-dark) !important; border:2px solid var(--accent-line) !important; font-weight:800 !important; font-size:12.5px !important; padding:5px 12px !important; }
+  [data-theme="dark"] body .cat-tag, [data-theme="dark"] body .block-cat-tag{ color:var(--purple) !important; }
+  html body .result-card{ border:2px solid var(--border); border-radius:18px; box-shadow:0 3px 0 var(--edge); }
+  html body .summary-box{ border:2px solid var(--border); border-radius:26px !important; box-shadow:0 6px 0 var(--edge), var(--shadow-lg) !important; }
+  html body .mascot-bubble{ border:2px solid var(--border); border-radius:18px; box-shadow:0 3px 0 var(--edge); font-weight:800; }
+
+  /* ---- les boutons : en relief, ils s'enfoncent quand on appuie ---- */
+  html body .restart-btn, html body .next-btn, html body .audio-manage-btn, html body .am-act.primary, html body .am-dlg-btn:not(.ghost):not(.danger), html body .next-btn.fix-next{
+    background:var(--btn) !important; color:#fff !important; border:0 !important; border-radius:16px !important; box-shadow:0 4px 0 var(--btn-edge) !important;
+    font-weight:800 !important; letter-spacing:.01em; transition:transform .1s, box-shadow .1s, filter .15s !important; }
+  html body .restart-btn:hover, html body .next-btn:hover, html body .am-dlg-btn:not(.ghost):not(.danger):hover{ filter:brightness(1.07); transform:translateY(-1px); box-shadow:0 5px 0 var(--btn-edge) !important; background:var(--btn) !important; }
+  html body .restart-btn:active, html body .next-btn:active, html body .audio-manage-btn:active, html body .am-dlg-btn:not(.ghost):active{ transform:translateY(3px) !important; box-shadow:0 1px 0 var(--btn-edge) !important; }
+  html body .am-dlg-b.stack .am-dlg-btn{ background:var(--surface) !important; color:var(--text) !important; border:2px solid var(--border) !important; box-shadow:0 3px 0 var(--edge) !important; }
+  html body .am-dlg-btn.danger, html body .am-dlg-b.stack .am-dlg-btn.danger{ background:var(--lud-r) !important; color:#fff !important; border:0 !important; box-shadow:0 4px 0 var(--lud-r2) !important; border-radius:16px !important; font-weight:800 !important; }
+  html body .speak-btn, html body .speak-ar-btn{ background:var(--lud-b) !important; color:#fff !important; box-shadow:0 3px 0 var(--lud-b2) !important; transition:transform .1s, box-shadow .1s; }
+  html body .speak-btn:active, html body .speak-ar-btn:active{ transform:translateY(2px); box-shadow:0 1px 0 var(--lud-b2) !important; }
+  html body .mic-btn:not(.rec-mic){ box-shadow:0 3px 0 rgba(0,0,0,.18) !important; }
+  html body .fix-listen, html body .hist-btn, html body .lab-mini-btn, html body .peek-ctrl-btn{ border:2px solid var(--border) !important; box-shadow:0 3px 0 var(--edge) !important; border-radius:14px !important; font-weight:800 !important; transition:transform .1s, box-shadow .1s; }
+  html body .fix-listen{ color:var(--lud-b2) !important; }
+  [data-theme="dark"] body .fix-listen{ color:var(--blue) !important; }
+  html body .fix-listen:active, html body .hist-btn:active, html body .lab-mini-btn:active{ transform:translateY(2px); box-shadow:0 1px 0 var(--edge) !important; }
+  html body .mode-chip, html body .filter-chip, html body .lab-chip, html body .chip{ border:2px solid var(--border); font-weight:800; box-shadow:0 2px 0 var(--edge); transition:transform .12s, background .15s, border-color .15s, color .15s; }
+  html body .mode-chip:hover, html body .filter-chip:hover{ transform:translateY(-1px); }
+  html body .mode-chip.active, html body .filter-chip.active, html body .lab-chip.active{ background:var(--btn); border-color:var(--btn); color:#fff; box-shadow:0 3px 0 var(--btn-edge); }
+  html body .search-input, html body input[type="text"], html body input[type="search"], html body input[type="email"], html body input[type="password"], html body input[type="number"], html body textarea, html body select{
+    border:2px solid var(--border); border-radius:14px; font-weight:700; }
+  html body .search-input:focus, html body input:focus, html body textarea:focus, html body select:focus{ border-color:var(--purple); box-shadow:0 0 0 4px var(--accent-soft); }
+
+  /* ---- les réponses : des cartes à toucher ; vert qui rebondit, rouge qui secoue ---- */
+  html body .opt{ border:2px solid var(--border); border-radius:18px; box-shadow:0 4px 0 var(--edge); font-weight:700; transition:transform .12s, box-shadow .12s, border-color .15s, background .15s; }
+  html body .opt:not(.correct):not(.wrong):not(.disabled):hover{ border-color:var(--accent-line); background:var(--surface-hover); transform:translateY(-2px); box-shadow:0 6px 0 var(--edge); }
+  html body .opt:not(.disabled):active{ transform:translateY(3px); box-shadow:0 1px 0 var(--edge); }
+  html body .opt.selected{ border-color:var(--lud-b); background:color-mix(in srgb, var(--lud-b) 10%, var(--surface)); box-shadow:0 4px 0 var(--lud-b2); }
+  html body .opt.correct{ background:var(--ok-soft) !important; border-color:var(--lud-g) !important; box-shadow:0 4px 0 var(--lud-g2) !important; color:var(--text) !important; animation:ludYes .55s var(--lud-ease); }
+  html body .opt.wrong{ background:var(--ko-soft) !important; border-color:var(--lud-r) !important; box-shadow:0 4px 0 var(--lud-r2) !important; color:var(--text) !important; animation:ludNo .45s ease; }
+  html body .opt-key{ border-radius:10px !important; border:2px solid var(--border) !important; font-weight:900 !important; color:var(--text-dim) !important; }
+  html body .opt.correct .opt-key{ background:var(--lud-g) !important; border-color:var(--lud-g2) !important; color:#fff !important; }
+  html body .opt.wrong .opt-key{ background:var(--lud-r) !important; border-color:var(--lud-r2) !important; color:#fff !important; }
+  html body #quizCard .opt:nth-child(1){ animation:ludRise .4s var(--lud-ease) .03s both; } html body #quizCard .opt:nth-child(2){ animation:ludRise .4s var(--lud-ease) .08s both; }
+  html body #quizCard .opt:nth-child(3){ animation:ludRise .4s var(--lud-ease) .13s both; } html body #quizCard .opt:nth-child(4){ animation:ludRise .4s var(--lud-ease) .18s both; }
+  html body #quizCard .opt.correct{ animation:ludYes .55s var(--lud-ease) both; } html body #quizCard .opt.wrong{ animation:ludNo .45s ease both; }
+  html body .big-feedback{ font-weight:900 !important; animation:ludBounceIn .5s var(--lud-ease) both !important; }
+  html body .seal-badge{ width:48px !important; height:48px !important; background:var(--lud-g) !important; border:0 !important; box-shadow:0 4px 0 var(--lud-g2) !important; animation:ludBounceIn .5s var(--lud-ease) both !important; }
+  html body .seal-badge svg path, [data-theme="dark"] body .seal-badge svg path{ stroke:#fff !important; }
+
+  /* ---- la progression : épaisse, verte, avec un reflet ---- */
+  html body .progress-track{ height:14px; background:var(--surface-sunken) !important; box-shadow:inset 0 0 0 2px var(--border); }
+  html body .progress-fill{ background:linear-gradient(180deg, #8CE23A, #58CC02) !important; position:relative; transition:width .55s var(--lud-ease) !important; }
+  html body .progress-fill::after{ content:''; position:absolute; left:7px; right:7px; top:3px; height:3px; border-radius:3px; background:rgba(255,255,255,.5); }
+  html body .chrono-timer-fill{ background:linear-gradient(90deg, var(--lud-o), var(--lud-y)) !important; }
+
+  /* ---- l'accueil ---- */
+  html body .home-hello{ font-weight:900; }
+  html body .home-pill{ border:2px solid var(--border) !important; box-shadow:0 2px 0 var(--edge) !important; font-weight:800 !important; border-radius:999px !important; }
+  html body .home-pill.fire{ background:#FFF1E0 !important; border-color:#FFD3A1 !important; color:#B45309 !important; } html body .home-pill.fire .pi{ color:#FF7A1A; --pi-bo:.45; }
+  html body .home-pill.xp{ background:#FFF8D6 !important; border-color:#FFE27A !important; color:#8A6500 !important; } html body .home-pill.xp .pi{ color:#E0A800; --pi-bo:.5; }
+  html body .home-pill.ice{ background:#E3F6FF !important; border-color:#A8E2FF !important; color:#0B6E99 !important; } html body .home-pill.ice .pi{ color:#1CB0F6; --pi-bo:.4; }
+  [data-theme="dark"] body .home-pill.fire, [data-theme="dark"] body .home-pill.xp, [data-theme="dark"] body .home-pill.ice{ background:var(--surface) !important; border-color:var(--border) !important; color:var(--text) !important; }
+  html body .home-pill b{ font-weight:900; color:inherit; }
+  html body .home-hero, html body .home-hero.hh2{ border:0 !important; border-radius:28px !important;
+    background:radial-gradient(420px 240px at 100% 0%, rgba(255,200,0,.36), rgba(255,200,0,0) 62%), radial-gradient(460px 320px at -10% 110%, rgba(255,95,168,.42), rgba(255,95,168,0) 62%), linear-gradient(150deg, #8A6BFF 0%, #6E4CF6 46%, #5735DF 100%) !important;
+    box-shadow:0 6px 0 #4527C2, 0 28px 50px -26px rgba(87,53,223,.75) !important; }
+  html body .home-hero.hh2::before{ opacity:.24; }
+  html body .home-hero::after{ content:''; position:absolute; width:120px; height:120px; right:-30px; bottom:-40px; border-radius:50%; background:rgba(255,255,255,.09); pointer-events:none; animation:ludFloat 7s ease-in-out infinite; }
+  html body .home-hero .hero-badge, html body .home-hero.hh2 .hero-badge{ background:rgba(255,255,255,.18) !important; border:2px solid rgba(255,255,255,.28) !important; color:#fff !important; font-weight:800 !important; }
+  html body .home-hero .hero-title, html body .home-hero.hh2 .hero-title{ font-weight:900 !important; }
+  html body .home-hero.hh2 .hero-title .grad, html body .home-hero .hero-title .grad{ background:linear-gradient(90deg, #FFE36B, #FFB020) !important; -webkit-background-clip:text !important; background-clip:text !important; color:transparent !important; -webkit-text-fill-color:transparent !important; }
+  html body .home-hero .hero-sub, html body .home-hero.hh2 .hero-sub{ color:rgba(255,255,255,.86) !important; font-weight:700 !important; }
+  html body .hero-cta, html body .home-hero.hh2 .hero-cta{ background:#FFC800 !important; color:#3A2A00 !important; border:0 !important; border-radius:18px !important; font-weight:900 !important;
+    box-shadow:0 5px 0 #D9A600, 0 16px 28px -14px rgba(0,0,0,.45) !important; transition:transform .1s, box-shadow .1s, filter .15s !important; animation:ludBreath 2.6s ease-in-out infinite !important; }
+  html body .hero-cta:hover, html body .home-hero.hh2 .hero-cta:hover{ background:#FFD21F !important; filter:none; }
+  html body .hero-cta:active, html body .home-hero.hh2 .hero-cta:active{ transform:translateY(4px) !important; box-shadow:0 1px 0 #D9A600 !important; animation:none !important; }
+  html body .hero-cta small, html body .home-hero.hh2 .hero-cta small{ color:rgba(58,42,0,.72) !important; font-weight:800 !important; }
+  .hw-card{ box-shadow:0 5px 0 rgba(40,20,120,.22), 0 18px 30px -16px rgba(0,0,0,.5) !important; border-radius:20px !important; }
+  .hw-bar button{ border:2px solid rgba(255,255,255,.3) !important; background:rgba(255,255,255,.14) !important; border-radius:14px !important; font-weight:800 !important; box-shadow:0 3px 0 rgba(30,10,110,.35); transition:transform .1s, box-shadow .1s; }
+  .hw-bar button:active{ transform:translateY(2px); box-shadow:0 1px 0 rgba(30,10,110,.35); }
+  .hw-bar .hw-next{ background:#fff !important; color:#5735DF !important; border-color:#fff !important; }
+  html body .home-stats .stat-box{ border:2px solid var(--border) !important; box-shadow:0 4px 0 var(--edge) !important; border-radius:20px !important; animation:ludRise .5s var(--lud-ease) both !important; }
+  html body .home-stats .stat-box:nth-child(2){ animation-delay:.06s !important; } html body .home-stats .stat-box:nth-child(3){ animation-delay:.12s !important; } html body .home-stats .stat-box:nth-child(4){ animation-delay:.18s !important; }
+  html body .stat-ic{ width:40px !important; height:40px !important; border-radius:13px !important; color:#fff !important; background:var(--sb-c, var(--lud-v)) !important; box-shadow:0 3px 0 color-mix(in srgb, var(--sb-c, #7C5CFF) 72%, #000) !important; }
+  html body .stat-ic .pi{ --pi-bo:.35; }
+  html body .home-stats .stat-num{ font-weight:900 !important; }
+  html body .srs-card-inner, html body .home-duo .goal-card, html body .home-duo .quests-card, html body .home-review, html body .lexicon-progress-card, html body .home-sec, html body .quests-card, html body .goal-card{
+    border:2px solid var(--border) !important; box-shadow:0 4px 0 var(--edge) !important; border-radius:24px !important; }
+  html body .home-sec{ animation:ludRise .5s var(--lud-ease) both; }
+  html body .srs-card-icon, html body .home-review-ic, html body .home-sec-ic{ background:var(--lud-v) !important; color:#fff !important; border-radius:13px !important; box-shadow:0 3px 0 var(--lud-v2) !important; }
+  html body .srs-card-icon .pi, html body .home-review-ic .pi, html body .home-sec-ic .pi{ --pi-bo:.35; }
+  html body .home-title, html body .home-sec-head{ font-weight:900 !important; }
+  html body .q-ring{ background:conic-gradient(var(--lud-g) calc(var(--p) * 1%), var(--surface-sunken) 0) !important; }
+  html body .quest-row{ animation:ludRise .45s var(--lud-ease) both; }
+  html body .quest-row:nth-child(2){ animation-delay:.04s; } html body .quest-row:nth-child(3){ animation-delay:.08s; } html body .quest-row:nth-child(4){ animation-delay:.12s; } html body .quest-row:nth-child(5){ animation-delay:.16s; } html body .quest-row:nth-child(n+6){ animation-delay:.2s; }
+  html body .quest-ic{ border:2px solid var(--border); border-radius:12px !important; background:var(--surface) !important; }
+  html body .quest-ic.done{ background:var(--ok-soft) !important; border-color:var(--ok-line); }
+  html body .quest-bar{ height:12px !important; border-radius:999px !important; background:var(--surface-sunken) !important; box-shadow:inset 0 0 0 2px var(--border) !important; }
+  html body .quest-bar-fill{ background:linear-gradient(180deg, #8CE23A, #58CC02) !important; border-radius:999px !important; }
+  html body .quest-go{ background:var(--lud-b) !important; color:#fff !important; border:0 !important; border-radius:12px !important; box-shadow:0 3px 0 var(--lud-b2) !important; font-weight:900 !important; transition:transform .1s, box-shadow .1s; }
+  html body .quest-go:active{ transform:translateY(2px); box-shadow:0 1px 0 var(--lud-b2) !important; }
+  html body .day-cell{ border:2px solid var(--border) !important; border-radius:12px !important; font-weight:800; }
+  html body .day-cell.met{ background:var(--lud-o) !important; border-color:var(--lud-o2) !important; color:#fff !important; }
+  html body .day-cell.frozen{ background:var(--lud-b) !important; border-color:var(--lud-b2) !important; color:#fff !important; }
+  html body .day-cell.today{ outline:3px solid var(--purple); outline-offset:2px; }
+  html body .goal-status.done{ background:var(--lud-g) !important; color:#fff !important; border:0; box-shadow:0 3px 0 var(--lud-g2); }
+
+  /* ---- les tuiles : une pastille de couleur, l'icône qui gigote ---- */
+  html body .tile{ border:2px solid var(--border) !important; border-radius:20px !important; box-shadow:0 4px 0 var(--edge) !important; transition:transform .18s var(--lud-ease), box-shadow .15s, border-color .15s !important; animation:ludRise .5s var(--lud-ease) both !important; }
+  html body .tile:nth-child(2){ animation-delay:.04s !important; } html body .tile:nth-child(3){ animation-delay:.08s !important; } html body .tile:nth-child(4){ animation-delay:.12s !important; }
+  html body .tile:nth-child(5){ animation-delay:.16s !important; } html body .tile:nth-child(6){ animation-delay:.2s !important; } html body .tile:nth-child(n+7){ animation-delay:.24s !important; }
+  html body .tile:hover{ transform:translateY(-3px) !important; box-shadow:0 7px 0 var(--edge) !important; border-color:color-mix(in srgb, var(--c1) 45%, var(--border)) !important; }
+  html body .tile:active{ transform:translateY(3px) !important; box-shadow:0 1px 0 var(--edge) !important; }
+  html body .tile-ic{ width:44px !important; height:44px !important; border-radius:14px !important; color:#fff !important; background:var(--c1) !important; box-shadow:0 3px 0 color-mix(in srgb, var(--c1) 70%, #000) !important; }
+  html[data-theme="dark"] body .tile-ic{ color:#fff !important; background:var(--c1) !important; }
+  html body .tile-ic .pi{ --pi-bo:.35; }
+  html body .tile:hover .tile-ic{ animation:ludWiggle .55s ease !important; }
+  html body .tile-t{ font-weight:900 !important; }
+  html body .tile-prog{ height:8px; border-radius:999px; }
+
+  /* ---- le menu : chaque ligne sa couleur, elles arrivent une par une ---- */
+  html body .menu{ border-left:2px solid var(--border); }
+  html body .menu-head-title{ font-weight:900; }
+  html body .menu-label{ font-weight:900 !important; color:var(--text-faint) !important; }
+  html body .menu-item{ font-weight:800 !important; border-radius:14px !important; transition:background .15s, transform .18s var(--lud-ease) !important; }
+  html body .menu-item:hover{ background:var(--accent-soft) !important; transform:translateX(4px); }
+  html body .mi-ic{ width:34px !important; height:34px; flex:none; border-radius:11px; color:#fff !important; background:var(--mi-c, var(--lud-v)); box-shadow:0 2px 0 color-mix(in srgb, var(--mi-c, #7C5CFF) 70%, #000); }
+  html body .mi-ic .pi{ width:19px; height:19px; --pi-bo:.35; }
+  html body .menu-item:nth-of-type(7n+1){ --mi-c:var(--lud-v); } html body .menu-item:nth-of-type(7n+2){ --mi-c:var(--lud-b); } html body .menu-item:nth-of-type(7n+3){ --mi-c:var(--lud-g); }
+  html body .menu-item:nth-of-type(7n+4){ --mi-c:var(--lud-o); } html body .menu-item:nth-of-type(7n+5){ --mi-c:var(--lud-p); } html body .menu-item:nth-of-type(7n+6){ --mi-c:var(--lud-t); } html body .menu-item:nth-of-type(7n+7){ --mi-c:var(--lud-r); }
+  html body .menu-item.danger{ --mi-c:var(--lud-r); }
+  body.menu-open .menu .menu-item{ animation:ludSlide .42s var(--lud-ease) both; }
+  body.menu-open .menu .menu-item:nth-of-type(2){ animation-delay:.03s; } body.menu-open .menu .menu-item:nth-of-type(3){ animation-delay:.06s; } body.menu-open .menu .menu-item:nth-of-type(4){ animation-delay:.09s; }
+  body.menu-open .menu .menu-item:nth-of-type(5){ animation-delay:.12s; } body.menu-open .menu .menu-item:nth-of-type(6){ animation-delay:.15s; } body.menu-open .menu .menu-item:nth-of-type(n+7){ animation-delay:.18s; }
+  html body .menu-close{ border:2px solid var(--border) !important; box-shadow:0 3px 0 var(--edge) !important; border-radius:12px !important; }
+
+  /* ---- les fenêtres ---- */
+  html body .am-dlg, html body .wcp{ border:2px solid var(--border); border-radius:28px; box-shadow:0 6px 0 var(--edge), 0 30px 60px -24px rgba(40,20,120,.6); }
+  .am-dlg-ov.show .am-dlg{ animation:ludPop .4s var(--lud-ease) both; }
+  .wcp-ov.show .wcp{ animation:ludPop .4s var(--lud-ease) both; }
+  html body .am-dlg-t, html body .wcp-fr{ font-weight:900; }
+  html body .quest-peek-fab, html body .home-nav-arrow{ border:2px solid var(--border) !important; box-shadow:0 4px 0 var(--edge) !important; }
+  html body .quest-peek-badge{ background:var(--lud-r) !important; }
+
+  /* ---- 📰 la Tablette : barre du haut et barre du bas en relief, icônes de couleur ---- */
+  .tb{ --tb-acc:#6D4AFF; --tb-band:rgba(124,92,255,.12); --tb-hit:rgba(124,92,255,.22); }
+  [data-theme="dark"] .tb{ --tb-acc:#B6A4FF; --tb-band:rgba(160,139,255,.16); --tb-hit:rgba(160,139,255,.3); }
+  .tb-top{ border-bottom:2px solid var(--tb-rule); }
+  .tb-ib{ border-radius:14px; transition:transform .12s, background .15s; }
+  .tb-ib:active{ transform:scale(.9); }
+  .tb-dock{ border:2px solid var(--tb-rule); border-radius:24px; box-shadow:0 4px 0 var(--tb-rule), 0 18px 34px -16px rgba(15,23,42,.45); }
+  .tb-dk{ font-weight:900; border-radius:16px; transition:transform .15s var(--lud-ease), background .15s; }
+  .tb-dk:active{ transform:scale(.92); }
+  .tb-dk .pi{ --pi-bo:1; --pi-f:var(--tb-ink); }
+  .tb-dk[data-tb="listen"] .pi{ --pi-b:#58CC02; } .tb-dk[data-tb="self"] .pi{ --pi-b:#FF6B8A; } .tb-dk[data-tb="frame"] .pi{ --pi-b:#1CB0F6; }
+  .tb-dk[data-tb="marks"] .pi{ --pi-b:#FF9600; } .tb-dk[data-tb="hunt"] .pi{ --pi-b:#A78BFF; } .tb-dk[data-tb="carnet"] .pi{ --pi-b:#FFC800; }
+  .tb-dk:hover .tb-dk-i{ animation:ludWiggle .5s ease; }
+  .tb-dk.on{ background:var(--tb-band); color:var(--tb-acc); box-shadow:inset 0 0 0 2px var(--tb-hit); }
+  .tb-btn{ border-width:2px; font-weight:900; box-shadow:0 3px 0 var(--tb-rule); transition:transform .1s, box-shadow .1s; }
+  .tb-btn:active{ transform:translateY(2px); box-shadow:0 1px 0 var(--tb-rule); }
+  .tb-chip{ font-weight:800; }
+  .tb-sheet{ border-radius:26px 26px 0 0; }
+  .tb-badge{ box-shadow:0 2px 0 rgba(0,0,0,.18); }
+  .tb-toast.show{ animation:ludBounceIn .4s var(--lud-ease); }
+  .tb-fl-ico .pi-f{ fill:currentColor; }
+  /* la bibliothèque */
+  html body .tbl-shelf, html body .tbl-arv, html body .tbl-hero{ border-width:2px !important; box-shadow:0 4px 0 var(--edge) !important; border-radius:22px !important; }
+  html body .tbl-new{ background:var(--btn) !important; color:#fff !important; border:0 !important; box-shadow:0 4px 0 var(--btn-edge) !important; border-radius:16px !important; font-weight:900 !important; transition:transform .1s, box-shadow .1s; }
+  html body .tbl-new:active{ transform:translateY(3px); box-shadow:0 1px 0 var(--btn-edge) !important; }
+  html body .tbl-imp, html body .tbl-sort, html body .tbl-search{ border-width:2px !important; border-radius:14px !important; font-weight:800 !important; }
+  html body .tbl-imp{ box-shadow:0 3px 0 var(--edge) !important; }
+  html body .tbl-chip{ border-width:2px !important; font-weight:900 !important; }
+  html body .tbl-chip.on{ background:var(--btn) !important; border-color:var(--btn) !important; color:#fff !important; box-shadow:0 3px 0 var(--btn-edge) !important; }
+  /* les icônes dessinées à la place des émojis (dans les boutons) */
+  .lud-ic{ display:inline-grid; place-items:center; line-height:0; vertical-align:-0.2em; }
+  .lud-ic .pi{ width:1.22em; height:1.22em; }
+  .lud-sr{ position:absolute !important; width:1px !important; height:1px !important; padding:0 !important; margin:-1px !important; overflow:hidden !important; clip:rect(0,0,0,0) !important; white-space:nowrap !important; border:0 !important; }
+  .lud-speaker-high .pi, .lud-speaker-low .pi, .lud-headphones .pi, .lud-play .pi{ --pi-b:#58CC02; --pi-bo:.55; }
+  .lud-microphone .pi{ --pi-b:#FF6B8A; --pi-bo:.6; } .lud-trash .pi, .lud-x-circle .pi{ --pi-b:#FF4B4B; --pi-bo:.45; }
+  .lud-lightbulb .pi, .lud-star .pi, .lud-sparkle .pi, .lud-trophy .pi, .lud-tag .pi, .lud-notebook .pi{ --pi-b:#FFC800; --pi-bo:.7; }
+  .lud-fire .pi{ --pi-b:#FF9600; --pi-bo:.6; } .lud-heart .pi{ --pi-b:#FF5FA8; --pi-bo:.6; } .lud-check-circle .pi{ --pi-b:#58CC02; --pi-bo:.5; }
+  .lud-magnifying-glass .pi, .lud-eye .pi, .lud-target .pi{ --pi-b:#1CB0F6; --pi-bo:.45; } .lud-palette .pi, .lud-highlighter .pi{ --pi-b:#FF9600; --pi-bo:.6; }
+  .lud-x .pi-b{ display:none; }
+  /* sur un bouton plein (couleur), l'aplat reste clair */
+  html body .restart-btn .lud-ic .pi, html body .next-btn .lud-ic .pi, html body .speak-btn .lud-ic .pi, html body .speak-ar-btn .lud-ic .pi, html body .quest-go .lud-ic .pi,
+  html body .tbl-new .lud-ic .pi, html body .am-dlg-btn:not(.ghost) .lud-ic .pi, html body .hero-cta .lud-ic .pi, .tb-btn.pri .lud-ic .pi, html body .mode-chip.active .lud-ic .pi{ --pi-b:currentColor; --pi-bo:.3; }
+  .pdv-top .lud-ic .pi{ --pi-bo:.5; }
+  .pdv-top .lud-speaker-high .pi{ --pi-b:#58CC02; --pi-bo:.9; } .pdv-top .lud-microphone .pi{ --pi-b:#FF6B8A; --pi-bo:.9; } .pdv-top .lud-selection .pi{ --pi-b:#1CB0F6; --pi-bo:.9; }
+  .pdv-top .lud-palette .pi{ --pi-b:#FF9600; --pi-bo:.9; } .pdv-top .lud-notebook .pi{ --pi-b:#FFC800; --pi-bo:.9; } .pdv-top .lud-magnifying-glass .pi{ --pi-b:#A78BFF; --pi-bo:.8; } .pdv-top .lud-moon .pi{ --pi-b:#FFD23F; --pi-bo:.8; }
+  .pdv-ib{ transition:transform .12s, background .15s; } .pdv-ib:active{ transform:scale(.9); }
+
+  /* des retouches */
+  html body .chip.total{ background:var(--btn) !important; color:#fff !important; border:0 !important; box-shadow:0 3px 0 var(--btn-edge) !important; font-weight:900 !important; transition:transform .1s, box-shadow .1s; }
+  html body .chip.total:active{ transform:translateY(2px); box-shadow:0 1px 0 var(--btn-edge) !important; }
+  html body .ss-scope button{ border:2px solid var(--border); box-shadow:0 2px 0 var(--edge); font-weight:800; }
+  html body .ss-scope button[aria-pressed="true"]{ background:var(--btn); border-color:var(--btn); color:#fff; box-shadow:0 3px 0 var(--btn-edge); }
+  html body button:focus-visible, html body a:focus-visible, html body [role="button"]:focus-visible{ outline:3px solid var(--accent-line); outline-offset:2px; }
+  html body .mi-ic .pi, html body .tile-ic .pi, html body .stat-ic .pi, html body .home-sec-ic .pi{ --pi-bo:.42; }
+  @media (prefers-reduced-motion:reduce){
+    html body .card, html body .tile, html body .home-stats .stat-box, html body .home-sec, html body .quest-row, html body #quizCard .opt, html body .big-feedback, html body .seal-badge,
+    body.menu-open .menu .menu-item, html body .hero-cta, html body .home-hero::after, .am-dlg-ov.show .am-dlg, .wcp-ov.show .wcp, .tb-toast.show{ animation:none !important; }
+  }
 </style>
 </head>
 <body>
@@ -5951,6 +6256,15 @@ function vvVersionInit(){
 vvVersionInit();
 
 /* ============ 💼 Icônes au trait (style pro) — remplacent les émojis dans la navigation ============ */
+/* 🎈 1.0.60 : les icônes dessinées — Phosphor Icons (licence MIT, phosphoricons.com), en deux tons :
+   un aplat (.pi-b, la couleur) et le dessin (.pi-f). Chaque endroit choisit ses couleurs (--pi-b, --pi-bo, --pi-f). */
+var LUDO_ICONS = {"arrow-clockwise":["<path d=\"M216,128a88,88,0,1,1-88-88A88,88,0,0,1,216,128Z\"/>","<path d=\"M240,56v48a8,8,0,0,1-8,8H184a8,8,0,0,1,0-16H211.4L184.81,71.64l-.25-.24a80,80,0,1,0-1.67,114.78,8,8,0,0,1,11,11.63A95.44,95.44,0,0,1,128,224h-1.32A96,96,0,1,1,195.75,60L224,85.8V56a8,8,0,1,1,16,0Z\"/>"],"arrow-counter-clockwise":["<path d=\"M216,128a88,88,0,1,1-88-88A88,88,0,0,1,216,128Z\"/>","<path d=\"M224,128a96,96,0,0,1-94.71,96H128A95.38,95.38,0,0,1,62.1,197.8a8,8,0,0,1,11-11.63A80,80,0,1,0,71.43,71.39a3.07,3.07,0,0,1-.26.25L44.59,96H72a8,8,0,0,1,0,16H24a8,8,0,0,1-8-8V56a8,8,0,0,1,16,0V85.8L60.25,60A96,96,0,0,1,224,128Z\"/>"],"arrow-left":["<path d=\"M112,56V200L40,128Z\"/>","<path d=\"M216,120H120V56a8,8,0,0,0-13.66-5.66l-72,72a8,8,0,0,0,0,11.32l72,72A8,8,0,0,0,120,200V136h96a8,8,0,0,0,0-16ZM104,180.69,51.31,128,104,75.31Z\"/>"],"arrow-right":["<path d=\"M216,128l-72,72V56Z\"/>","<path d=\"M221.66,122.34l-72-72A8,8,0,0,0,136,56v64H40a8,8,0,0,0,0,16h96v64a8,8,0,0,0,13.66,5.66l72-72A8,8,0,0,0,221.66,122.34ZM152,180.69V75.31L204.69,128Z\"/>"],"arrow-up":["<path d=\"M200,112H56l72-72Z\"/>","<path d=\"M205.66,106.34l-72-72a8,8,0,0,0-11.32,0l-72,72A8,8,0,0,0,56,120h64v96a8,8,0,0,0,16,0V120h64a8,8,0,0,0,5.66-13.66ZM75.31,104,128,51.31,180.69,104Z\"/>"],"arrows-left-right":["<path d=\"M208,80v96H48V80Z\"/>","<path d=\"M213.66,181.66l-32,32a8,8,0,0,1-11.32-11.32L188.69,184H48a8,8,0,0,1,0-16H188.69l-18.35-18.34a8,8,0,0,1,11.32-11.32l32,32A8,8,0,0,1,213.66,181.66Zm-139.32-64a8,8,0,0,0,11.32-11.32L67.31,88H208a8,8,0,0,0,0-16H67.31L85.66,53.66A8,8,0,0,0,74.34,42.34l-32,32a8,8,0,0,0,0,11.32Z\"/>"],"bank":["<path d=\"M232,96H24L128,32Z\"/>","<path d=\"M24,104H48v64H32a8,8,0,0,0,0,16H224a8,8,0,0,0,0-16H208V104h24a8,8,0,0,0,4.19-14.81l-104-64a8,8,0,0,0-8.38,0l-104,64A8,8,0,0,0,24,104Zm40,0H96v64H64Zm80,0v64H112V104Zm48,64H160V104h32ZM128,41.39,203.74,88H52.26ZM248,208a8,8,0,0,1-8,8H16a8,8,0,0,1,0-16H240A8,8,0,0,1,248,208Z\"/>"],"bell":["<path d=\"M208,192H48a8,8,0,0,1-6.88-12C47.71,168.6,56,139.81,56,104a72,72,0,0,1,144,0c0,35.82,8.3,64.6,14.9,76A8,8,0,0,1,208,192Z\"/>","<path d=\"M221.8,175.94C216.25,166.38,208,139.33,208,104a80,80,0,1,0-160,0c0,35.34-8.26,62.38-13.81,71.94A16,16,0,0,0,48,200H88.81a40,40,0,0,0,78.38,0H208a16,16,0,0,0,13.8-24.06ZM128,216a24,24,0,0,1-22.62-16h45.24A24,24,0,0,1,128,216ZM48,184c7.7-13.24,16-43.92,16-80a64,64,0,1,1,128,0c0,36.05,8.28,66.73,16,80Z\"/>"],"book":["<path d=\"M208,32V192H72a24,24,0,0,0-24,24V56A24,24,0,0,1,72,32Z\"/>","<path d=\"M208,24H72A32,32,0,0,0,40,56V224a8,8,0,0,0,8,8H192a8,8,0,0,0,0-16H56a16,16,0,0,1,16-16H208a8,8,0,0,0,8-8V32A8,8,0,0,0,208,24Zm-8,160H72a31.82,31.82,0,0,0-16,4.29V56A16,16,0,0,1,72,40H200Z\"/>"],"book-bookmark":["<path d=\"M208,32V192H72a24,24,0,0,0-24,24V56A24,24,0,0,1,72,32h40v96l32-24,32,24V32Z\"/>","<path d=\"M208,24H72A32,32,0,0,0,40,56V224a8,8,0,0,0,8,8H192a8,8,0,0,0,0-16H56a16,16,0,0,1,16-16H208a8,8,0,0,0,8-8V32A8,8,0,0,0,208,24ZM120,40h48v72L148.79,97.6a8,8,0,0,0-9.6,0L120,112Zm80,144H72a31.82,31.82,0,0,0-16,4.29V56A16,16,0,0,1,72,40h32v88a8,8,0,0,0,12.8,6.4L144,114l27.21,20.4A8,8,0,0,0,176,136a8.1,8.1,0,0,0,3.58-.84A8,8,0,0,0,184,128V40h16Z\"/>"],"book-open":["<path d=\"M232,56V200H160a32,32,0,0,0-32,32,32,32,0,0,0-32-32H24V56H96a32,32,0,0,1,32,32,32,32,0,0,1,32-32Z\"/>","<path d=\"M232,48H160a40,40,0,0,0-32,16A40,40,0,0,0,96,48H24a8,8,0,0,0-8,8V200a8,8,0,0,0,8,8H96a24,24,0,0,1,24,24,8,8,0,0,0,16,0,24,24,0,0,1,24-24h72a8,8,0,0,0,8-8V56A8,8,0,0,0,232,48ZM96,192H32V64H96a24,24,0,0,1,24,24V200A39.81,39.81,0,0,0,96,192Zm128,0H160a39.81,39.81,0,0,0-24,8V88a24,24,0,0,1,24-24h64Z\"/>"],"bookmark-simple":["<path d=\"M192,48V224l-64-40L64,224V48a8,8,0,0,1,8-8H184A8,8,0,0,1,192,48Z\"/>","<path d=\"M184,32H72A16,16,0,0,0,56,48V224a8,8,0,0,0,12.24,6.78L128,193.43l59.77,37.35A8,8,0,0,0,200,224V48A16,16,0,0,0,184,32Zm0,177.57-51.77-32.35a8,8,0,0,0-8.48,0L72,209.57V48H184Z\"/>"],"bookmarks":["<path d=\"M200,40V192l-32-22.85V72a8,8,0,0,0-8-8H88V40a8,8,0,0,1,8-8h96A8,8,0,0,1,200,40Z\"/>","<path d=\"M192,24H96A16,16,0,0,0,80,40V56H64A16,16,0,0,0,48,72V224a8,8,0,0,0,12.65,6.51L112,193.83l51.36,36.68A8,8,0,0,0,176,224V184.69l19.35,13.82A8,8,0,0,0,208,192V40A16,16,0,0,0,192,24ZM160,208.46l-43.36-31a8,8,0,0,0-9.3,0L64,208.45V72h96Zm32-32L176,165V72a16,16,0,0,0-16-16H96V40h96Z\"/>"],"books":["<path d=\"M48,72h64V184H48ZM190.64,38.39a8,8,0,0,0-9.5-6.21l-46.81,10a8.07,8.07,0,0,0-6.15,9.57L139.79,107l62.46-13.42Z\"/>","<path d=\"M231.65,194.55,198.46,36.75a16,16,0,0,0-19-12.39L132.65,34.42a16.08,16.08,0,0,0-12.3,19l33.19,157.8A16,16,0,0,0,169.16,224a16.25,16.25,0,0,0,3.38-.36l46.81-10.06A16.09,16.09,0,0,0,231.65,194.55ZM136,50.15c0-.06,0-.09,0-.09l46.8-10,3.33,15.87L139.33,66Zm6.62,31.47,46.82-10.05,3.34,15.9L146,97.53Zm6.64,31.57,46.82-10.06,13.3,63.24-46.82,10.06ZM216,197.94l-46.8,10-3.33-15.87L212.67,182,216,197.85C216,197.91,216,197.94,216,197.94ZM104,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V48A16,16,0,0,0,104,32ZM56,48h48V64H56Zm0,32h48v96H56Zm48,128H56V192h48v16Z\"/>"],"brain":["<path d=\"M240,124a48,48,0,0,1-32,45.27h0V176a40,40,0,0,1-80,0,40,40,0,0,1-80,0v-6.73h0a48,48,0,0,1,0-90.54V72a40,40,0,0,1,80,0,40,40,0,0,1,80,0v6.73A48,48,0,0,1,240,124Z\"/>","<path d=\"M248,124a56.11,56.11,0,0,0-32-50.61V72a48,48,0,0,0-88-26.49A48,48,0,0,0,40,72v1.39a56,56,0,0,0,0,101.2V176a48,48,0,0,0,88,26.49A48,48,0,0,0,216,176v-1.41A56.09,56.09,0,0,0,248,124ZM88,208a32,32,0,0,1-31.81-28.56A55.87,55.87,0,0,0,64,180h8a8,8,0,0,0,0-16H64A40,40,0,0,1,50.67,86.27,8,8,0,0,0,56,78.73V72a32,32,0,0,1,64,0v68.26A47.8,47.8,0,0,0,88,128a8,8,0,0,0,0,16,32,32,0,0,1,0,64Zm104-44h-8a8,8,0,0,0,0,16h8a55.87,55.87,0,0,0,7.81-.56A32,32,0,1,1,168,144a8,8,0,0,0,0-16,47.8,47.8,0,0,0-32,12.26V72a32,32,0,0,1,64,0v6.73a8,8,0,0,0,5.33,7.54A40,40,0,0,1,192,164Zm16-52a8,8,0,0,1-8,8h-4a36,36,0,0,1-36-36V80a8,8,0,0,1,16,0v4a20,20,0,0,0,20,20h4A8,8,0,0,1,208,112ZM60,120H56a8,8,0,0,1,0-16h4A20,20,0,0,0,80,84V80a8,8,0,0,1,16,0v4A36,36,0,0,1,60,120Z\"/>"],"briefcase":["<path d=\"M224,118.31V200a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V118.31h0A191.14,191.14,0,0,0,128,144,191.08,191.08,0,0,0,224,118.31Z\"/>","<path d=\"M104,112a8,8,0,0,1,8-8h32a8,8,0,0,1,0,16H112A8,8,0,0,1,104,112ZM232,72V200a16,16,0,0,1-16,16H40a16,16,0,0,1-16-16V72A16,16,0,0,1,40,56H80V48a24,24,0,0,1,24-24h48a24,24,0,0,1,24,24v8h40A16,16,0,0,1,232,72ZM96,56h64V48a8,8,0,0,0-8-8H104a8,8,0,0,0-8,8ZM40,72v41.62A184.07,184.07,0,0,0,128,136a184,184,0,0,0,88-22.39V72ZM216,200V131.63A200.25,200.25,0,0,1,128,152a200.19,200.19,0,0,1-88-20.36V200H216Z\"/>"],"calendar-dots":["<path d=\"M216,48V88H40V48a8,8,0,0,1,8-8H208A8,8,0,0,1,216,48Z\"/>","<path d=\"M208,32H184V24a8,8,0,0,0-16,0v8H88V24a8,8,0,0,0-16,0v8H48A16,16,0,0,0,32,48V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V48A16,16,0,0,0,208,32ZM72,48v8a8,8,0,0,0,16,0V48h80v8a8,8,0,0,0,16,0V48h24V80H48V48ZM208,208H48V96H208V208Zm-68-76a12,12,0,1,1-12-12A12,12,0,0,1,140,132Zm44,0a12,12,0,1,1-12-12A12,12,0,0,1,184,132ZM96,172a12,12,0,1,1-12-12A12,12,0,0,1,96,172Zm44,0a12,12,0,1,1-12-12A12,12,0,0,1,140,172Zm44,0a12,12,0,1,1-12-12A12,12,0,0,1,184,172Z\"/>"],"camera":["<path d=\"M208,64H176L160,40H96L80,64H48A16,16,0,0,0,32,80V192a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V80A16,16,0,0,0,208,64ZM128,168a36,36,0,1,1,36-36A36,36,0,0,1,128,168Z\"/>","<path d=\"M208,56H180.28L166.65,35.56A8,8,0,0,0,160,32H96a8,8,0,0,0-6.65,3.56L75.71,56H48A24,24,0,0,0,24,80V192a24,24,0,0,0,24,24H208a24,24,0,0,0,24-24V80A24,24,0,0,0,208,56Zm8,136a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V80a8,8,0,0,1,8-8H80a8,8,0,0,0,6.66-3.56L100.28,48h55.43l13.63,20.44A8,8,0,0,0,176,72h32a8,8,0,0,1,8,8ZM128,88a44,44,0,1,0,44,44A44.05,44.05,0,0,0,128,88Zm0,72a28,28,0,1,1,28-28A28,28,0,0,1,128,160Z\"/>"],"caret-down":["<path d=\"M208,96l-80,80L48,96Z\"/>","<path d=\"M215.39,92.94A8,8,0,0,0,208,88H48a8,8,0,0,0-5.66,13.66l80,80a8,8,0,0,0,11.32,0l80-80A8,8,0,0,0,215.39,92.94ZM128,164.69,67.31,104H188.69Z\"/>"],"caret-left":["<path d=\"M160,48V208L80,128Z\"/>","<path d=\"M163.06,40.61a8,8,0,0,0-8.72,1.73l-80,80a8,8,0,0,0,0,11.32l80,80A8,8,0,0,0,168,208V48A8,8,0,0,0,163.06,40.61ZM152,188.69,91.31,128,152,67.31Z\"/>"],"caret-right":["<path d=\"M176,128,96,208V48Z\"/>","<path d=\"M181.66,122.34l-80-80A8,8,0,0,0,88,48V208a8,8,0,0,0,13.66,5.66l80-80A8,8,0,0,0,181.66,122.34ZM104,188.69V67.31L164.69,128Z\"/>"],"cat":["<path d=\"M224,48v88c0,48.6-43,88-96,88s-96-39.4-96-88V48a8,8,0,0,1,13.66-5.66L67.6,67.6h0a102.87,102.87,0,0,1,120.8,0h0l21.94-25.24A8,8,0,0,1,224,48Z\"/>","<path d=\"M96,140a12,12,0,1,1-12-12A12,12,0,0,1,96,140Zm76-12a12,12,0,1,0,12,12A12,12,0,0,0,172,128Zm60-80v88c0,52.93-46.65,96-104,96S24,188.93,24,136V48A16,16,0,0,1,51.31,36.69c.14.14.26.27.38.41L69,57a111.22,111.22,0,0,1,118.1,0L204.31,37.1c.12-.14.24-.27.38-.41A16,16,0,0,1,232,48Zm-16,0-21.56,24.8A8,8,0,0,1,183.63,74,88.86,88.86,0,0,0,168,64.75V88a8,8,0,1,1-16,0V59.05a97.43,97.43,0,0,0-16-2.72V88a8,8,0,1,1-16,0V56.33a97.43,97.43,0,0,0-16,2.72V88a8,8,0,1,1-16,0V64.75A88.86,88.86,0,0,0,72.37,74a8,8,0,0,1-10.81-1.17L40,48v88c0,41.66,35.21,76,80,79.67V195.31l-13.66-13.66a8,8,0,0,1,11.32-11.31L128,180.68l10.34-10.34a8,8,0,0,1,11.32,11.31L136,195.31v20.36c44.79-3.69,80-38,80-79.67Z\"/>"],"chart-pie-slice":["<path d=\"M96,37.5v72l-62.4,36A96,96,0,0,1,96,37.5Z\"/>","<path d=\"M100,116.43a8,8,0,0,0,4-6.93v-72A8,8,0,0,0,93.34,30,104.06,104.06,0,0,0,25.73,147a8,8,0,0,0,4.52,5.81,7.86,7.86,0,0,0,3.35.74,8,8,0,0,0,4-1.07ZM88,49.62v55.26L40.12,132.51C40,131,40,129.48,40,128A88.12,88.12,0,0,1,88,49.62ZM128,24a8,8,0,0,0-8,8v91.82L41.19,169.73a8,8,0,0,0-2.87,11A104,104,0,1,0,128,24Zm0,192a88.47,88.47,0,0,1-71.49-36.68l75.52-44a8,8,0,0,0,4-6.92V40.36A88,88,0,0,1,128,216Z\"/>"],"chat-circle-dots":["<path d=\"M224,128A96,96,0,0,1,79.93,211.11h0L42.54,223.58a8,8,0,0,1-10.12-10.12l12.47-37.39h0A96,96,0,1,1,224,128Z\"/>","<path d=\"M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm0,192a87.87,87.87,0,0,1-44.06-11.81,8,8,0,0,0-4-1.08,7.85,7.85,0,0,0-2.53.42L40,216,52.47,178.6a8,8,0,0,0-.66-6.54A88,88,0,1,1,128,216Zm12-88a12,12,0,1,1-12-12A12,12,0,0,1,140,128Zm-44,0a12,12,0,1,1-12-12A12,12,0,0,1,96,128Zm88,0a12,12,0,1,1-12-12A12,12,0,0,1,184,128Z\"/>"],"chat-teardrop-text":["<path d=\"M224,124h0a92,92,0,0,1-92,92H48a8,8,0,0,1-8-8V124a92,92,0,0,1,92-92h0A92,92,0,0,1,224,124Z\"/>","<path d=\"M172,112a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h68A8,8,0,0,1,172,112Zm-8,24H96a8,8,0,0,0,0,16h68a8,8,0,0,0,0-16Zm68-12A100.11,100.11,0,0,1,132,224H48a16,16,0,0,1-16-16V124a100,100,0,0,1,200,0Zm-16,0a84,84,0,0,0-168,0v84h84A84.09,84.09,0,0,0,216,124Z\"/>"],"check":["<path d=\"M232,56V200a16,16,0,0,1-16,16H40a16,16,0,0,1-16-16V56A16,16,0,0,1,40,40H216A16,16,0,0,1,232,56Z\"/>","<path d=\"M205.66,85.66l-96,96a8,8,0,0,1-11.32,0l-40-40a8,8,0,0,1,11.32-11.32L104,164.69l90.34-90.35a8,8,0,0,1,11.32,11.32Z\"/>"],"check-circle":["<path d=\"M224,128a96,96,0,1,1-96-96A96,96,0,0,1,224,128Z\"/>","<path d=\"M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z\"/>"],"clock":["<path d=\"M224,128a96,96,0,1,1-96-96A96,96,0,0,1,224,128Z\"/>","<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm64-88a8,8,0,0,1-8,8H128a8,8,0,0,1-8-8V72a8,8,0,0,1,16,0v48h48A8,8,0,0,1,192,128Z\"/>"],"clock-counter-clockwise":["<path d=\"M216,128a88,88,0,1,1-88-88A88,88,0,0,1,216,128Z\"/>","<path d=\"M136,80v43.47l36.12,21.67a8,8,0,0,1-8.24,13.72l-40-24A8,8,0,0,1,120,128V80a8,8,0,0,1,16,0Zm-8-48A95.44,95.44,0,0,0,60.08,60.15C52.81,67.51,46.35,74.59,40,82V64a8,8,0,0,0-16,0v40a8,8,0,0,0,8,8H72a8,8,0,0,0,0-16H49c7.15-8.42,14.27-16.35,22.39-24.57a80,80,0,1,1,1.66,114.75,8,8,0,1,0-11,11.64A96,96,0,1,0,128,32Z\"/>"],"cloud":["<path d=\"M240,128a80,80,0,0,1-80,80H72A56,56,0,1,1,85.92,97.74l0,.1A80,80,0,0,1,240,128Z\"/>","<path d=\"M160,40A88.09,88.09,0,0,0,81.29,88.67,64,64,0,1,0,72,216h88a88,88,0,0,0,0-176Zm0,160H72a48,48,0,0,1,0-96c1.1,0,2.2,0,3.29.11A88,88,0,0,0,72,128a8,8,0,0,0,16,0,72,72,0,1,1,72,72Z\"/>"],"compass":["<path d=\"M128,32a96,96,0,1,0,96,96A96,96,0,0,0,128,32Zm16,112L80,176l32-64,64-32Z\"/>","<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216ZM172.42,72.84l-64,32a8.05,8.05,0,0,0-3.58,3.58l-32,64A8,8,0,0,0,80,184a8.1,8.1,0,0,0,3.58-.84l64-32a8.05,8.05,0,0,0,3.58-3.58l32-64a8,8,0,0,0-10.74-10.74ZM138,138,97.89,158.11,118,118l40.15-20.07Z\"/>"],"confetti":["<path d=\"M58.89,154.89l42.22,42.22-50.63,18.4a7.79,7.79,0,0,1-10-10Zm138.82-4.72L105.83,58.29A7.79,7.79,0,0,0,93,61.14l-14.9,41,75.82,75.82,41-14.9A7.79,7.79,0,0,0,197.71,150.17Z\"/>","<path d=\"M111.49,52.63a15.8,15.8,0,0,0-26,5.77L33,202.78A15.83,15.83,0,0,0,47.76,224a16,16,0,0,0,5.46-1l144.37-52.5a15.8,15.8,0,0,0,5.78-26Zm-8.33,135.21-35-35,13.16-36.21,58.05,58.05Zm-55,20,14-38.41,24.45,24.45ZM156,168.64,87.36,100l13-35.87,91.43,91.43ZM160,72a37.8,37.8,0,0,1,3.84-15.58C169.14,45.83,179.14,40,192,40c6.7,0,11-2.29,13.65-7.21A22,22,0,0,0,208,23.94,8,8,0,0,1,224,24c0,12.86-8.52,32-32,32-6.7,0-11,2.29-13.65,7.21A22,22,0,0,0,176,72.06,8,8,0,0,1,160,72ZM136,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm101.66,82.34a8,8,0,1,1-11.32,11.31l-16-16a8,8,0,0,1,11.32-11.32Zm4.87-42.75-24,8a8,8,0,0,1-5.06-15.18l24-8a8,8,0,0,1,5.06,15.18Z\"/>"],"copy":["<path d=\"M216,40V168H168V88H88V40Z\"/>","<path d=\"M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z\"/>"],"crosshair":["<path d=\"M160,128a32,32,0,1,1-32-32A32,32,0,0,1,160,128Z\"/>","<path d=\"M232,120h-8.34A96.14,96.14,0,0,0,136,32.34V24a8,8,0,0,0-16,0v8.34A96.14,96.14,0,0,0,32.34,120H24a8,8,0,0,0,0,16h8.34A96.14,96.14,0,0,0,120,223.66V232a8,8,0,0,0,16,0v-8.34A96.14,96.14,0,0,0,223.66,136H232a8,8,0,0,0,0-16Zm-96,87.6V200a8,8,0,0,0-16,0v7.6A80.15,80.15,0,0,1,48.4,136H56a8,8,0,0,0,0-16H48.4A80.15,80.15,0,0,1,120,48.4V56a8,8,0,0,0,16,0V48.4A80.15,80.15,0,0,1,207.6,120H200a8,8,0,0,0,0,16h7.6A80.15,80.15,0,0,1,136,207.6ZM128,88a40,40,0,1,0,40,40A40,40,0,0,0,128,88Zm0,64a24,24,0,1,1,24-24A24,24,0,0,1,128,152Z\"/>"],"crown":["<path d=\"M216.71,99.73l-15.6,93.59a8,8,0,0,1-7.89,6.68H62.78a8,8,0,0,1-7.89-6.68L39.29,99.73l.08,0a19.82,19.82,0,0,0,9.22-4.16h0L88,144l32-73.65h0a20,20,0,0,0,15.92,0h0L168,144l39.39-48.48h0a19.82,19.82,0,0,0,9.22,4.16Z\"/>","<path d=\"M248,80a28,28,0,1,0-51.12,15.77l-26.79,33L146,73.4a28,28,0,1,0-36.06,0L85.91,128.74l-26.79-33a28,28,0,1,0-26.6,12L47,194.63A16,16,0,0,0,62.78,208H193.22A16,16,0,0,0,209,194.63l14.47-86.85A28,28,0,0,0,248,80ZM128,40a12,12,0,1,1-12,12A12,12,0,0,1,128,40ZM24,80A12,12,0,1,1,36,92,12,12,0,0,1,24,80ZM193.22,192H62.78L48.86,108.52,81.79,149A8,8,0,0,0,88,152a7.83,7.83,0,0,0,1.08-.07,8,8,0,0,0,6.26-4.74l29.3-67.4a27,27,0,0,0,6.72,0l29.3,67.4a8,8,0,0,0,6.26,4.74A7.83,7.83,0,0,0,168,152a8,8,0,0,0,6.21-3l32.93-40.52ZM220,92a12,12,0,1,1,12-12A12,12,0,0,1,220,92Z\"/>"],"cursor-text":["<path d=\"M176,48V208H160a32,32,0,0,1-32-32,32,32,0,0,1-32,32H80V48H96a32,32,0,0,1,32,32,32,32,0,0,1,32-32Z\"/>","<path d=\"M184,208a8,8,0,0,1-8,8H160a40,40,0,0,1-32-16,40,40,0,0,1-32,16H80a8,8,0,0,1,0-16H96a24,24,0,0,0,24-24V136H104a8,8,0,0,1,0-16h16V80A24,24,0,0,0,96,56H80a8,8,0,0,1,0-16H96a40,40,0,0,1,32,16,40,40,0,0,1,32-16h16a8,8,0,0,1,0,16H160a24,24,0,0,0-24,24v40h16a8,8,0,0,1,0,16H136v40a24,24,0,0,0,24,24h16A8,8,0,0,1,184,208Z\"/>"],"device-mobile":["<path d=\"M192,56V200H64V56Z\"/>","<path d=\"M176,16H80A24,24,0,0,0,56,40V216a24,24,0,0,0,24,24h96a24,24,0,0,0,24-24V40A24,24,0,0,0,176,16ZM72,64H184V192H72Zm8-32h96a8,8,0,0,1,8,8v8H72V40A8,8,0,0,1,80,32Zm96,192H80a8,8,0,0,1-8-8v-8H184v8A8,8,0,0,1,176,224Z\"/>"],"device-tablet":["<path d=\"M208,64V192H48V64Z\"/>","<path d=\"M192,24H64A24,24,0,0,0,40,48V208a24,24,0,0,0,24,24H192a24,24,0,0,0,24-24V48A24,24,0,0,0,192,24ZM56,72H200V184H56Zm8-32H192a8,8,0,0,1,8,8v8H56V48A8,8,0,0,1,64,40ZM192,216H64a8,8,0,0,1-8-8v-8H200v8A8,8,0,0,1,192,216Z\"/>"],"dots-three":["<path d=\"M240,96v64a16,16,0,0,1-16,16H32a16,16,0,0,1-16-16V96A16,16,0,0,1,32,80H224A16,16,0,0,1,240,96Z\"/>","<path d=\"M140,128a12,12,0,1,1-12-12A12,12,0,0,1,140,128Zm56-12a12,12,0,1,0,12,12A12,12,0,0,0,196,116ZM60,116a12,12,0,1,0,12,12A12,12,0,0,0,60,116Z\"/>"],"download-simple":["<path d=\"M216,48V208H40V48A16,16,0,0,1,56,32H200A16,16,0,0,1,216,48Z\"/>","<path d=\"M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0Zm-101.66,5.66a8,8,0,0,0,11.32,0l40-40a8,8,0,0,0-11.32-11.32L136,124.69V32a8,8,0,0,0-16,0v92.69L93.66,98.34a8,8,0,0,0-11.32,11.32Z\"/>"],"ear":["<path d=\"M208,104c0,40-14.44,72-48,112-8.07,9.77-18.34,16-32,16a44,44,0,0,1-44-44c0-41.49-36-28-36-84a80,80,0,0,1,160,0Z\"/>","<path d=\"M216,104a8,8,0,0,1-16,0,72,72,0,0,0-144,0c0,26.7,8.53,34.92,17.57,43.64C82.21,156,92,165.41,92,188a36,36,0,0,0,36,36c10.24,0,18.45-4.16,25.83-13.09a8,8,0,1,1,12.34,10.18C155.81,233.64,143,240,128,240a52.06,52.06,0,0,1-52-52c0-15.79-5.68-21.27-13.54-28.84C52.46,149.5,40,137.5,40,104a88,88,0,0,1,176,0Zm-38.13,57.08A8,8,0,0,0,166.93,164,8,8,0,0,1,152,160c0-9.33,4.82-15.76,10.4-23.2,6.37-8.5,13.6-18.13,13.6-32.8a48,48,0,0,0-96,0,8,8,0,0,0,16,0,32,32,0,0,1,64,0c0,9.33-4.82,15.76-10.4,23.2-6.37,8.5-13.6,18.13-13.6,32.8a24,24,0,0,0,44.78,12A8,8,0,0,0,177.87,161.08Z\"/>"],"envelope-simple":["<path d=\"M224,56l-96,88L32,56Z\"/>","<path d=\"M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48ZM203.43,64,128,133.15,52.57,64ZM216,192H40V74.19l82.59,75.71a8,8,0,0,0,10.82,0L216,74.19V192Z\"/>"],"eraser":["<path d=\"M160,168l-48,48H66.75L36.69,185.94a16,16,0,0,1,0-22.63L96,104Z\"/>","<path d=\"M225,80.4,183.6,39a24,24,0,0,0-33.94,0L31,157.66a24,24,0,0,0,0,33.94l30.06,30.06A8,8,0,0,0,66.74,224H216a8,8,0,0,0,0-16h-84.7L225,114.34A24,24,0,0,0,225,80.4ZM108.68,208H70.05L42.33,180.28a8,8,0,0,1,0-11.31L96,115.31,148.69,168Zm105-105L160,156.69,107.31,104,161,50.34a8,8,0,0,1,11.32,0l41.38,41.38a8,8,0,0,1,0,11.31Z\"/>"],"exam":["<path d=\"M224,56V216l-32-16-32,16-32-16L96,216,64,200,32,216V56a8,8,0,0,1,8-8H216A8,8,0,0,1,224,56Z\"/>","<path d=\"M216,40H40A16,16,0,0,0,24,56V216a8,8,0,0,0,11.58,7.16L64,208.94l28.42,14.22a8,8,0,0,0,7.16,0L128,208.94l28.42,14.22a8,8,0,0,0,7.16,0L192,208.94l28.42,14.22A8,8,0,0,0,232,216V56A16,16,0,0,0,216,40Zm0,163.06-20.42-10.22a8,8,0,0,0-7.16,0L160,207.06l-28.42-14.22a8,8,0,0,0-7.16,0L96,207.06,67.58,192.84a8,8,0,0,0-7.16,0L40,203.06V56H216ZM60.42,167.16a8,8,0,0,0,10.74-3.58L76.94,152h38.12l5.78,11.58a8,8,0,1,0,14.32-7.16l-32-64a8,8,0,0,0-14.32,0l-32,64A8,8,0,0,0,60.42,167.16ZM96,113.89,107.06,136H84.94ZM136,128a8,8,0,0,1,8-8h16V104a8,8,0,0,1,16,0v16h16a8,8,0,0,1,0,16H176v16a8,8,0,0,1-16,0V136H144A8,8,0,0,1,136,128Z\"/>"],"export":["<path d=\"M208,104V216H48V104Z\"/>","<path d=\"M216,112v96a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V112A16,16,0,0,1,56,96H80a8,8,0,0,1,0,16H56v96H200V112H176a8,8,0,0,1,0-16h24A16,16,0,0,1,216,112ZM93.66,69.66,120,43.31V136a8,8,0,0,0,16,0V43.31l26.34,26.35a8,8,0,0,0,11.32-11.32l-40-40a8,8,0,0,0-11.32,0l-40,40A8,8,0,0,0,93.66,69.66Z\"/>"],"eye":["<path d=\"M128,56C48,56,16,128,16,128s32,72,112,72,112-72,112-72S208,56,128,56Zm0,112a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z\"/>","<path d=\"M247.31,124.76c-.35-.79-8.82-19.58-27.65-38.41C194.57,61.26,162.88,48,128,48S61.43,61.26,36.34,86.35C17.51,105.18,9,124,8.69,124.76a8,8,0,0,0,0,6.5c.35.79,8.82,19.57,27.65,38.4C61.43,194.74,93.12,208,128,208s66.57-13.26,91.66-38.34c18.83-18.83,27.3-37.61,27.65-38.4A8,8,0,0,0,247.31,124.76ZM128,192c-30.78,0-57.67-11.19-79.93-33.25A133.47,133.47,0,0,1,25,128,133.33,133.33,0,0,1,48.07,97.25C70.33,75.19,97.22,64,128,64s57.67,11.19,79.93,33.25A133.46,133.46,0,0,1,231.05,128C223.84,141.46,192.43,192,128,192Zm0-112a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Z\"/>"],"file-arrow-up":["<path d=\"M208,88H152V32Z\"/>","<path d=\"M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160ZM200,216H56V40h88V88a8,8,0,0,0,8,8h48V216Zm-42.34-77.66a8,8,0,0,1-11.32,11.32L136,139.31V184a8,8,0,0,1-16,0V139.31l-10.34,10.35a8,8,0,0,1-11.32-11.32l24-24a8,8,0,0,1,11.32,0Z\"/>"],"file-text":["<path d=\"M208,88H152V32Z\"/>","<path d=\"M213.66,82.34l-56-56A8,8,0,0,0,152,24H56A16,16,0,0,0,40,40V216a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V88A8,8,0,0,0,213.66,82.34ZM160,51.31,188.69,80H160ZM200,216H56V40h88V88a8,8,0,0,0,8,8h48V216Zm-32-80a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,136Zm0,32a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,168Z\"/>"],"fire":["<path d=\"M208,144a80,80,0,0,1-160,0c0-30.57,14.42-58.26,31-80l33,32,26.27-72C159.86,41.92,208,88.15,208,144Z\"/>","<path d=\"M183.89,153.34a57.6,57.6,0,0,1-46.56,46.55A8.75,8.75,0,0,1,136,200a8,8,0,0,1-1.32-15.89c16.57-2.79,30.63-16.85,33.44-33.45a8,8,0,0,1,15.78,2.68ZM216,144a88,88,0,0,1-176,0c0-27.92,11-56.47,32.66-84.85a8,8,0,0,1,11.93-.89l24.12,23.41,22-60.41a8,8,0,0,1,12.63-3.41C165.21,36,216,84.55,216,144Zm-16,0c0-46.09-35.79-85.92-58.21-106.33L119.52,98.74a8,8,0,0,1-13.09,3L80.06,76.16C64.09,99.21,56,122,56,144a72,72,0,0,0,144,0Z\"/>"],"flag":["<path d=\"M224,56V176c-64,55.43-112-55.43-176,0V56C112,.57,160,111.43,224,56Z\"/>","<path d=\"M42.76,50A8,8,0,0,0,40,56V224a8,8,0,0,0,16,0V179.77c26.79-21.16,49.87-9.75,76.45,3.41,16.4,8.11,34.06,16.85,53,16.85,13.93,0,28.54-4.75,43.82-18a8,8,0,0,0,2.76-6V56A8,8,0,0,0,218.76,50c-28,24.23-51.72,12.49-79.21-1.12C111.07,34.76,78.78,18.79,42.76,50ZM216,172.25c-26.79,21.16-49.87,9.74-76.45-3.41-25-12.35-52.81-26.13-83.55-8.4V59.79c26.79-21.16,49.87-9.75,76.45,3.4,25,12.35,52.82,26.13,83.55,8.4Z\"/>"],"folder":["<path d=\"M128,80H32V56a8,8,0,0,1,8-8H92.69a8,8,0,0,1,5.65,2.34Z\"/>","<path d=\"M216,72H131.31L104,44.69A15.86,15.86,0,0,0,92.69,40H40A16,16,0,0,0,24,56V200.62A15.4,15.4,0,0,0,39.38,216H216.89A15.13,15.13,0,0,0,232,200.89V88A16,16,0,0,0,216,72ZM92.69,56l16,16H40V56ZM216,200H40V88H216Z\"/>"],"game-controller":["<path d=\"M216.86,207.57a28,28,0,0,1-24.66-7.77L150.09,152H172a51.94,51.94,0,0,0,51.2-61h0l16.36,84.17A28,28,0,0,1,216.86,207.57Z\"/>","<path d=\"M176,112H152a8,8,0,0,1,0-16h24a8,8,0,0,1,0,16ZM104,96H96V88a8,8,0,0,0-16,0v8H72a8,8,0,0,0,0,16h8v8a8,8,0,0,0,16,0v-8h8a8,8,0,0,0,0-16ZM241.48,200.65a36,36,0,0,1-54.94,4.81c-.12-.12-.24-.24-.35-.37L146.48,160h-37L69.81,205.09l-.35.37A36.08,36.08,0,0,1,44,216,36,36,0,0,1,8.56,173.75a.68.68,0,0,1,0-.14L24.93,89.52A59.88,59.88,0,0,1,83.89,40H172a60.08,60.08,0,0,1,59,49.25c0,.06,0,.12,0,.18l16.37,84.17a.68.68,0,0,1,0,.14A35.74,35.74,0,0,1,241.48,200.65ZM172,144a44,44,0,0,0,0-88H83.89A43.9,43.9,0,0,0,40.68,92.37l0,.13L24.3,176.59A20,20,0,0,0,58,194.3l41.92-47.59a8,8,0,0,1,6-2.71Zm59.7,32.59-8.74-45A60,60,0,0,1,172,160h-4.2L198,194.31a20.09,20.09,0,0,0,17.46,5.39,20,20,0,0,0,16.23-23.11Z\"/>"],"gear":["<path d=\"M207.86,123.18l16.78-21a99.14,99.14,0,0,0-10.07-24.29l-26.7-3a81,81,0,0,0-6.81-6.81l-3-26.71a99.43,99.43,0,0,0-24.3-10l-21,16.77a81.59,81.59,0,0,0-9.64,0l-21-16.78A99.14,99.14,0,0,0,77.91,41.43l-3,26.7a81,81,0,0,0-6.81,6.81l-26.71,3a99.43,99.43,0,0,0-10,24.3l16.77,21a81.59,81.59,0,0,0,0,9.64l-16.78,21a99.14,99.14,0,0,0,10.07,24.29l26.7,3a81,81,0,0,0,6.81,6.81l3,26.71a99.43,99.43,0,0,0,24.3,10l21-16.77a81.59,81.59,0,0,0,9.64,0l21,16.78a99.14,99.14,0,0,0,24.29-10.07l3-26.7a81,81,0,0,0,6.81-6.81l26.71-3a99.43,99.43,0,0,0,10-24.3l-16.77-21A81.59,81.59,0,0,0,207.86,123.18ZM128,168a40,40,0,1,1,40-40A40,40,0,0,1,128,168Z\"/>","<path d=\"M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm88-29.84q.06-2.16,0-4.32l14.92-18.64a8,8,0,0,0,1.48-7.06,107.6,107.6,0,0,0-10.88-26.25,8,8,0,0,0-6-3.93l-23.72-2.64q-1.48-1.56-3-3L186,40.54a8,8,0,0,0-3.94-6,107.29,107.29,0,0,0-26.25-10.86,8,8,0,0,0-7.06,1.48L130.16,40Q128,40,125.84,40L107.2,25.11a8,8,0,0,0-7.06-1.48A107.6,107.6,0,0,0,73.89,34.51a8,8,0,0,0-3.93,6L67.32,64.27q-1.56,1.49-3,3L40.54,70a8,8,0,0,0-6,3.94,107.71,107.71,0,0,0-10.87,26.25,8,8,0,0,0,1.49,7.06L40,125.84Q40,128,40,130.16L25.11,148.8a8,8,0,0,0-1.48,7.06,107.6,107.6,0,0,0,10.88,26.25,8,8,0,0,0,6,3.93l23.72,2.64q1.49,1.56,3,3L70,215.46a8,8,0,0,0,3.94,6,107.71,107.71,0,0,0,26.25,10.87,8,8,0,0,0,7.06-1.49L125.84,216q2.16.06,4.32,0l18.64,14.92a8,8,0,0,0,7.06,1.48,107.21,107.21,0,0,0,26.25-10.88,8,8,0,0,0,3.93-6l2.64-23.72q1.56-1.48,3-3L215.46,186a8,8,0,0,0,6-3.94,107.71,107.71,0,0,0,10.87-26.25,8,8,0,0,0-1.49-7.06Zm-16.1-6.5a73.93,73.93,0,0,1,0,8.68,8,8,0,0,0,1.74,5.48l14.19,17.73a91.57,91.57,0,0,1-6.23,15L187,173.11a8,8,0,0,0-5.1,2.64,74.11,74.11,0,0,1-6.14,6.14,8,8,0,0,0-2.64,5.1l-2.51,22.58a91.32,91.32,0,0,1-15,6.23l-17.74-14.19a8,8,0,0,0-5-1.75h-.48a73.93,73.93,0,0,1-8.68,0,8.06,8.06,0,0,0-5.48,1.74L100.45,215.8a91.57,91.57,0,0,1-15-6.23L82.89,187a8,8,0,0,0-2.64-5.1,74.11,74.11,0,0,1-6.14-6.14,8,8,0,0,0-5.1-2.64L46.43,170.6a91.32,91.32,0,0,1-6.23-15l14.19-17.74a8,8,0,0,0,1.74-5.48,73.93,73.93,0,0,1,0-8.68,8,8,0,0,0-1.74-5.48L40.2,100.45a91.57,91.57,0,0,1,6.23-15L69,82.89a8,8,0,0,0,5.1-2.64,74.11,74.11,0,0,1,6.14-6.14A8,8,0,0,0,82.89,69L85.4,46.43a91.32,91.32,0,0,1,15-6.23l17.74,14.19a8,8,0,0,0,5.48,1.74,73.93,73.93,0,0,1,8.68,0,8.06,8.06,0,0,0,5.48-1.74L155.55,40.2a91.57,91.57,0,0,1,15,6.23L173.11,69a8,8,0,0,0,2.64,5.1,74.11,74.11,0,0,1,6.14,6.14,8,8,0,0,0,5.1,2.64l22.58,2.51a91.32,91.32,0,0,1,6.23,15l-14.19,17.74A8,8,0,0,0,199.87,123.66Z\"/>"],"gift":["<path d=\"M208,128v72a8,8,0,0,1-8,8H56a8,8,0,0,1-8-8V128Z\"/>","<path d=\"M216,72H180.92c.39-.33.79-.65,1.17-1A29.53,29.53,0,0,0,192,49.57,32.62,32.62,0,0,0,158.44,16,29.53,29.53,0,0,0,137,25.91a54.94,54.94,0,0,0-9,14.48,54.94,54.94,0,0,0-9-14.48A29.53,29.53,0,0,0,97.56,16,32.62,32.62,0,0,0,64,49.57,29.53,29.53,0,0,0,73.91,71c.38.33.78.65,1.17,1H40A16,16,0,0,0,24,88v32a16,16,0,0,0,16,16v64a16,16,0,0,0,16,16H200a16,16,0,0,0,16-16V136a16,16,0,0,0,16-16V88A16,16,0,0,0,216,72ZM149,36.51a13.69,13.69,0,0,1,10-4.5h.49A16.62,16.62,0,0,1,176,49.08a13.69,13.69,0,0,1-4.5,10c-9.49,8.4-25.24,11.36-35,12.4C137.7,60.89,141,45.5,149,36.51Zm-64.09.36A16.63,16.63,0,0,1,96.59,32h.49a13.69,13.69,0,0,1,10,4.5c8.39,9.48,11.35,25.2,12.39,34.92-9.72-1-25.44-4-34.92-12.39a13.69,13.69,0,0,1-4.5-10A16.6,16.6,0,0,1,84.87,36.87ZM40,88h80v32H40Zm16,48h64v64H56Zm144,64H136V136h64Zm16-80H136V88h80v32Z\"/>"],"globe":["<path d=\"M224,128a96,96,0,1,1-96-96A96,96,0,0,1,224,128Z\"/>","<path d=\"M128,24h0A104,104,0,1,0,232,128,104.12,104.12,0,0,0,128,24Zm88,104a87.61,87.61,0,0,1-3.33,24H174.16a157.44,157.44,0,0,0,0-48h38.51A87.61,87.61,0,0,1,216,128ZM102,168H154a115.11,115.11,0,0,1-26,45A115.27,115.27,0,0,1,102,168Zm-3.9-16a140.84,140.84,0,0,1,0-48h59.88a140.84,140.84,0,0,1,0,48ZM40,128a87.61,87.61,0,0,1,3.33-24H81.84a157.44,157.44,0,0,0,0,48H43.33A87.61,87.61,0,0,1,40,128ZM154,88H102a115.11,115.11,0,0,1,26-45A115.27,115.27,0,0,1,154,88Zm52.33,0H170.71a135.28,135.28,0,0,0-22.3-45.6A88.29,88.29,0,0,1,206.37,88ZM107.59,42.4A135.28,135.28,0,0,0,85.29,88H49.63A88.29,88.29,0,0,1,107.59,42.4ZM49.63,168H85.29a135.28,135.28,0,0,0,22.3,45.6A88.29,88.29,0,0,1,49.63,168Zm98.78,45.6a135.28,135.28,0,0,0,22.3-45.6h35.66A88.29,88.29,0,0,1,148.41,213.6Z\"/>"],"graduation-cap":["<path d=\"M216,113.07v53.22a8,8,0,0,1-2,5.31c-11.3,12.59-38.9,36.4-86,36.4s-74.68-23.81-86-36.4a8,8,0,0,1-2-5.31V113.07L128,160Z\"/>","<path d=\"M251.76,88.94l-120-64a8,8,0,0,0-7.52,0l-120,64a8,8,0,0,0,0,14.12L32,117.87v48.42a15.91,15.91,0,0,0,4.06,10.65C49.16,191.53,78.51,216,128,216a130,130,0,0,0,48-8.76V240a8,8,0,0,0,16,0V199.51a115.63,115.63,0,0,0,27.94-22.57A15.91,15.91,0,0,0,224,166.29V117.87l27.76-14.81a8,8,0,0,0,0-14.12ZM128,200c-43.27,0-68.72-21.14-80-33.71V126.4l76.24,40.66a8,8,0,0,0,7.52,0L176,143.47v46.34C163.4,195.69,147.52,200,128,200Zm80-33.75a97.83,97.83,0,0,1-16,14.25V134.93l16-8.53ZM188,118.94l-.22-.13-56-29.87a8,8,0,0,0-7.52,14.12L171,128l-43,22.93L25,96,128,41.07,231,96Z\"/>"],"hand":["<path d=\"M208,76v76a80,80,0,0,1-80,80c-44.18,0-60.75-21.28-93.32-90a20,20,0,0,1,34.64-20L88,152V60a20,20,0,0,1,40,0V44a20,20,0,0,1,40,0V76a20,20,0,0,1,40,0Z\"/>","<path d=\"M188,48a27.75,27.75,0,0,0-12,2.71V44a28,28,0,0,0-54.65-8.6A28,28,0,0,0,80,60v64l-3.82-6.13a28,28,0,0,0-48.6,27.82c16,33.77,28.93,57.72,43.72,72.69C86.24,233.54,103.2,240,128,240a88.1,88.1,0,0,0,88-88V76A28,28,0,0,0,188,48Zm12,104a72.08,72.08,0,0,1-72,72c-20.38,0-33.51-4.88-45.33-16.85C69.44,193.74,57.26,171,41.9,138.58a6.36,6.36,0,0,0-.3-.58,12,12,0,0,1,20.79-12,1.76,1.76,0,0,0,.14.23l18.67,30A8,8,0,0,0,96,152V60a12,12,0,0,1,24,0v60a8,8,0,0,0,16,0V44a12,12,0,0,1,24,0v76a8,8,0,0,0,16,0V76a12,12,0,0,1,24,0Z\"/>"],"headphones":["<path d=\"M80,144v40a16,16,0,0,1-16,16H48a16,16,0,0,1-16-16V128H64A16,16,0,0,1,80,144Zm112-16a16,16,0,0,0-16,16v40a16,16,0,0,0,16,16h16a16,16,0,0,0,16-16V128Z\"/>","<path d=\"M201.89,54.66A104.08,104.08,0,0,0,24,128v56a24,24,0,0,0,24,24H64a24,24,0,0,0,24-24V144a24,24,0,0,0-24-24H40.36A88,88,0,0,1,128,40h.67a87.71,87.71,0,0,1,87,80H192a24,24,0,0,0-24,24v40a24,24,0,0,0,24,24h16a24,24,0,0,0,24-24V128A103.41,103.41,0,0,0,201.89,54.66ZM64,136a8,8,0,0,1,8,8v40a8,8,0,0,1-8,8H48a8,8,0,0,1-8-8V136Zm152,48a8,8,0,0,1-8,8H192a8,8,0,0,1-8-8V144a8,8,0,0,1,8-8h24Z\"/>"],"heart":["<path d=\"M232,102c0,66-104,122-104,122S24,168,24,102A54,54,0,0,1,78,48c22.59,0,41.94,12.31,50,32,8.06-19.69,27.41-32,50-32A54,54,0,0,1,232,102Z\"/>","<path d=\"M178,40c-20.65,0-38.73,8.88-50,23.89C116.73,48.88,98.65,40,78,40a62.07,62.07,0,0,0-62,62c0,70,103.79,126.66,108.21,129a8,8,0,0,0,7.58,0C136.21,228.66,240,172,240,102A62.07,62.07,0,0,0,178,40ZM128,214.8C109.74,204.16,32,155.69,32,102A46.06,46.06,0,0,1,78,56c19.45,0,35.78,10.36,42.6,27a8,8,0,0,0,14.8,0c6.82-16.67,23.15-27,42.6-27a46.06,46.06,0,0,1,46,46C224,155.61,146.24,204.15,128,214.8Z\"/>"],"highlighter":["<path d=\"M136,176,96,216,24,192l64-64Z\"/>","<path d=\"M253.66,106.34a8,8,0,0,0-11.32,0L192,156.69,109.66,74.34h0L107.31,72l50.35-50.34a8,8,0,1,0-11.32-11.32L96,60.69A16,16,0,0,0,93.18,79.5L72,100.69a16,16,0,0,0,0,22.62L76.69,128,18.34,186.34a8,8,0,0,0,3.13,13.25l72,24A7.88,7.88,0,0,0,96,224a8,8,0,0,0,5.66-2.34L136,187.31l4.69,4.69a16,16,0,0,0,22.62,0l21.18-21.18A16,16,0,0,0,203.31,168l50.35-50.34A8,8,0,0,0,253.66,106.34ZM93.84,206.85l-55-18.35L88,139.31,124.69,176ZM152,180.69l-10.34-10.35h0l-48-48h0L83.31,112,104,91.31,172.69,160Z\"/>"],"hourglass":["<path d=\"M188.82,82,128,128,67.2,82.4A8,8,0,0,1,64,76V40a8,8,0,0,1,8-8H184a8,8,0,0,1,8,8V75.64A8,8,0,0,1,188.82,82ZM64,180v36a8,8,0,0,0,8,8H184a8,8,0,0,0,8-8V180.36a8,8,0,0,0-3.18-6.38L128,128,67.2,173.6A8,8,0,0,0,64,180Z\"/>","<path d=\"M200,75.64V40a16,16,0,0,0-16-16H72A16,16,0,0,0,56,40V76a16.07,16.07,0,0,0,6.4,12.8L114.67,128,62.4,167.2A16.07,16.07,0,0,0,56,180v36a16,16,0,0,0,16,16H184a16,16,0,0,0,16-16V180.36a16.09,16.09,0,0,0-6.35-12.77L141.27,128l52.38-39.59A16.09,16.09,0,0,0,200,75.64ZM184,216H72V180l56-42,56,42.35Zm0-140.36L128,118,72,76V40H184Z\"/>"],"house":["<path d=\"M216,120v96H152V152H104v64H40V120a8,8,0,0,1,2.34-5.66l80-80a8,8,0,0,1,11.32,0l80,80A8,8,0,0,1,216,120Z\"/>","<path d=\"M219.31,108.68l-80-80a16,16,0,0,0-22.62,0l-80,80A15.87,15.87,0,0,0,32,120v96a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V160h32v56a8,8,0,0,0,8,8h64a8,8,0,0,0,8-8V120A15.87,15.87,0,0,0,219.31,108.68ZM208,208H160V152a8,8,0,0,0-8-8H104a8,8,0,0,0-8,8v56H48V120l80-80,80,80Z\"/>"],"image":["<path d=\"M224,56V178.06l-39.72-39.72a8,8,0,0,0-11.31,0L147.31,164,97.66,114.34a8,8,0,0,0-11.32,0L32,168.69V56a8,8,0,0,1,8-8H216A8,8,0,0,1,224,56Z\"/>","<path d=\"M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,16V158.75l-26.07-26.06a16,16,0,0,0-22.63,0l-20,20-44-44a16,16,0,0,0-22.62,0L40,149.37V56ZM40,172l52-52,80,80H40Zm176,28H194.63l-36-36,20-20L216,181.38V200ZM144,100a12,12,0,1,1,12,12A12,12,0,0,1,144,100Z\"/>"],"info":["<path d=\"M224,128a96,96,0,1,1-96-96A96,96,0,0,1,224,128Z\"/>","<path d=\"M144,176a8,8,0,0,1-8,8,16,16,0,0,1-16-16V128a8,8,0,0,1,0-16,16,16,0,0,1,16,16v40A8,8,0,0,1,144,176Zm88-48A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128ZM124,96a12,12,0,1,0-12-12A12,12,0,0,0,124,96Z\"/>"],"keyboard":["<path d=\"M232,64V192a8,8,0,0,1-8,8H32a8,8,0,0,1-8-8V64a8,8,0,0,1,8-8H224A8,8,0,0,1,232,64Z\"/>","<path d=\"M224,48H32A16,16,0,0,0,16,64V192a16,16,0,0,0,16,16H224a16,16,0,0,0,16-16V64A16,16,0,0,0,224,48Zm0,144H32V64H224V192Zm-16-64a8,8,0,0,1-8,8H56a8,8,0,0,1,0-16H200A8,8,0,0,1,208,128Zm0-32a8,8,0,0,1-8,8H56a8,8,0,0,1,0-16H200A8,8,0,0,1,208,96ZM72,160a8,8,0,0,1-8,8H56a8,8,0,0,1,0-16h8A8,8,0,0,1,72,160Zm96,0a8,8,0,0,1-8,8H96a8,8,0,0,1,0-16h64A8,8,0,0,1,168,160Zm40,0a8,8,0,0,1-8,8h-8a8,8,0,0,1,0-16h8A8,8,0,0,1,208,160Z\"/>"],"lightbulb":["<path d=\"M208,104a79.86,79.86,0,0,1-30.59,62.92A24.29,24.29,0,0,0,168,186v6a8,8,0,0,1-8,8H96a8,8,0,0,1-8-8v-6a24.11,24.11,0,0,0-9.3-19A79.87,79.87,0,0,1,48,104.45C47.76,61.09,82.72,25,126.07,24A80,80,0,0,1,208,104Z\"/>","<path d=\"M176,232a8,8,0,0,1-8,8H88a8,8,0,0,1,0-16h80A8,8,0,0,1,176,232Zm40-128a87.55,87.55,0,0,1-33.64,69.21A16.24,16.24,0,0,0,176,186v6a16,16,0,0,1-16,16H96a16,16,0,0,1-16-16v-6a16,16,0,0,0-6.23-12.66A87.59,87.59,0,0,1,40,104.49C39.74,56.83,78.26,17.14,125.88,16A88,88,0,0,1,216,104Zm-16,0a72,72,0,0,0-73.74-72c-39,.92-70.47,33.39-70.26,72.39a71.65,71.65,0,0,0,27.64,56.3A32,32,0,0,1,96,186v6h64v-6a32.15,32.15,0,0,1,12.47-25.35A71.65,71.65,0,0,0,200,104Zm-16.11-9.34a57.6,57.6,0,0,0-46.56-46.55,8,8,0,0,0-2.66,15.78c16.57,2.79,30.63,16.85,33.44,33.45A8,8,0,0,0,176,104a9,9,0,0,0,1.35-.11A8,8,0,0,0,183.89,94.66Z\"/>"],"lightning":["<path d=\"M96,240l16-80L48,136,160,16,144,96l64,24Z\"/>","<path d=\"M215.79,118.17a8,8,0,0,0-5-5.66L153.18,90.9l14.66-73.33a8,8,0,0,0-13.69-7l-112,120a8,8,0,0,0,3,13l57.63,21.61L88.16,238.43a8,8,0,0,0,13.69,7l112-120A8,8,0,0,0,215.79,118.17ZM109.37,214l10.47-52.38a8,8,0,0,0-5-9.06L62,132.71l84.62-90.66L136.16,94.43a8,8,0,0,0,5,9.06l52.8,19.8Z\"/>"],"link":["<path d=\"M218.34,119.6,183.6,154.34a46.58,46.58,0,0,1-44.31,12.26c-.31.34-.62.67-.95,1L103.6,202.34A46.63,46.63,0,1,1,37.66,136.4L72.4,101.66A46.6,46.6,0,0,1,116.71,89.4c.31-.34.62-.67,1-1L152.4,53.66a46.63,46.63,0,0,1,65.94,65.94Z\"/>","<path d=\"M240,88.23a54.43,54.43,0,0,1-16,37L189.25,160a54.27,54.27,0,0,1-38.63,16h-.05A54.63,54.63,0,0,1,96,119.84a8,8,0,0,1,16,.45A38.62,38.62,0,0,0,150.58,160h0a38.39,38.39,0,0,0,27.31-11.31l34.75-34.75a38.63,38.63,0,0,0-54.63-54.63l-11,11A8,8,0,0,1,135.7,59l11-11A54.65,54.65,0,0,1,224,48,54.86,54.86,0,0,1,240,88.23ZM109,185.66l-11,11A38.41,38.41,0,0,1,70.6,208h0a38.63,38.63,0,0,1-27.29-65.94L78,107.31A38.63,38.63,0,0,1,144,135.71a8,8,0,0,0,7.78,8.22H152a8,8,0,0,0,8-7.78A54.86,54.86,0,0,0,144,96a54.65,54.65,0,0,0-77.27,0L32,130.75A54.62,54.62,0,0,0,70.56,224h0a54.28,54.28,0,0,0,38.64-16l11-11A8,8,0,0,0,109,185.66Z\"/>"],"list":["<path d=\"M216,64V192H40V64Z\"/>","<path d=\"M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128ZM40,72H216a8,8,0,0,0,0-16H40a8,8,0,0,0,0,16ZM216,184H40a8,8,0,0,0,0,16H216a8,8,0,0,0,0-16Z\"/>"],"list-checks":["<path d=\"M216,64V192H128V64Z\"/>","<path d=\"M224,128a8,8,0,0,1-8,8H128a8,8,0,0,1,0-16h88A8,8,0,0,1,224,128ZM128,72h88a8,8,0,0,0,0-16H128a8,8,0,0,0,0,16Zm88,112H128a8,8,0,0,0,0,16h88a8,8,0,0,0,0-16ZM82.34,42.34,56,68.69,45.66,58.34A8,8,0,0,0,34.34,69.66l16,16a8,8,0,0,0,11.32,0l32-32A8,8,0,0,0,82.34,42.34Zm0,64L56,132.69,45.66,122.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Zm0,64L56,196.69,45.66,186.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32,0l32-32a8,8,0,0,0-11.32-11.32Z\"/>"],"lock-key":["<path d=\"M208,88H48a8,8,0,0,0-8,8V208a8,8,0,0,0,8,8H208a8,8,0,0,0,8-8V96A8,8,0,0,0,208,88Zm-80,72a20,20,0,1,1,20-20A20,20,0,0,1,128,160Z\"/>","<path d=\"M208,80H176V56a48,48,0,0,0-96,0V80H48A16,16,0,0,0,32,96V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V96A16,16,0,0,0,208,80ZM96,56a32,32,0,0,1,64,0V80H96ZM208,208H48V96H208V208Zm-80-96a28,28,0,0,0-8,54.83V184a8,8,0,0,0,16,0V166.83A28,28,0,0,0,128,112Zm0,40a12,12,0,1,1,12-12A12,12,0,0,1,128,152Z\"/>"],"magnifying-glass":["<path d=\"M192,112a80,80,0,1,1-80-80A80,80,0,0,1,192,112Z\"/>","<path d=\"M229.66,218.34,179.6,168.28a88.21,88.21,0,1,0-11.32,11.31l50.06,50.07a8,8,0,0,0,11.32-11.32ZM40,112a72,72,0,1,1,72,72A72.08,72.08,0,0,1,40,112Z\"/>"],"medal":["<path d=\"M176,96a48,48,0,1,1-48-48A48,48,0,0,1,176,96Z\"/>","<path d=\"M216,96A88,88,0,1,0,72,163.83V240a8,8,0,0,0,11.58,7.16L128,225l44.43,22.21A8.07,8.07,0,0,0,176,248a8,8,0,0,0,8-8V163.83A87.85,87.85,0,0,0,216,96ZM56,96a72,72,0,1,1,72,72A72.08,72.08,0,0,1,56,96ZM168,227.06l-36.43-18.21a8,8,0,0,0-7.16,0L88,227.06V174.37a87.89,87.89,0,0,0,80,0ZM128,152A56,56,0,1,0,72,96,56.06,56.06,0,0,0,128,152Zm0-96A40,40,0,1,1,88,96,40,40,0,0,1,128,56Z\"/>"],"microphone":["<path d=\"M168,64v64a40,40,0,0,1-40,40h0a40,40,0,0,1-40-40V64a40,40,0,0,1,40-40h0A40,40,0,0,1,168,64Z\"/>","<path d=\"M128,176a48.05,48.05,0,0,0,48-48V64a48,48,0,0,0-96,0v64A48.05,48.05,0,0,0,128,176ZM96,64a32,32,0,0,1,64,0v64a32,32,0,0,1-64,0Zm40,143.6V240a8,8,0,0,1-16,0V207.6A80.11,80.11,0,0,1,48,128a8,8,0,0,1,16,0,64,64,0,0,0,128,0,8,8,0,0,1,16,0A80.11,80.11,0,0,1,136,207.6Z\"/>"],"minus":["<path d=\"M216,56V200a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V56A16,16,0,0,1,56,40H200A16,16,0,0,1,216,56Z\"/>","<path d=\"M224,128a8,8,0,0,1-8,8H40a8,8,0,0,1,0-16H216A8,8,0,0,1,224,128Z\"/>"],"moon":["<path d=\"M227.89,147.89A96,96,0,1,1,108.11,28.11,96.09,96.09,0,0,0,227.89,147.89Z\"/>","<path d=\"M233.54,142.23a8,8,0,0,0-8-2,88.08,88.08,0,0,1-109.8-109.8,8,8,0,0,0-10-10,104.84,104.84,0,0,0-52.91,37A104,104,0,0,0,136,224a103.09,103.09,0,0,0,62.52-20.88,104.84,104.84,0,0,0,37-52.91A8,8,0,0,0,233.54,142.23ZM188.9,190.34A88,88,0,0,1,65.66,67.11a89,89,0,0,1,31.4-26A106,106,0,0,0,96,56,104.11,104.11,0,0,0,200,160a106,106,0,0,0,14.92-1.06A89,89,0,0,1,188.9,190.34Z\"/>"],"moon-stars":["<path d=\"M210.69,158.18A88,88,0,1,1,97.82,45.31,96.08,96.08,0,0,0,192,160,96.78,96.78,0,0,0,210.69,158.18Z\"/>","<path d=\"M240,96a8,8,0,0,1-8,8H216v16a8,8,0,0,1-16,0V104H184a8,8,0,0,1,0-16h16V72a8,8,0,0,1,16,0V88h16A8,8,0,0,1,240,96ZM144,56h8v8a8,8,0,0,0,16,0V56h8a8,8,0,0,0,0-16h-8V32a8,8,0,0,0-16,0v8h-8a8,8,0,0,0,0,16Zm72.77,97a8,8,0,0,1,1.43,8A96,96,0,1,1,95.07,37.8a8,8,0,0,1,10.6,9.06A88.07,88.07,0,0,0,209.14,150.33,8,8,0,0,1,216.77,153Zm-19.39,14.88c-1.79.09-3.59.14-5.38.14A104.11,104.11,0,0,1,88,64c0-1.79,0-3.59.14-5.38A80,80,0,1,0,197.38,167.86Z\"/>"],"music-notes":["<path d=\"M208,164a28,28,0,1,1-28-28A28,28,0,0,1,208,164ZM52,168a28,28,0,1,0,28,28A28,28,0,0,0,52,168Z\"/>","<path d=\"M212.92,17.69a8,8,0,0,0-6.86-1.45l-128,32A8,8,0,0,0,72,56V166.08A36,36,0,1,0,88,196V110.25l112-28v51.83A36,36,0,1,0,216,164V24A8,8,0,0,0,212.92,17.69ZM52,216a20,20,0,1,1,20-20A20,20,0,0,1,52,216ZM88,93.75V62.25l112-28v31.5ZM180,184a20,20,0,1,1,20-20A20,20,0,0,1,180,184Z\"/>"],"newspaper":["<path d=\"M224,64V184a16,16,0,0,1-16,16H32a16,16,0,0,0,16-16V64a8,8,0,0,1,8-8H216A8,8,0,0,1,224,64Z\"/>","<path d=\"M88,112a8,8,0,0,1,8-8h80a8,8,0,0,1,0,16H96A8,8,0,0,1,88,112Zm8,40h80a8,8,0,0,0,0-16H96a8,8,0,0,0,0,16ZM232,64V184a24,24,0,0,1-24,24H32A24,24,0,0,1,8,184.11V88a8,8,0,0,1,16,0v96a8,8,0,0,0,16,0V64A16,16,0,0,1,56,48H216A16,16,0,0,1,232,64Zm-16,0H56V184a23.84,23.84,0,0,1-1.37,8H208a8,8,0,0,0,8-8Z\"/>"],"notebook":["<path d=\"M80,40V216H48a8,8,0,0,1-8-8V48a8,8,0,0,1,8-8Z\"/>","<path d=\"M184,112a8,8,0,0,1-8,8H112a8,8,0,0,1,0-16h64A8,8,0,0,1,184,112Zm-8,24H112a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16Zm48-88V208a16,16,0,0,1-16,16H48a16,16,0,0,1-16-16V48A16,16,0,0,1,48,32H208A16,16,0,0,1,224,48ZM48,208H72V48H48Zm160,0V48H88V208H208Z\"/>"],"palette":["<path d=\"M224,127.17a96.48,96.48,0,0,1-2.39,22.18A24,24,0,0,1,198.21,168H152a24,24,0,0,0-24,24,24,24,0,0,1-32,22.61C58.73,201.44,32,169.81,32,128a96,96,0,0,1,95-96C179.84,31.47,223.55,74.35,224,127.17Z\"/>","<path d=\"M200.77,53.89A103.27,103.27,0,0,0,128,24h-1.07A104,104,0,0,0,24,128c0,43,26.58,79.06,69.36,94.17A32,32,0,0,0,136,192a16,16,0,0,1,16-16h46.21a31.81,31.81,0,0,0,31.2-24.88,104.43,104.43,0,0,0,2.59-24A103.28,103.28,0,0,0,200.77,53.89Zm13,93.71A15.89,15.89,0,0,1,198.21,160H152a32,32,0,0,0-32,32,16,16,0,0,1-21.31,15.07C62.49,194.3,40,164,40,128a88,88,0,0,1,87.09-88h.9a88.35,88.35,0,0,1,88,87.25A88.86,88.86,0,0,1,213.81,147.6ZM140,76a12,12,0,1,1-12-12A12,12,0,0,1,140,76ZM96,100A12,12,0,1,1,84,88,12,12,0,0,1,96,100Zm0,56a12,12,0,1,1-12-12A12,12,0,0,1,96,156Zm88-56a12,12,0,1,1-12-12A12,12,0,0,1,184,100Z\"/>"],"paragraph":["<path d=\"M144,48V160H96A56,56,0,0,1,96,48Z\"/>","<path d=\"M208,40H96a64,64,0,0,0,0,128h40v40a8,8,0,0,0,16,0V56h24V208a8,8,0,0,0,16,0V56h16a8,8,0,0,0,0-16ZM136,152H96a48,48,0,0,1,0-96h40Z\"/>"],"pause":["<path d=\"M208,48V208a8,8,0,0,1-8,8H160a8,8,0,0,1-8-8V48a8,8,0,0,1,8-8h40A8,8,0,0,1,208,48ZM96,40H56a8,8,0,0,0-8,8V208a8,8,0,0,0,8,8H96a8,8,0,0,0,8-8V48A8,8,0,0,0,96,40Z\"/>","<path d=\"M200,32H160a16,16,0,0,0-16,16V208a16,16,0,0,0,16,16h40a16,16,0,0,0,16-16V48A16,16,0,0,0,200,32Zm0,176H160V48h40ZM96,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H96a16,16,0,0,0,16-16V48A16,16,0,0,0,96,32Zm0,176H56V48H96Z\"/>"],"paw-print":["<path d=\"M232,108a20,20,0,1,1-20-20A20,20,0,0,1,232,108ZM64,108a20,20,0,1,0-20,20A20,20,0,0,0,64,108ZM92,80A20,20,0,1,0,72,60,20,20,0,0,0,92,80Zm72,0a20,20,0,1,0-20-20A20,20,0,0,0,164,80Zm19.24,75.85A43.46,43.46,0,0,1,162.57,130a36,36,0,0,0-69.14,0,43.49,43.49,0,0,1-20.67,25.9,32,32,0,0,0,27.73,57.62,72.49,72.49,0,0,1,55,0,32,32,0,0,0,27.73-57.62Z\"/>","<path d=\"M212,80a28,28,0,1,0,28,28A28,28,0,0,0,212,80Zm0,40a12,12,0,1,1,12-12A12,12,0,0,1,212,120ZM72,108a28,28,0,1,0-28,28A28,28,0,0,0,72,108ZM44,120a12,12,0,1,1,12-12A12,12,0,0,1,44,120ZM92,88A28,28,0,1,0,64,60,28,28,0,0,0,92,88Zm0-40A12,12,0,1,1,80,60,12,12,0,0,1,92,48Zm72,40a28,28,0,1,0-28-28A28,28,0,0,0,164,88Zm0-40a12,12,0,1,1-12,12A12,12,0,0,1,164,48Zm23.12,100.86a35.3,35.3,0,0,1-16.87-21.14,44,44,0,0,0-84.5,0A35.25,35.25,0,0,1,69,148.82,40,40,0,0,0,88,224a39.48,39.48,0,0,0,15.52-3.13,64.09,64.09,0,0,1,48.87,0,40,40,0,0,0,34.73-72ZM168,208a24,24,0,0,1-9.45-1.93,80.14,80.14,0,0,0-61.19,0,24,24,0,0,1-20.71-43.26,51.22,51.22,0,0,0,24.46-30.67,28,28,0,0,1,53.78,0,51.27,51.27,0,0,0,24.53,30.71A24,24,0,0,1,168,208Z\"/>"],"pen":["<path d=\"M221.66,90.34,192,120,136,64l29.66-29.66a8,8,0,0,1,11.31,0L221.66,79A8,8,0,0,1,221.66,90.34Z\"/>","<path d=\"M227.32,73.37,182.63,28.69a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31l83.67-83.66,3.48,13.9-36.8,36.79a8,8,0,0,0,11.31,11.32l40-40a8,8,0,0,0,2.11-7.6l-6.9-27.61L227.32,96A16,16,0,0,0,227.32,73.37ZM48,208V179.31L76.69,208Zm48-3.31L51.31,160,136,75.31,180.69,120Zm96-96L147.32,64l24-24L216,84.69Z\"/>"],"pen-nib":["<path d=\"M128,48,68.32,70.38a8,8,0,0,0-5.08,6.17L40,216l139.45-23.24a8,8,0,0,0,6.17-5.08L208,128Zm-4,104a20,20,0,1,1,20-20A20,20,0,0,1,124,152Z\"/>","<path d=\"M248,92.68a15.86,15.86,0,0,0-4.69-11.31L174.63,12.68a16,16,0,0,0-22.63,0L123.57,41.11l-58,21.77A16.06,16.06,0,0,0,55.35,75.23L32.11,214.68A8,8,0,0,0,40,224a8.4,8.4,0,0,0,1.32-.11l139.44-23.24a16,16,0,0,0,12.35-10.17l21.77-58L243.31,104A15.87,15.87,0,0,0,248,92.68Zm-69.87,92.19L63.32,204l47.37-47.37a28,28,0,1,0-11.32-11.32L52,192.7,71.13,77.86,126,57.29,198.7,130ZM112,132a12,12,0,1,1,12,12A12,12,0,0,1,112,132Zm96-15.32L139.31,48l24-24L232,92.68Z\"/>"],"pencil-simple":["<path d=\"M221.66,90.34,192,120,136,64l29.66-29.66a8,8,0,0,1,11.31,0L221.66,79A8,8,0,0,1,221.66,90.34Z\"/>","<path d=\"M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z\"/>"],"play":["<path d=\"M228.23,134.69,84.15,222.81A8,8,0,0,1,72,216.12V39.88a8,8,0,0,1,12.15-6.69l144.08,88.12A7.82,7.82,0,0,1,228.23,134.69Z\"/>","<path d=\"M232.4,114.49,88.32,26.35a16,16,0,0,0-16.2-.3A15.86,15.86,0,0,0,64,39.87V216.13A15.94,15.94,0,0,0,80,232a16.07,16.07,0,0,0,8.36-2.35L232.4,141.51a15.81,15.81,0,0,0,0-27ZM80,215.94V40l143.83,88Z\"/>"],"play-circle":["<path d=\"M128,32a96,96,0,1,0,96,96A96,96,0,0,0,128,32ZM108,168V88l64,40Z\"/>","<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm48.24-94.78-64-40A8,8,0,0,0,100,88v80a8,8,0,0,0,12.24,6.78l64-40a8,8,0,0,0,0-13.56ZM116,153.57V102.43L156.91,128Z\"/>"],"plus":["<path d=\"M216,56V200a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V56A16,16,0,0,1,56,40H200A16,16,0,0,1,216,56Z\"/>","<path d=\"M224,128a8,8,0,0,1-8,8H136v80a8,8,0,0,1-16,0V136H40a8,8,0,0,1,0-16h80V40a8,8,0,0,1,16,0v80h80A8,8,0,0,1,224,128Z\"/>"],"plus-circle":["<path d=\"M224,128a96,96,0,1,1-96-96A96,96,0,0,1,224,128Z\"/>","<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Zm48-88a8,8,0,0,1-8,8H136v32a8,8,0,0,1-16,0V136H88a8,8,0,0,1,0-16h32V88a8,8,0,0,1,16,0v32h32A8,8,0,0,1,176,128Z\"/>"],"puzzle-piece":["<path d=\"M204,168a28,28,0,0,0,12-2.69V208a8,8,0,0,1-8,8H64a8,8,0,0,1-8-8V165.31a28,28,0,1,1,0-50.62V72a8,8,0,0,1,8-8h46.69a28,28,0,1,1,50.61,0H208a8,8,0,0,1,8,8v42.69A28,28,0,1,0,204,168Z\"/>","<path d=\"M220.27,158.54a8,8,0,0,0-7.7-.46,20,20,0,1,1,0-36.16A8,8,0,0,0,224,114.69V72a16,16,0,0,0-16-16H171.78a35.36,35.36,0,0,0,.22-4,36.15,36.15,0,0,0-11.36-26.25,36,36,0,0,0-60.55,23.63,36.56,36.56,0,0,0,.14,6.62H64A16,16,0,0,0,48,72v32.22a35.36,35.36,0,0,0-4-.22,36.12,36.12,0,0,0-26.24,11.36,35.7,35.7,0,0,0-9.69,27,36.08,36.08,0,0,0,33.31,33.6,36.56,36.56,0,0,0,6.62-.14V208a16,16,0,0,0,16,16H208a16,16,0,0,0,16-16V165.31A8,8,0,0,0,220.27,158.54ZM208,208H64V165.31a8,8,0,0,0-11.43-7.23,20,20,0,1,1,0-36.16A8,8,0,0,0,64,114.69V72h46.69a8,8,0,0,0,7.23-11.43,20,20,0,1,1,36.16,0A8,8,0,0,0,161.31,72H208v32.23a35.68,35.68,0,0,0-6.62-.14A36,36,0,0,0,204,176a35.36,35.36,0,0,0,4-.22Z\"/>"],"question":["<path d=\"M224,128a96,96,0,1,1-96-96A96,96,0,0,1,224,128Z\"/>","<path d=\"M140,180a12,12,0,1,1-12-12A12,12,0,0,1,140,180ZM128,72c-22.06,0-40,16.15-40,36v4a8,8,0,0,0,16,0v-4c0-11,10.77-20,24-20s24,9,24,20-10.77,20-24,20a8,8,0,0,0-8,8v8a8,8,0,0,0,16,0v-.72c18.24-3.35,32-17.9,32-35.28C168,88.15,150.06,72,128,72Zm104,56A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z\"/>"],"quotes":["<path d=\"M108,72v72H40a8,8,0,0,1-8-8V72a8,8,0,0,1,8-8h60A8,8,0,0,1,108,72Zm108-8H156a8,8,0,0,0-8,8v64a8,8,0,0,0,8,8h68V72A8,8,0,0,0,216,64Z\"/>","<path d=\"M100,56H40A16,16,0,0,0,24,72v64a16,16,0,0,0,16,16h60v8a32,32,0,0,1-32,32,8,8,0,0,0,0,16,48.05,48.05,0,0,0,48-48V72A16,16,0,0,0,100,56Zm0,80H40V72h60ZM216,56H156a16,16,0,0,0-16,16v64a16,16,0,0,0,16,16h60v8a32,32,0,0,1-32,32,8,8,0,0,0,0,16,48.05,48.05,0,0,0,48-48V72A16,16,0,0,0,216,56Zm0,80H156V72h60Z\"/>"],"radio":["<path d=\"M216,72H32V192a8,8,0,0,0,8,8H216a8,8,0,0,0,8-8V80A8,8,0,0,0,216,72Zm-56,96a32,32,0,1,1,32-32A32,32,0,0,1,160,168Z\"/>","<path d=\"M104,168a8,8,0,0,1-8,8H64a8,8,0,0,1,0-16H96A8,8,0,0,1,104,168Zm-8-40H64a8,8,0,0,0,0,16H96a8,8,0,0,0,0-16Zm0-32H64a8,8,0,0,0,0,16H96a8,8,0,0,0,0-16ZM232,80V192a16,16,0,0,1-16,16H40a16,16,0,0,1-16-16V72a8,8,0,0,1,5.7-7.66l160-48a8,8,0,0,1,4.6,15.33L86.51,64H216A16,16,0,0,1,232,80ZM216,192V80H40V192H216Zm-16-56a40,40,0,1,1-40-40A40,40,0,0,1,200,136Zm-16,0a24,24,0,1,0-24,24A24,24,0,0,0,184,136Z\"/>"],"repeat":["<path d=\"M224,64v64a64,64,0,0,1-64,64H32V128A64,64,0,0,1,96,64Z\"/>","<path d=\"M24,128A72.08,72.08,0,0,1,96,56H204.69L194.34,45.66a8,8,0,0,1,11.32-11.32l24,24a8,8,0,0,1,0,11.32l-24,24a8,8,0,0,1-11.32-11.32L204.69,72H96a56.06,56.06,0,0,0-56,56,8,8,0,0,1-16,0Zm200-8a8,8,0,0,0-8,8,56.06,56.06,0,0,1-56,56H51.31l10.35-10.34a8,8,0,0,0-11.32-11.32l-24,24a8,8,0,0,0,0,11.32l24,24a8,8,0,0,0,11.32-11.32L51.31,200H160a72.08,72.08,0,0,0,72-72A8,8,0,0,0,224,120Z\"/>"],"rocket":["<path d=\"M94.81,192,65.36,214.24a8,8,0,0,1-12.81-4.51L40.19,154.1a8,8,0,0,1,1.66-6.86l30.31-36.33C71,134.25,76.7,161.43,94.81,192Zm119.34-44.76-30.31-36.33c1.21,23.34-4.54,50.52-22.65,81.09l29.45,22.24a8,8,0,0,0,12.81-4.51l12.36-55.63A8,8,0,0,0,214.15,147.24Z\"/>","<path d=\"M152,224a8,8,0,0,1-8,8H112a8,8,0,0,1,0-16h32A8,8,0,0,1,152,224ZM128,112a12,12,0,1,0-12-12A12,12,0,0,0,128,112Zm95.62,43.83-12.36,55.63a16,16,0,0,1-25.51,9.11L158.51,200h-61L70.25,220.57a16,16,0,0,1-25.51-9.11L32.38,155.83a16.09,16.09,0,0,1,3.32-13.71l28.56-34.26a123.07,123.07,0,0,1,8.57-36.67c12.9-32.34,36-52.63,45.37-59.85a16,16,0,0,1,19.6,0c9.34,7.22,32.47,27.51,45.37,59.85a123.07,123.07,0,0,1,8.57,36.67l28.56,34.26A16.09,16.09,0,0,1,223.62,155.83ZM99.43,184h57.14c21.12-37.54,25.07-73.48,11.74-106.88C156.55,47.64,134.49,29,128,24c-6.51,5-28.57,23.64-40.33,53.12C74.36,110.52,78.31,146.46,99.43,184Zm-15,5.85Q68.28,160.5,64.83,132.16L48,152.36,60.36,208l.18-.13ZM208,152.36l-16.83-20.2q-3.42,28.28-19.56,57.69l23.85,18,.18.13Z\"/>"],"ruler":["<path d=\"M229.66,90.34,90.34,229.66a8,8,0,0,1-11.31,0L26.34,177a8,8,0,0,1,0-11.31L165.66,26.34a8,8,0,0,1,11.31,0L229.66,79A8,8,0,0,1,229.66,90.34Z\"/>","<path d=\"M235.32,73.37,182.63,20.69a16,16,0,0,0-22.63,0L20.68,160a16,16,0,0,0,0,22.63l52.69,52.68a16,16,0,0,0,22.63,0L235.32,96A16,16,0,0,0,235.32,73.37ZM84.68,224,32,171.31l32-32,26.34,26.35a8,8,0,0,0,11.32-11.32L75.31,128,96,107.31l26.34,26.35a8,8,0,0,0,11.32-11.32L107.31,96,128,75.31l26.34,26.35a8,8,0,0,0,11.32-11.32L139.31,64l32-32L224,84.69Z\"/>"],"seal-check":["<path d=\"M232,128c0,12.51-17.82,21.95-22.68,33.69-4.68,11.32,1.42,30.65-7.78,39.85s-28.53,3.1-39.85,7.78C150,214.18,140.5,232,128,232s-22-17.82-33.69-22.68c-11.32-4.68-30.65,1.42-39.85-7.78s-3.1-28.53-7.78-39.85C41.82,150,24,140.5,24,128s17.82-22,22.68-33.69C51.36,83,45.26,63.66,54.46,54.46S83,51.36,94.31,46.68C106.05,41.82,115.5,24,128,24S150,41.82,161.69,46.68c11.32,4.68,30.65-1.42,39.85,7.78s3.1,28.53,7.78,39.85C214.18,106.05,232,115.5,232,128Z\"/>","<path d=\"M225.86,102.82c-3.77-3.94-7.67-8-9.14-11.57-1.36-3.27-1.44-8.69-1.52-13.94-.15-9.76-.31-20.82-8-28.51s-18.75-7.85-28.51-8c-5.25-.08-10.67-.16-13.94-1.52-3.56-1.47-7.63-5.37-11.57-9.14C146.28,23.51,138.44,16,128,16s-18.27,7.51-25.18,14.14c-3.94,3.77-8,7.67-11.57,9.14C88,40.64,82.56,40.72,77.31,40.8c-9.76.15-20.82.31-28.51,8S41,67.55,40.8,77.31c-.08,5.25-.16,10.67-1.52,13.94-1.47,3.56-5.37,7.63-9.14,11.57C23.51,109.72,16,117.56,16,128s7.51,18.27,14.14,25.18c3.77,3.94,7.67,8,9.14,11.57,1.36,3.27,1.44,8.69,1.52,13.94.15,9.76.31,20.82,8,28.51s18.75,7.85,28.51,8c5.25.08,10.67.16,13.94,1.52,3.56,1.47,7.63,5.37,11.57,9.14C109.72,232.49,117.56,240,128,240s18.27-7.51,25.18-14.14c3.94-3.77,8-7.67,11.57-9.14,3.27-1.36,8.69-1.44,13.94-1.52,9.76-.15,20.82-.31,28.51-8s7.85-18.75,8-28.51c.08-5.25.16-10.67,1.52-13.94,1.47-3.56,5.37-7.63,9.14-11.57C232.49,146.28,240,138.44,240,128S232.49,109.73,225.86,102.82Zm-11.55,39.29c-4.79,5-9.75,10.17-12.38,16.52-2.52,6.1-2.63,13.07-2.73,19.82-.1,7-.21,14.33-3.32,17.43s-10.39,3.22-17.43,3.32c-6.75.1-13.72.21-19.82,2.73-6.35,2.63-11.52,7.59-16.52,12.38S132,224,128,224s-9.15-4.92-14.11-9.69-10.17-9.75-16.52-12.38c-6.1-2.52-13.07-2.63-19.82-2.73-7-.1-14.33-.21-17.43-3.32s-3.22-10.39-3.32-17.43c-.1-6.75-.21-13.72-2.73-19.82-2.63-6.35-7.59-11.52-12.38-16.52S32,132,32,128s4.92-9.15,9.69-14.11,9.75-10.17,12.38-16.52c2.52-6.1,2.63-13.07,2.73-19.82.1-7,.21-14.33,3.32-17.43S70.51,56.9,77.55,56.8c6.75-.1,13.72-.21,19.82-2.73,6.35-2.63,11.52-7.59,16.52-12.38S124,32,128,32s9.15,4.92,14.11,9.69,10.17,9.75,16.52,12.38c6.1,2.52,13.07,2.63,19.82,2.73,7,.1,14.33.21,17.43,3.32s3.22,10.39,3.32,17.43c.1,6.75.21,13.72,2.73,19.82,2.63,6.35,7.59,11.52,12.38,16.52S224,124,224,128,219.08,137.15,214.31,142.11ZM173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34Z\"/>"],"selection":["<path d=\"M216,40V216H40V40Z\"/>","<path d=\"M152,40a8,8,0,0,1-8,8H112a8,8,0,0,1,0-16h32A8,8,0,0,1,152,40Zm-8,168H112a8,8,0,0,0,0,16h32a8,8,0,0,0,0-16ZM208,32H184a8,8,0,0,0,0,16h24V72a8,8,0,0,0,16,0V48A16,16,0,0,0,208,32Zm8,72a8,8,0,0,0-8,8v32a8,8,0,0,0,16,0V112A8,8,0,0,0,216,104Zm0,72a8,8,0,0,0-8,8v24H184a8,8,0,0,0,0,16h24a16,16,0,0,0,16-16V184A8,8,0,0,0,216,176ZM40,152a8,8,0,0,0,8-8V112a8,8,0,0,0-16,0v32A8,8,0,0,0,40,152Zm32,56H48V184a8,8,0,0,0-16,0v24a16,16,0,0,0,16,16H72a8,8,0,0,0,0-16ZM72,32H48A16,16,0,0,0,32,48V72a8,8,0,0,0,16,0V48H72a8,8,0,0,0,0-16Z\"/>"],"share-network":["<path d=\"M208,200a32,32,0,1,1-32-32A32,32,0,0,1,208,200ZM176,88a32,32,0,1,0-32-32A32,32,0,0,0,176,88Z\"/>","<path d=\"M176,160a39.89,39.89,0,0,0-28.62,12.09l-46.1-29.63a39.8,39.8,0,0,0,0-28.92l46.1-29.63a40,40,0,1,0-8.66-13.45l-46.1,29.63a40,40,0,1,0,0,55.82l46.1,29.63A40,40,0,1,0,176,160Zm0-128a24,24,0,1,1-24,24A24,24,0,0,1,176,32ZM64,152a24,24,0,1,1,24-24A24,24,0,0,1,64,152Zm112,72a24,24,0,1,1,24-24A24,24,0,0,1,176,224Z\"/>"],"shuffle":["<path d=\"M107.14,98.8,128,128l-20.86,29.2A64,64,0,0,1,55.06,184H32V72H55.06A64,64,0,0,1,107.14,98.8ZM200.94,72a64,64,0,0,0-52.08,26.8L128,128l20.86,29.2A64,64,0,0,0,200.94,184H232V72Z\"/>","<path d=\"M237.66,178.34a8,8,0,0,1,0,11.32l-24,24a8,8,0,0,1-11.32-11.32L212.69,192H200.94a72.12,72.12,0,0,1-58.59-30.15l-41.72-58.4A56.1,56.1,0,0,0,55.06,80H32a8,8,0,0,1,0-16H55.06a72.12,72.12,0,0,1,58.59,30.15l41.72,58.4A56.1,56.1,0,0,0,200.94,176h11.75l-10.35-10.34a8,8,0,0,1,11.32-11.32ZM143,107a8,8,0,0,0,11.16-1.86l1.2-1.67A56.1,56.1,0,0,1,200.94,80h11.75L202.34,90.34a8,8,0,0,0,11.32,11.32l24-24a8,8,0,0,0,0-11.32l-24-24a8,8,0,0,0-11.32,11.32L212.69,64H200.94a72.12,72.12,0,0,0-58.59,30.15l-1.2,1.67A8,8,0,0,0,143,107Zm-30,42a8,8,0,0,0-11.16,1.86l-1.2,1.67A56.1,56.1,0,0,1,55.06,176H32a8,8,0,0,0,0,16H55.06a72.12,72.12,0,0,0,58.59-30.15l1.2-1.67A8,8,0,0,0,113,149Z\"/>"],"sidebar":["<path d=\"M88,48V208H40a8,8,0,0,1-8-8V56a8,8,0,0,1,8-8Z\"/>","<path d=\"M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40ZM40,152H56a8,8,0,0,0,0-16H40V120H56a8,8,0,0,0,0-16H40V88H56a8,8,0,0,0,0-16H40V56H80V200H40Zm176,48H96V56H216V200Z\"/>"],"smiley":["<path d=\"M224,128a96,96,0,1,1-96-96A96,96,0,0,1,224,128Z\"/>","<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216ZM80,108a12,12,0,1,1,12,12A12,12,0,0,1,80,108Zm96,0a12,12,0,1,1-12-12A12,12,0,0,1,176,108Zm-1.08,48c-10.29,17.79-27.39,28-46.92,28s-36.63-10.2-46.92-28a8,8,0,1,1,13.84-8c7.47,12.91,19.21,20,33.08,20s25.61-7.1,33.08-20a8,8,0,1,1,13.84,8Z\"/>"],"snowflake":["<path d=\"M220,128a92,92,0,1,1-92-92A92.1,92.1,0,0,1,220,128Z\"/>","<path d=\"M223.77,150.09a8,8,0,0,1-5.86,9.68l-24.64,6,6.46,24.11a8,8,0,0,1-5.66,9.8A8.25,8.25,0,0,1,192,200a8,8,0,0,1-7.72-5.93l-7.72-28.8L136,141.86v46.83l21.66,21.65a8,8,0,0,1-11.32,11.32L128,203.31l-18.34,18.35a8,8,0,0,1-11.32-11.32L120,188.69V141.86L79.45,165.27l-7.72,28.8A8,8,0,0,1,64,200a8.25,8.25,0,0,1-2.08-.27,8,8,0,0,1-5.66-9.8l6.46-24.11-24.64-6a8,8,0,0,1,3.82-15.54l29.45,7.23L112,128,71.36,104.54l-29.45,7.23A7.85,7.85,0,0,1,40,112a8,8,0,0,1-1.91-15.77l24.64-6L56.27,66.07a8,8,0,0,1,15.46-4.14l7.72,28.8L120,114.14V67.31L98.34,45.66a8,8,0,0,1,11.32-11.32L128,52.69l18.34-18.35a8,8,0,0,1,11.32,11.32L136,67.31v46.83l40.55-23.41,7.72-28.8a8,8,0,0,1,15.46,4.14l-6.46,24.11,24.64,6A8,8,0,0,1,216,112a7.85,7.85,0,0,1-1.91-.23l-29.45-7.23L144,128l40.64,23.46,29.45-7.23A8,8,0,0,1,223.77,150.09Z\"/>"],"sparkle":["<path d=\"M194.82,151.43l-55.09,20.3-20.3,55.09a7.92,7.92,0,0,1-14.86,0l-20.3-55.09-55.09-20.3a7.92,7.92,0,0,1,0-14.86l55.09-20.3,20.3-55.09a7.92,7.92,0,0,1,14.86,0l20.3,55.09,55.09,20.3A7.92,7.92,0,0,1,194.82,151.43Z\"/>","<path d=\"M197.58,129.06,146,110l-19-51.62a15.92,15.92,0,0,0-29.88,0L78,110l-51.62,19a15.92,15.92,0,0,0,0,29.88L78,178l19,51.62a15.92,15.92,0,0,0,29.88,0L146,178l51.62-19a15.92,15.92,0,0,0,0-29.88ZM137,164.22a8,8,0,0,0-4.74,4.74L112,223.85,91.78,169A8,8,0,0,0,87,164.22L32.15,144,87,123.78A8,8,0,0,0,91.78,119L112,64.15,132.22,119a8,8,0,0,0,4.74,4.74L191.85,144ZM144,40a8,8,0,0,1,8-8h16V16a8,8,0,0,1,16,0V32h16a8,8,0,0,1,0,16H184V64a8,8,0,0,1-16,0V48H152A8,8,0,0,1,144,40ZM248,88a8,8,0,0,1-8,8h-8v8a8,8,0,0,1-16,0V96h-8a8,8,0,0,1,0-16h8V72a8,8,0,0,1,16,0v8h8A8,8,0,0,1,248,88Z\"/>"],"speaker-high":["<path d=\"M80,88v80H32a8,8,0,0,1-8-8V96a8,8,0,0,1,8-8Z\"/>","<path d=\"M155.51,24.81a8,8,0,0,0-8.42.88L77.25,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H77.25l69.84,54.31A8,8,0,0,0,160,224V32A8,8,0,0,0,155.51,24.81ZM32,96H72v64H32ZM144,207.64,88,164.09V91.91l56-43.55Zm54-106.08a40,40,0,0,1,0,52.88,8,8,0,0,1-12-10.58,24,24,0,0,0,0-31.72,8,8,0,0,1,12-10.58ZM248,128a79.9,79.9,0,0,1-20.37,53.34,8,8,0,0,1-11.92-10.67,64,64,0,0,0,0-85.33,8,8,0,1,1,11.92-10.67A79.83,79.83,0,0,1,248,128Z\"/>"],"speaker-low":["<path d=\"M80,88v80H32a8,8,0,0,1-8-8V96a8,8,0,0,1,8-8Z\"/>","<path d=\"M155.51,24.81a8,8,0,0,0-8.42.88L77.25,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H77.25l69.84,54.31A8,8,0,0,0,160,224V32A8,8,0,0,0,155.51,24.81ZM32,96H72v64H32ZM144,207.64,88,164.09V91.91l56-43.55ZM208,128a39.93,39.93,0,0,1-10,26.46,8,8,0,0,1-12-10.58,24,24,0,0,0,0-31.72,8,8,0,1,1,12-10.58A40,40,0,0,1,208,128Z\"/>"],"speaker-slash":["<path d=\"M80,88v80H32a8,8,0,0,1-8-8V96a8,8,0,0,1,8-8Z\"/>","<path d=\"M53.92,34.62A8,8,0,1,0,42.08,45.38L73.55,80H32A16,16,0,0,0,16,96v64a16,16,0,0,0,16,16H77.25l69.84,54.31A8,8,0,0,0,160,224V175.09l42.08,46.29a8,8,0,1,0,11.84-10.76ZM32,96H72v64H32ZM144,207.64,88,164.09V95.89l56,61.6Zm42-63.77a24,24,0,0,0,0-31.72,8,8,0,1,1,12-10.57,40,40,0,0,1,0,52.88,8,8,0,0,1-12-10.59Zm-80.16-76a8,8,0,0,1,1.4-11.23l39.85-31A8,8,0,0,1,160,32v74.83a8,8,0,0,1-16,0V48.36l-26.94,21A8,8,0,0,1,105.84,67.91ZM248,128a79.9,79.9,0,0,1-20.37,53.34,8,8,0,0,1-11.92-10.67,64,64,0,0,0,0-85.33,8,8,0,1,1,11.92-10.67A79.83,79.83,0,0,1,248,128Z\"/>"],"squares-four":["<path d=\"M112,56v48a8,8,0,0,1-8,8H56a8,8,0,0,1-8-8V56a8,8,0,0,1,8-8h48A8,8,0,0,1,112,56Zm88-8H152a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V56A8,8,0,0,0,200,48Zm-96,96H56a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V152A8,8,0,0,0,104,144Zm96,0H152a8,8,0,0,0-8,8v48a8,8,0,0,0,8,8h48a8,8,0,0,0,8-8V152A8,8,0,0,0,200,144Z\"/>","<path d=\"M200,136H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,200,136Zm0,64H152V152h48v48ZM104,40H56A16,16,0,0,0,40,56v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,104,40Zm0,64H56V56h48v48Zm96-64H152a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V56A16,16,0,0,0,200,40Zm0,64H152V56h48v48Zm-96,32H56a16,16,0,0,0-16,16v48a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V152A16,16,0,0,0,104,136Zm0,64H56V152h48v48Z\"/>"],"stack":["<path d=\"M224,80l-96,56L32,80l96-56Z\"/>","<path d=\"M230.91,172A8,8,0,0,1,228,182.91l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,36,169.09l92,53.65,92-53.65A8,8,0,0,1,230.91,172ZM220,121.09l-92,53.65L36,121.09A8,8,0,0,0,28,134.91l96,56a8,8,0,0,0,8.06,0l96-56A8,8,0,1,0,220,121.09ZM24,80a8,8,0,0,1,4-6.91l96-56a8,8,0,0,1,8.06,0l96,56a8,8,0,0,1,0,13.82l-96,56a8,8,0,0,1-8.06,0l-96-56A8,8,0,0,1,24,80Zm23.88,0L128,126.74,208.12,80,128,33.26Z\"/>"],"star":["<path d=\"M229.06,108.79l-48.7,42,14.88,62.79a8.4,8.4,0,0,1-12.52,9.17L128,189.09,73.28,222.74a8.4,8.4,0,0,1-12.52-9.17l14.88-62.79-48.7-42A8.46,8.46,0,0,1,31.73,94L95.64,88.8l24.62-59.6a8.36,8.36,0,0,1,15.48,0l24.62,59.6L224.27,94A8.46,8.46,0,0,1,229.06,108.79Z\"/>","<path d=\"M239.18,97.26A16.38,16.38,0,0,0,224.92,86l-59-4.76L143.14,26.15a16.36,16.36,0,0,0-30.27,0L90.11,81.23,31.08,86a16.46,16.46,0,0,0-9.37,28.86l45,38.83L53,211.75a16.38,16.38,0,0,0,24.5,17.82L128,198.49l50.53,31.08A16.4,16.4,0,0,0,203,211.75l-13.76-58.07,45-38.83A16.43,16.43,0,0,0,239.18,97.26Zm-15.34,5.47-48.7,42a8,8,0,0,0-2.56,7.91l14.88,62.8a.37.37,0,0,1-.17.48c-.18.14-.23.11-.38,0l-54.72-33.65a8,8,0,0,0-8.38,0L69.09,215.94c-.15.09-.19.12-.38,0a.37.37,0,0,1-.17-.48l14.88-62.8a8,8,0,0,0-2.56-7.91l-48.7-42c-.12-.1-.23-.19-.13-.5s.18-.27.33-.29l63.92-5.16A8,8,0,0,0,103,91.86l24.62-59.61c.08-.17.11-.25.35-.25s.27.08.35.25L153,91.86a8,8,0,0,0,6.75,4.92l63.92,5.16c.15,0,.24,0,.33.29S224,102.63,223.84,102.73Z\"/>"],"student":["<path d=\"M224,64,128,96,32,64l96-32Z\"/>","<path d=\"M226.53,56.41l-96-32a8,8,0,0,0-5.06,0l-96,32a8,8,0,0,0-5.4,6.75A5,5,0,0,0,24,64v80a8,8,0,0,0,16,0V75.1L73.59,86.29a64,64,0,0,0,20.65,88.05c-18,7.06-33.56,19.83-44.94,37.29a8,8,0,1,0,13.4,8.74C77.77,197.25,101.57,184,128,184s50.23,13.25,65.3,36.37a8,8,0,0,0,13.4-8.74c-11.38-17.46-27-30.23-44.94-37.29a64,64,0,0,0,20.65-88l44.12-14.7a8,8,0,0,0,0-15.18ZM176,120A48,48,0,1,1,89.35,91.55l36.12,12a8,8,0,0,0,5.06,0l36.12-12A47.89,47.89,0,0,1,176,120ZM128,87.57,57.3,64,128,40.43,198.7,64Z\"/>"],"sun":["<path d=\"M184,128a56,56,0,1,1-56-56A56,56,0,0,1,184,128Z\"/>","<path d=\"M120,40V16a8,8,0,0,1,16,0V40a8,8,0,0,1-16,0Zm72,88a64,64,0,1,1-64-64A64.07,64.07,0,0,1,192,128Zm-16,0a48,48,0,1,0-48,48A48.05,48.05,0,0,0,176,128ZM58.34,69.66A8,8,0,0,0,69.66,58.34l-16-16A8,8,0,0,0,42.34,53.66Zm0,116.68-16,16a8,8,0,0,0,11.32,11.32l16-16a8,8,0,0,0-11.32-11.32ZM192,72a8,8,0,0,0,5.66-2.34l16-16a8,8,0,0,0-11.32-11.32l-16,16A8,8,0,0,0,192,72Zm5.66,114.34a8,8,0,0,0-11.32,11.32l16,16a8,8,0,0,0,11.32-11.32ZM48,128a8,8,0,0,0-8-8H16a8,8,0,0,0,0,16H40A8,8,0,0,0,48,128Zm80,80a8,8,0,0,0-8,8v24a8,8,0,0,0,16,0V216A8,8,0,0,0,128,208Zm112-88H216a8,8,0,0,0,0,16h24a8,8,0,0,0,0-16Z\"/>"],"table":["<path d=\"M88,104v96H32V104Z\"/>","<path d=\"M224,48H32a8,8,0,0,0-8,8V192a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A8,8,0,0,0,224,48ZM40,112H80v32H40Zm56,0H216v32H96ZM216,64V96H40V64ZM40,160H80v32H40Zm176,32H96V160H216v32Z\"/>"],"tag":["<path d=\"M237.66,153,153,237.66a8,8,0,0,1-11.31,0L42.34,138.34A8,8,0,0,1,40,132.69V40h92.69a8,8,0,0,1,5.65,2.34l99.32,99.32A8,8,0,0,1,237.66,153Z\"/>","<path d=\"M243.31,136,144,36.69A15.86,15.86,0,0,0,132.69,32H40a8,8,0,0,0-8,8v92.69A15.86,15.86,0,0,0,36.69,144L136,243.31a16,16,0,0,0,22.63,0l84.68-84.68a16,16,0,0,0,0-22.63Zm-96,96L48,132.69V48h84.69L232,147.31ZM96,84A12,12,0,1,1,84,72,12,12,0,0,1,96,84Z\"/>"],"target":["<path d=\"M176,128a48,48,0,1,1-48-48A48,48,0,0,1,176,128Z\"/>","<path d=\"M221.87,83.16A104.1,104.1,0,1,1,195.67,49l22.67-22.68a8,8,0,0,1,11.32,11.32l-96,96a8,8,0,0,1-11.32-11.32l27.72-27.72a40,40,0,1,0,17.87,31.09,8,8,0,1,1,16-.9,56,56,0,1,1-22.38-41.65L184.3,60.39a87.88,87.88,0,1,0,23.13,29.67,8,8,0,0,1,14.44-6.9Z\"/>"],"text-aa":["<path d=\"M232,164c0,15.46-14.33,28-32,28s-32-12.54-32-28,14.33-28,32-28S232,148.54,232,164ZM34.82,152h90.36L80,56Z\"/>","<path d=\"M87.24,52.59a8,8,0,0,0-14.48,0l-64,136a8,8,0,1,0,14.48,6.81L39.9,160h80.2l16.66,35.4a8,8,0,1,0,14.48-6.81ZM47.43,144,80,74.79,112.57,144ZM200,96c-12.76,0-22.73,3.47-29.63,10.32a8,8,0,0,0,11.26,11.36c3.8-3.77,10-5.68,18.37-5.68,13.23,0,24,9,24,20v3.22A42.76,42.76,0,0,0,200,128c-22.06,0-40,16.15-40,36s17.94,36,40,36a42.73,42.73,0,0,0,24-7.25,8,8,0,0,0,16-.75V132C240,112.15,222.06,96,200,96Zm0,88c-13.23,0-24-9-24-20s10.77-20,24-20,24,9,24,20S213.23,184,200,184Z\"/>"],"translate":["<path d=\"M224,184H144l40-80ZM96,127.56h0A95.78,95.78,0,0,0,128,56H64A95.78,95.78,0,0,0,96,127.56Z\"/>","<path d=\"M247.15,212.42l-56-112a8,8,0,0,0-14.31,0l-21.71,43.43A88,88,0,0,1,108,126.93,103.65,103.65,0,0,0,135.69,64H160a8,8,0,0,0,0-16H104V32a8,8,0,0,0-16,0V48H32a8,8,0,0,0,0,16h87.63A87.7,87.7,0,0,1,96,116.35a87.74,87.74,0,0,1-19-31,8,8,0,1,0-15.08,5.34A103.63,103.63,0,0,0,84,127a87.55,87.55,0,0,1-52,17,8,8,0,0,0,0,16,103.46,103.46,0,0,0,64-22.08,104.18,104.18,0,0,0,51.44,21.31l-26.6,53.19a8,8,0,0,0,14.31,7.16L148.94,192h70.11l13.79,27.58A8,8,0,0,0,240,224a8,8,0,0,0,7.15-11.58ZM156.94,176,184,121.89,211.05,176Z\"/>"],"trash":["<path d=\"M200,56V208a8,8,0,0,1-8,8H64a8,8,0,0,1-8-8V56Z\"/>","<path d=\"M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z\"/>"],"trend-up":["<path d=\"M232,56v64L168,56Z\"/>","<path d=\"M232,48H168a8,8,0,0,0-5.66,13.66L188.69,88,136,140.69l-34.34-34.35a8,8,0,0,0-11.32,0l-72,72a8,8,0,0,0,11.32,11.32L96,123.31l34.34,34.35a8,8,0,0,0,11.32,0L200,99.31l26.34,26.35A8,8,0,0,0,240,120V56A8,8,0,0,0,232,48Zm-8,52.69L187.31,64H224Z\"/>"],"trophy":["<path d=\"M200,48v63.1c0,39.7-31.75,72.6-71.45,72.9A72,72,0,0,1,56,112V48Z\"/>","<path d=\"M232,64H208V48a8,8,0,0,0-8-8H56a8,8,0,0,0-8,8V64H24A16,16,0,0,0,8,80V96a40,40,0,0,0,40,40h3.65A80.13,80.13,0,0,0,120,191.61V216H96a8,8,0,0,0,0,16h64a8,8,0,0,0,0-16H136V191.58c31.94-3.23,58.44-25.64,68.08-55.58H208a40,40,0,0,0,40-40V80A16,16,0,0,0,232,64ZM48,120A24,24,0,0,1,24,96V80H48v32q0,4,.39,8Zm144-8.9c0,35.52-29,64.64-64,64.9a64,64,0,0,1-64-64V56H192ZM232,96a24,24,0,0,1-24,24h-.5a81.81,81.81,0,0,0,.5-8.9V80h24Z\"/>"],"upload-simple":["<path d=\"M216,48V208H40V48A16,16,0,0,1,56,32H200A16,16,0,0,1,216,48Z\"/>","<path d=\"M224,144v64a8,8,0,0,1-8,8H40a8,8,0,0,1-8-8V144a8,8,0,0,1,16,0v56H208V144a8,8,0,0,1,16,0ZM93.66,77.66,120,51.31V144a8,8,0,0,0,16,0V51.31l26.34,26.35a8,8,0,0,0,11.32-11.32l-40-40a8,8,0,0,0-11.32,0l-40,40A8,8,0,0,0,93.66,77.66Z\"/>"],"user-circle":["<path d=\"M224,128a95.76,95.76,0,0,1-31.8,71.37A72,72,0,0,0,128,160a40,40,0,1,0-40-40,40,40,0,0,0,40,40,72,72,0,0,0-64.2,39.37h0A96,96,0,1,1,224,128Z\"/>","<path d=\"M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM74.08,197.5a64,64,0,0,1,107.84,0,87.83,87.83,0,0,1-107.84,0ZM96,120a32,32,0,1,1,32,32A32,32,0,0,1,96,120Zm97.76,66.41a79.66,79.66,0,0,0-36.06-28.75,48,48,0,1,0-59.4,0,79.66,79.66,0,0,0-36.06,28.75,88,88,0,1,1,131.52,0Z\"/>"],"users":["<path d=\"M136,108A52,52,0,1,1,84,56,52,52,0,0,1,136,108Z\"/>","<path d=\"M117.25,157.92a60,60,0,1,0-66.5,0A95.83,95.83,0,0,0,3.53,195.63a8,8,0,1,0,13.4,8.74,80,80,0,0,1,134.14,0,8,8,0,0,0,13.4-8.74A95.83,95.83,0,0,0,117.25,157.92ZM40,108a44,44,0,1,1,44,44A44.05,44.05,0,0,1,40,108Zm210.14,98.7a8,8,0,0,1-11.07-2.33A79.83,79.83,0,0,0,172,168a8,8,0,0,1,0-16,44,44,0,1,0-16.34-84.87,8,8,0,1,1-5.94-14.85,60,60,0,0,1,55.53,105.64,95.83,95.83,0,0,1,47.22,37.71A8,8,0,0,1,250.14,206.7Z\"/>"],"warning":["<path d=\"M215.46,216H40.54C27.92,216,20,202.79,26.13,192.09L113.59,40.22c6.3-11,22.52-11,28.82,0l87.46,151.87C236,202.79,228.08,216,215.46,216Z\"/>","<path d=\"M236.8,188.09,149.35,36.22h0a24.76,24.76,0,0,0-42.7,0L19.2,188.09a23.51,23.51,0,0,0,0,23.72A24.35,24.35,0,0,0,40.55,224h174.9a24.35,24.35,0,0,0,21.33-12.19A23.51,23.51,0,0,0,236.8,188.09ZM222.93,203.8a8.5,8.5,0,0,1-7.48,4.2H40.55a8.5,8.5,0,0,1-7.48-4.2,7.59,7.59,0,0,1,0-7.72L120.52,44.21a8.75,8.75,0,0,1,15,0l87.45,151.87A7.59,7.59,0,0,1,222.93,203.8ZM120,144V104a8,8,0,0,1,16,0v40a8,8,0,0,1-16,0Zm20,36a12,12,0,1,1-12-12A12,12,0,0,1,140,180Z\"/>"],"waveform":["<path d=\"M208,96v64H48V96Z\"/>","<path d=\"M56,96v64a8,8,0,0,1-16,0V96a8,8,0,0,1,16,0ZM88,24a8,8,0,0,0-8,8V224a8,8,0,0,0,16,0V32A8,8,0,0,0,88,24Zm40,32a8,8,0,0,0-8,8V192a8,8,0,0,0,16,0V64A8,8,0,0,0,128,56Zm40,32a8,8,0,0,0-8,8v64a8,8,0,0,0,16,0V96A8,8,0,0,0,168,88Zm40-16a8,8,0,0,0-8,8v96a8,8,0,0,0,16,0V80A8,8,0,0,0,208,72Z\"/>"],"x":["<path d=\"M216,56V200a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V56A16,16,0,0,1,56,40H200A16,16,0,0,1,216,56Z\"/>","<path d=\"M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z\"/>"],"x-circle":["<path d=\"M224,128a96,96,0,1,1-96-96A96,96,0,0,1,224,128Z\"/>","<path d=\"M165.66,101.66,139.31,128l26.35,26.34a8,8,0,0,1-11.32,11.32L128,139.31l-26.34,26.35a8,8,0,0,1-11.32-11.32L116.69,128,90.34,101.66a8,8,0,0,1,11.32-11.32L128,116.69l26.34-26.35a8,8,0,0,1,11.32,11.32ZM232,128A104,104,0,1,1,128,24,104.11,104.11,0,0,1,232,128Zm-16,0a88,88,0,1,0-88,88A88.1,88.1,0,0,0,216,128Z\"/>"]};
+var LUDO_MAP = {"zap":"lightning","swap":"arrows-left-right","layers":"stack","link":"link","calendar":"calendar-dots","award":"medal","cap":"graduation-cap","clock":"clock","ruler":"ruler","pen":"pen-nib","file":"file-text","landmark":"bank","table":"table","book":"book","bookOpen":"book-open","bookmark":"bookmark-simple","trending":"trend-up","mic":"microphone","message":"chat-circle-dots","briefcase":"briefcase","mail":"envelope-simple","news":"newspaper","languages":"translate","grid":"squares-four","radio":"radio","headphones":"headphones","flame":"fire","star":"star","snowflake":"snowflake","flag":"flag","eye":"eye","check":"check-circle","rotate":"arrow-counter-clockwise","target":"target","compass":"compass","library":"books","sun":"sun","moon":"moon-stars","shuffle":"shuffle","palette":"palette","volume":"speaker-high","mute":"speaker-slash","lock":"lock-key","sparkles":"sparkle","trophy":"trophy","pie":"chart-pie-slice","home":"house","search":"magnifying-glass","history":"clock-counter-clockwise","user":"user-circle","plus":"plus-circle","upload":"upload-simple","download":"download-simple","cloud":"cloud","phone":"device-mobile","list":"list-checks","arrowUp":"arrow-up","repeat":"repeat","chevronLeft":"caret-left","chevronRight":"caret-right","tablet":"device-tablet","tag":"tag"};
+function ludIcon(name, size, cls){
+  const L = LUDO_ICONS[LUDO_MAP[name] || name]; if(!L) return '';
+  const s = size || 20;
+  return `<svg class="pi pi-${name} pi-duo${cls ? ' ' + cls : ''}" viewBox="0 0 256 256" width="${s}" height="${s}" fill="currentColor" aria-hidden="true"><g class="pi-b">${L[0]}</g><g class="pi-f">${L[1]}</g></svg>`;
+}
 const PRO_ICON_PATHS = {
   zap:'<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
   swap:'<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>',
@@ -6017,6 +6331,7 @@ const PRO_ICON_PATHS = {
   fox:'<path d="M4 3l4.5 5h7L20 3v9a8 8 0 0 1-16 0z"/><path d="M9.5 13h.01M14.5 13h.01"/><path d="M10.5 16.5 12 18l1.5-1.5"/>',
 };
 function proIcon(name, size, sw){
+  if(LUDO_MAP[name] || LUDO_ICONS[name]) return ludIcon(name, size);      // 🎈 1.0.60 : les icônes dessinées
   const p = PRO_ICON_PATHS[name];
   if(!p) return '';
   const s = size || 20;
@@ -10454,7 +10769,7 @@ function memGroups(){
   let cur = null; try{ if(!activeFilterCat) cur = new Set(BLOCKS.map(b => hashWords(b))); }catch(e){}
   const has = (k, names) => names.some(x => k === x || k.startsWith(x + '::'));
   const STATS = [WORD_STATS_KEY, DAILY_STATS_KEY, DAILY_LOG_KEY, VERB_STATS_KEY, SUBJECT_LIFETIME_KEY, BLOCK_WASTED_TIME_KEY, XP_TOTAL_KEY, DAILY_CHALLENGE_KEY, SHEET_RESULTS_KEY, BOUQUINAGE_READ_KEY, FROZEN_DAYS_KEY, 'lexiqueQuiz::listResults'];
-  const PDF = ['lexiqueQuiz::pdvCloud', 'lexiqueQuiz::pdvDirs', 'lexiqueQuiz::pdvPos', 'lexiqueQuiz::lrMarks', 'vocabVision.pdv', 'vocabVision.pdvShut', 'lexiqueQuiz::r2Trash'];
+  const PDF = ['lexiqueQuiz::pdvCloud', 'lexiqueQuiz::pdvDirs', 'lexiqueQuiz::pdvPos', 'lexiqueQuiz::lrMarks', 'lexiqueQuiz::lrFluo', 'vocabVision.pdv', 'vocabVision.pdvShut', 'lexiqueQuiz::r2Trash'];
   const L = {
     res:['🧩 Résultats des blocs', 'ce que tu as réussi, bloc par bloc et mode par mode'],
     old:['🧩 Anciens résultats (des mots ont bougé)', 'rangés dans tes blocs d\'aujourd\'hui, puis effacés'],
@@ -24046,6 +24361,7 @@ function mergeRemoteData(remote){
       });
       if(m){
         putL(key, JSON.stringify(lo)); changed = true;
+        try{ const S = (typeof PDV !== 'undefined' && PDV) || (typeof EPV !== 'undefined' && EPV); if(S) lfRepaint(S); }catch(e){}
         try{ const S = (typeof PDV !== 'undefined' && PDV) || (typeof EPV !== 'undefined' && EPV); if(S && lo[S.id]){ lrUnits(S).forEach(u => { u.lrM = null; }); lrRepaintAll(S); lrUnits(S).forEach((u, k) => { if(u.lrI) lrPaintUnit(S, k); }); } }catch(e){}
       }
 
@@ -24885,6 +25201,11 @@ const COLOR_PRESETS = {
 /* ============ 🆕 NOUVEAUTÉS — pour que tout ce qui a été ajouté reste découvrable ============ */
 const WHATS_NEW_SECTIONS = [
   { icon:'🆕', title:'Nouveautés', items:[
+    { name:'🎨 Un nouveau look, coloré', desc:"Toute l'appli change d'habit : des couleurs franches, des formes bien rondes, une police plus douce, des boutons en relief qui s'enfoncent quand tu appuies. Clair et sombre." },
+    { name:'✏️ Des icônes dessinées', desc:"Les petits émojis des boutons et du menu deviennent de vraies icônes dessinées, toutes du même style, chacune sa couleur. La barre du bas de la Tablette et celle de la liseuse aussi." },
+    { name:'✨ Des animations', desc:"Les écrans arrivent en douceur, les tuiles et le menu glissent l'un après l'autre, une bonne réponse rebondit, une mauvaise secoue. Si ton appareil demande moins d'animations, elles s'arrêtent." },
+    { name:'🖍 Surligner dans les PDF, livres et documents', desc:"Dans la liseuse (PDF, EPUB, .md), le bouton « Fluo » en haut : choisis ta couleur, touche une phrase (ou « Paragraphe » pour tout le paragraphe), elle est surlignée et le reste. Encore une fois pour l'enlever. « Liste » : tous les passages du document, touche-en un pour y aller." },
+    { name:'📚 Mes surlignages réunit tout', desc:"Dans ta bibliothèque de la Tablette, « Mes surlignages » montre maintenant aussi les passages des PDF, livres et documents : touche-en un, le document s'ouvre au bon endroit." },
     { name:'🖍 Les surligneurs fluo', desc:"Dans un texte de la Tablette, touche « Fluo » dans la barre du bas, choisis ta couleur (jaune, vert, bleu, rose, orange), puis touche une phrase qui t'intéresse : elle est surlignée. « Phrase / Paragraphe » pour surligner tout le paragraphe ; touche encore pour l'enlever. Tu peux aussi sélectionner des mots, puis une couleur, ou passer par la fiche d'un mot." },
     { name:'📚 Mes surlignages', desc:"En haut du texte (le surligneur), la liste de ses passages surlignés, par couleur : touche-en un, tu y vas. Dans ta bibliothèque, « Mes surlignages » réunit ceux de tous tes textes, avec une recherche. Ils sont gardés avec le texte, sur tous tes appareils." },
     { name:'🏷️ L\'appli s\'appelle AllInOneVision', desc:"Elle fait bien plus que du vocabulaire : lire (textes, PDF, livres, documents), écouter, apprendre. Tes mots, tes textes, tes réglages et l'adresse du site ne changent pas." },
@@ -53421,6 +53742,7 @@ function lrClearDoc(S){
 function lrPaintUnit(S, k){
   const u = lrUnits(S)[k]; if(!u) return;
   try{ if(S.zone && S.zone.k === k) lrZonePaintUnit(S); }catch(e){}        // ▭ 1.0.58
+  try{ lfPaintUnit(S, k); }catch(e){ console.warn('fluo', e); }            // 🖍 1.0.60
   if(!u.lrM){ const d = lrDocMarks(S.id); u.lrM = lrRanges((d.u[lrUKey(S, k)] || {}).r); }
   if(!u.lrM.length && !(LR && LR.S === S && LR.k === k)) return;
   const I = lrIdx(S, k); if(!I) return;
@@ -53705,8 +54027,9 @@ function lrPanHtml(S){
   const u = tbUi(), hov = u.hov || 'sky', unit = u.hov === 'off' ? 'off' : (u.hovUnit === 'phrase' ? 'phrase' : 'mot');
   const pal = (attr, cur, cols, custom, cval) => `<div class="lr-cols">${Object.entries(cols).map(([k, c]) => `<button type="button" data-${attr}="${k}" class="${cur === k ? 'on' : ''}" style="background:rgb(${c[1]})" aria-label="${c[0]}" title="${c[0]}"></button>`).join('')}<label class="${cur === 'custom' ? 'on' : ''}" title="Ta couleur"><input type="color" data-${attr}-c="1" value="${/^#[0-9a-f]{6}$/i.test(cval || '') ? cval : '#22c55e'}" aria-label="Choisir ta couleur"></label></div>`;
   const seg = (attr, v, l, on) => `<button type="button" data-${attr}="${v}" class="${on ? 'on' : ''}">${l}</button>`;
-  return `<h4>🖍 Surligneur et lecture</h4>
-    <div class="lr-pl">🖊️ Quand je passe dessus</div>
+  return `<h4>🎨 Couleurs de lecture et survol</h4>
+    <button type="button" class="lr-fl-go" data-lr="fluo">${tbFlIcon(tbFlPen(), 18)} <span><b>Surligner une phrase et la garder</b><small>le surligneur fluo : touche une phrase, elle reste en couleur</small></span></button>
+    <div class="lr-pl">🖊️ Quand je passe dessus (sans rien garder)</div>
     <div class="lr-seg">${seg('lr-unit', 'mot', '🔤 Le mot', unit === 'mot')}${seg('lr-unit', 'phrase', '📝 La phrase', unit === 'phrase')}${seg('lr-unit', 'off', '✋ Rien', unit === 'off')}</div>
     <div class="lr-pl">Couleur du survol</div>${pal('lr-hov', hov === 'off' ? (u.hovPrev || 'sky') : hov, TB_HOV, true, u.hovc)}
     <div class="lr-pl">Traînée derrière le mot</div>
@@ -53727,8 +54050,61 @@ function lrPanShow(S, on){
   const b = S.ov.querySelector('[data-lr="pan"]'); if(b) b.setAttribute('aria-expanded', String(on));
 }
 function lrRepaintAll(S){ lrUnits(S).forEach((u, k) => { if(u.lrM && u.lrM.length) lrPaintUnit(S, k); }); }
+/* 🎈 1.0.60 : dans les boutons, l'émoji du début devient une icône dessinée. L'émoji reste dans le texte (caché à l'œil,
+   lu par les lecteurs d'écran) : le texte du bouton ne change pas, le code qui le lit marche comme avant. */
+var LUD_BTN_EMO = { '←':'arrow-left', '✕':'x', '✖':'x', '❌':'x-circle', '✓':'check', '✔':'check', '✅':'check-circle', '➕':'plus', '＋':'plus',
+  '🔊':'speaker-high', '🔉':'speaker-low', '🔇':'speaker-slash', '🎤':'microphone', '🎧':'headphones', '🦻':'ear', '🎵':'music-notes', '🎶':'music-notes',
+  '▶':'play', '⏸':'pause', '🔁':'repeat', '🔄':'arrow-clockwise', '↺':'arrow-counter-clockwise', '↩':'arrow-counter-clockwise', '🔀':'shuffle', '🎲':'shuffle',
+  '🗑':'trash', '👁':'eye', '🎯':'target', '✏':'pencil-simple', '✍':'pen-nib', '🖊':'pen', '📋':'copy', '🔎':'magnifying-glass', '🔍':'magnifying-glass',
+  '🧹':'eraser', '📖':'book-open', '📘':'book', '📗':'book', '📚':'books', '📰':'newspaper', '📁':'folder', '📂':'folder', '📄':'file-text', '📝':'notebook',
+  '🏷':'tag', '🔖':'bookmark-simple', '💡':'lightbulb', '✨':'sparkle', '🎮':'game-controller', '☰':'list', '⋯':'dots-three', '🔒':'lock-key', '🔓':'lock-key',
+  '💬':'chat-circle-dots', '🌙':'moon', '☀':'sun', '🎨':'palette', '☁':'cloud', '⚙':'gear', '⬆':'arrow-up', '🏆':'trophy', '✋':'hand', '🎓':'graduation-cap',
+  '🖼':'image', '▭':'selection', '🖍':'highlighter', '👤':'user-circle', '👥':'users', '🔤':'text-aa', '🌐':'globe', '🌍':'globe', '📥':'download-simple',
+  '⬇':'download-simple', '📤':'upload-simple', '⭐':'star', '🔥':'fire', '❤':'heart', '🎁':'gift', '🔔':'bell', '📷':'camera', '🧩':'puzzle-piece', '🧠':'brain',
+  '🚀':'rocket', '⏳':'hourglass', '⌛':'hourglass', '📅':'calendar-dots', '🗓':'calendar-dots', '🔗':'link', '❓':'question', 'ℹ':'info', '⚠':'warning',
+  '✉':'envelope-simple', '📧':'envelope-simple', '🏠':'house', '📱':'device-mobile', '⌨':'keyboard', '🖨':'export', '📊':'chart-pie-slice', '🃏':'stack' };
+var LUD_BAR_EMO = { '☰':'sidebar', '▦':'sidebar', '‹':'caret-left', '›':'caret-right', '🏷':'notebook', '📖':'book-open' };   // la barre de la liseuse
+var LUD_KEYS = Object.keys(Object.assign({}, LUD_BTN_EMO, LUD_BAR_EMO)).sort((a, b) => b.length - a.length);
+var LUD_SKIP = '.opt, .no-lud, [contenteditable="true"], .tb-fl-pen, .epv-book, .pdv-tl, #tbBody, .lud-sr, .lud-ic, svg, [class*="emoji"], [class*="emo-"], [class*="-emo"]';
+function ludEmoBtn(b){
+  try{
+    if(b.closest(LUD_SKIP)) return;
+    const w = document.createTreeWalker(b, NodeFilter.SHOW_TEXT); let t;
+    while((t = w.nextNode())){ if(t.data.trim()) break; }
+    if(!t || (t.parentElement && t.parentElement.closest('.lud-sr, .lud-ic, svg'))) return;
+    const lead = /^[\s\u00a0]*/.exec(t.data)[0], body = t.data.slice(lead.length);
+    const k = LUD_KEYS.find(x => body.startsWith(x)); if(!k) return;
+    let n = k.length; while(n < body.length && /[\ufe0e\ufe0f]/.test(body[n])) n++;
+    const rest = body.slice(n); if(rest && !/^[\s\u00a0]/.test(rest)) return;
+    const bar = b.closest('.pdv-top'), nm = (bar && LUD_BAR_EMO[k]) || LUD_BTN_EMO[k] || (bar && LUD_BAR_EMO[k]);
+    if(!nm || !LUDO_ICONS[nm]) return;
+    const ic = document.createElement('span'); ic.className = 'lud-ic lud-' + nm + (rest.trim() ? ' lud-gap' : ''); ic.setAttribute('aria-hidden', 'true'); ic.innerHTML = ludIcon(nm, 18);
+    const sr = document.createElement('span'); sr.className = 'lud-sr'; sr.textContent = body.slice(0, n);
+    const fr = document.createDocumentFragment(); if(lead) fr.append(lead); fr.append(ic, sr); if(rest) fr.append(rest);
+    t.replaceWith(fr);
+  }catch(e){}
+}
+var LUD_BTN = 'button, a, [role="button"], summary';
+function ludIconize(root){
+  if(!root || root.nodeType !== 1) return;
+  if(root.matches(LUD_BTN)) ludEmoBtn(root);
+  else { const b = root.closest(LUD_BTN); if(b) ludEmoBtn(b); }
+  root.querySelectorAll(LUD_BTN).forEach(ludEmoBtn);
+}
+(function(){
+  const Q = new Set(); let raf = 0;
+  const run = () => { raf = 0; const L = [...Q]; Q.clear(); L.forEach(el => { if(el.isConnected) ludIconize(el); }); };
+  const start = () => {
+    try{ ludIconize(document.body); }catch(e){}
+    try{ new MutationObserver(ms => { for(const m of ms){ const el = m.target.nodeType === 1 ? m.target : m.target.parentElement; if(el) Q.add(el); } if(!raf && Q.size) raf = requestAnimationFrame(run); }).observe(document.body, { childList:true, subtree:true, characterData:true }); }catch(e){}
+  };
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else setTimeout(start, 0);
+})();
 function lrWire(S){
+  try{ ludIconize(S.ov.querySelector('.pdv-top')); }catch(e){}            // 🎈 1.0.60 : les icônes dessinées
   lrApplyVars(S);
+  S.ov.addEventListener('click', (e) => { const b = e.target.closest('[data-lf]'); if(!b || !S.ov.contains(b)) return; e.stopPropagation(); try{ lfAct(S, b); }catch(err){ console.warn('fluo', err); } });   // 🖍 1.0.60
+  setTimeout(() => { try{ lfBtn(S); }catch(e){} }, 0);
   S.ov.addEventListener('click', (e) => {
     const b = e.target.closest('[data-lr], [data-lr-unit], [data-lr-hov], [data-lr-tr], [data-lr-keep], [data-lr-rd], [data-lr-say]'); if(!b) return;
     const u = tbUi(), L = LR && LR.S === S ? LR : null;
@@ -53737,6 +54113,7 @@ function lrWire(S){
       if(a === 'say' || a === 'self'){ if(L && L.kind === a) lrStop(); else lrStart(S, a); }
       else if(a === 'pan') lrPanShow(S);
       else if(a === 'frame') lrFrame(S);                                    // ▭ 1.0.58
+      else if(a === 'fluo'){ lrPanShow(S, false); lfToggle(S); }              // 🖍 1.0.60
       else if(a === 'zone-x'){ if(L) lrStop(true); lrZoneClear(S); }
       else if(a === 'x') lrStop();
       else if(a === 'prev' && L) lrMove(L, -1);
@@ -53765,6 +54142,197 @@ function lrWire(S){
     lrApplyVars(S); clearTimeout(lrWire.t); lrWire.t = setTimeout(tbSaveUi, 300);
   });
 }
+
+/* ============ 🖍 1.0.60 : LE SURLIGNEUR FLUO DANS LA LISEUSE (PDF, livres .epub, documents .md) ============
+   Comme dans la Tablette : « Fluo », une couleur, on touche une phrase (ou un paragraphe) → elle reste surlignée.
+   Gardé par document (des plages du texte de chaque page / partie), et synchronisé ; « Mes surlignages » les réunit. */
+var LF_KEY = 'lexiqueQuiz::lrFluo', LRFL = null;
+function lfAll(){ try{ return JSON.parse(localStorage.getItem(nsKey(LF_KEY)) || '{}') || {}; }catch(e){ return {}; } }
+function lfSaveAll(A){ try{ localStorage.setItem(nsKey(LF_KEY), JSON.stringify(A)); }catch(e){} try{ syncSoon(); }catch(e){} }
+function lfList(S){ const d = lfAll()[S.id]; return d && Array.isArray(d.h) ? d.h : []; }
+function lfKind(S){ return S === PDV ? 'pdf' : (S.doc ? 'md' : 'epub'); }
+function lfNum(uk){ return parseInt(String(uk).slice(1), 10) || 0; }
+function lfSave(S, L){
+  L.sort((x, y) => (lfNum(x.u) - lfNum(y.u)) || (x.a - y.a));
+  const A = lfAll();
+  if(L.length) A[S.id] = { h:L, at:Date.now(), t:String(S.m && S.m.title || '').slice(0, 140), k:lfKind(S) }; else delete A[S.id];
+  lfSaveAll(A);
+}
+function lfUnitK(S, uk){ if(S === PDV){ const p = lfNum(uk); return S.pages.findIndex(pg => pg.p === p); } return lfNum(uk); }
+function lfUnitLabel(S, uk){ if(S === PDV) return 'page ' + lfNum(uk); const c = lfNum(uk), ch = (S.chs || [])[c]; return ch && ch.title ? ch.title : (S.doc ? 'partie ' : 'chapitre ') + (c + 1); }
+function lfFlushApi(S){
+  if(!tbFlHlApi()) return;
+  Object.keys(TB_FLUO).forEach(c => { try{ CSS.highlights.delete('lfhl-' + c); }catch(e){} });
+  if(!S || EPV !== S) return;
+  const by = {};
+  Object.values(S.lfR || {}).forEach(R => R.forEach(([c, r]) => { (by[c] || (by[c] = [])).push(r); }));
+  Object.keys(by).forEach(c => { try{ CSS.highlights.set('lfhl-' + c, new Highlight(...by[c])); }catch(e){} });
+}
+/* peindre les passages surlignés d'une page (PDF : les mots se colorent) ou d'une partie (livre : le passage entier) */
+function lfPaintUnit(S, k){
+  if(!S || (S !== PDV && S !== EPV)) return;
+  const u = lrUnits(S)[k]; if(!u) return;
+  const by = lrEls(S, k);
+  by.forEach(sp => { if(sp && sp.dataset.lf){ sp.classList.remove('lf', 'lf-' + sp.dataset.lf); delete sp.dataset.lf; } });
+  const api = S !== PDV && tbFlHlApi();
+  S.lfR = S.lfR || {}; delete S.lfR[k];
+  const L = lfList(S), uk = lrUKey(S, k), H = L.filter(h => h.u === uk);
+  if(H.length){
+    const I = lrIdx(S, k);
+    if(I){
+      const R = [];
+      H.forEach(h => {
+        const c = tbFlC(h.c), gs = [];
+        I.G.forEach((g, gi) => { if(g.a < h.b && g.b > h.a) gs.push(gi); });
+        const els = gs.length ? lrGroupEls(S, k, I, gs) : []; if(!els.length) return;
+        if(api){
+          try{
+            const r = document.createRange(), z = els[els.length - 1];
+            r.setStartBefore(els[0]); r.setEndAfter(z);
+            const n = z.nextSibling;                                          // la ponctuation collée au dernier mot (« encore. », « matin, »)
+            if(n && n.nodeType === 3){ const m = /^[^\s\u00a0]*/.exec(n.data)[0].length; if(m > 0) r.setEnd(n, m); }
+            R.push([c, r]);
+          }catch(e){}
+        } else els.forEach(sp => { sp.classList.add('lf', 'lf-' + c); sp.dataset.lf = c; });
+      });
+      if(api) S.lfR[k] = R;
+    }
+  }
+  if(api) lfFlushApi(S);
+  if(!S.lfChip && L.length){ S.lfChip = 1; setTimeout(() => lfChip(S), 700); }
+}
+function lfRepaint(S){ if(!S) return; lrUnits(S).forEach((u, k) => { if(S === PDV ? (u.tl || u.ix) : u.armed) lfPaintUnit(S, k); }); lfBadge(S); }
+/* ✏️ toucher un mot en mode Fluo : sa phrase (ou son paragraphe, dans un livre) */
+function lfTap(S, sp){
+  const k = lrUnitOf(S, sp); if(k < 0) return;
+  const I = lrIdx(S, k); if(!I) return;
+  const gi = I.gOf[+sp.dataset.j]; if(gi == null || gi < 0) return;
+  let a = null, b = null;
+  if(tbFlUnit() === 'p' && S !== PDV){
+    const blk = sp.closest('p, li, h1, h2, h3, h4, h5, h6, blockquote, pre, td, th, dd, dt, figcaption');
+    const gl = blk ? [...new Set([...blk.querySelectorAll('.epv-w[data-j]')].map(e => I.gOf[+e.dataset.j]).filter(g => g != null && g >= 0))].sort((x, y) => x - y) : [];
+    if(gl.length){ a = I.G[gl[0]].a; b = I.G[gl[gl.length - 1]].b; const sl = I.S[I.sOf[gl[gl.length - 1]]]; if(sl && sl.gs[sl.gs.length - 1] === gl[gl.length - 1]) b = Math.max(b, sl.b); }
+  }
+  if(a == null){ const x = I.S[I.sOf[gi]]; a = x ? x.a : I.G[gi].a; b = x ? x.b : I.G[gi].b; }
+  while(b > a && /\s/.test(I.t[b - 1])) b--;
+  const c = tbFlPen(), uk = lrUKey(S, k), L = lfList(S).slice();
+  const same = L.find(h => h.u === uk && h.a === a && h.b === b);
+  if(same){
+    if(same.c === c){ lfSave(S, L.filter(h => h !== same)); tbToast('Surlignage enlevé', 1200); }
+    else { same.c = c; same.at = Date.now(); lfSave(S, L); }
+    lfPaintUnit(S, k); lfBadge(S); return;
+  }
+  const inside = L.find(h => h.u === uk && h.a <= a && h.b >= b);
+  if(inside && inside.c === c){ lfSave(S, L.filter(h => h !== inside)); lfPaintUnit(S, k); lfBadge(S); tbToast('Surlignage enlevé', 1200); return; }
+  lfAdd(S, k, a, b, c);
+}
+function lfAdd(S, k, a, b, c){
+  const uk = lrUKey(S, k), I = lrIdx(S, k); if(!I) return null;
+  const L = lfList(S).filter(h => { if(h.u === uk && h.a < b && h.b > a){ a = Math.min(a, h.a); b = Math.max(b, h.b); return false; } return true; });
+  const x = String(I.t.slice(a, b)).replace(/[­]/g, '').replace(/([\p{L}])[‐-]\s+(?=[\p{L}])/gu, '$1').replace(/\s+/g, ' ').trim();
+  const h = { id:'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), u:uk, a, b, c:tbFlC(c), x:x.length > 900 ? x.slice(0, 897).replace(/\s+\S*$/, '') + '…' : x, at:Date.now() };
+  L.push(h); lfSave(S, L); lfPaintUnit(S, k); lfBadge(S);
+  try{ playChime([659, 988], { type:'sine', noteDur:0.045, gap:0.012, volume:0.05 }); }catch(e){}
+  return h;
+}
+/* la barre du mode Fluo (en bas) */
+function lfToggle(S, on){
+  on = on == null ? !(LRFL && LRFL.S === S) : !!on;
+  let bar = S.ov.querySelector('#lfBar');
+  if(!on){ if(LRFL && LRFL.S === S) LRFL = null; if(bar) bar.remove(); S.ov.classList.remove('lf-on'); lfBtn(S); return; }
+  LRFL = { S };
+  try{ lrPanShow(S, false); }catch(e){}
+  S.ov.classList.add('lf-on');
+  if(!bar){ bar = document.createElement('div'); bar.id = 'lfBar'; bar.className = 'lf-bar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Surligneur fluo'); S.ov.appendChild(bar); }
+  lfBarPaint(S); lfBtn(S);
+  tbToast(`🖍 Touche ${tbFlUnit() === 'p' && S !== PDV ? 'un paragraphe' : 'une phrase'} pour la surligner · encore une fois pour l'enlever`, 2600);
+}
+function lfBarPaint(S){
+  const bar = S.ov.querySelector('#lfBar'); if(!bar) return;
+  const c = tbFlPen(), u = tbFlUnit(), n = lfList(S).length;
+  S.ov.style.setProperty('--fl', TB_FLUO[c][1]);
+  S.ov.classList.toggle('fl-p', u === 'p' && S !== PDV);
+  bar.innerHTML = `<div class="tb-fl-pens" role="radiogroup" aria-label="Couleur du surligneur">${Object.entries(TB_FLUO).map(([k, F]) => `<button type="button" class="tb-fl-pen ${k === c ? 'on' : ''}" data-lf="c" data-v="${k}" role="radio" aria-checked="${k === c}" aria-label="${F[0]}" title="${F[0]}" style="--fl:${F[1]}"><i></i></button>`).join('')}</div>
+    ${S !== PDV ? `<button type="button" class="lf-b" data-lf="u" title="Surligner une phrase, ou tout le paragraphe"><span class="lf-bi">${u === 'p' ? '¶' : '❝'}</span><span>${u === 'p' ? 'Paragraphe' : 'Phrase'}</span></button>` : ''}
+    <button type="button" class="lf-b" data-lf="list"><span class="lf-bi">☰<b class="tb-badge">${n || ''}</b></span><span>Liste</span></button>
+    <button type="button" class="lf-b on" data-lf="x"><span class="lf-bi">✓</span><span>Terminer</span></button>`;
+}
+function lfBtn(S){
+  const on = !!(LRFL && LRFL.S === S), n = lfList(S).length;
+  S.ov.querySelectorAll('[data-lr="fluo"]').forEach(b => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.innerHTML = tbFlIcon(tbFlPen(), 20) + `<b class="lf-n">${n || ''}</b>`; });
+}
+function lfBadge(S){ lfBtn(S); const b = S.ov.querySelector('#lfBar [data-lf="list"] .tb-badge'); if(b) b.textContent = lfList(S).length || ''; const pn = S.ov.querySelector('#lfPan'); if(pn && !pn.hidden) lfListShow(S); }
+function lfChip(S){
+  if((S !== PDV && S !== EPV) || !S.ov.isConnected) return;
+  const n = lfList(S).length; if(!n || S.ov.querySelector('.lf-chip')) return;
+  const tp = S.ov.querySelector('.pdv-top');
+  S.ov.insertAdjacentHTML('beforeend', `<button type="button" class="lf-chip" data-lf="list" style="top:${(tp ? tp.offsetHeight : 46) + 10}px">${tbFlIcon((lfList(S)[0] || {}).c, 18)} ${n} passage${n > 1 ? 's' : ''} surligné${n > 1 ? 's' : ''} · voir</button>`);
+  setTimeout(() => { const g = S.ov.querySelector('.lf-chip'); if(g){ g.classList.add('out'); setTimeout(() => g.remove(), 400); } }, 8000);
+}
+/* ☰ la liste des passages surlignés du document */
+function lfListShow(S){
+  let pn = S.ov.querySelector('#lfPan');
+  if(!pn){ pn = document.createElement('div'); pn.id = 'lfPan'; pn.className = 'lr-pan lf-pan'; pn.setAttribute('role', 'dialog'); pn.setAttribute('aria-label', 'Mes surlignages'); S.ov.appendChild(pn); }
+  try{ lrPanShow(S, false); }catch(e){}
+  const L = lfList(S), f = S.lfF && L.some(h => h.c === S.lfF) ? S.lfF : 'all', V = f === 'all' ? L : L.filter(h => h.c === f);
+  const cnt = (c) => L.filter(h => h.c === c).length;
+  pn.innerHTML = `<div class="lf-pan-h"><b>${tbFlIcon(tbFlPen(), 20)} Mes surlignages</b><button type="button" class="lf-x" data-lf="pan-x" aria-label="Fermer">✕</button></div>
+    <div class="lf-pan-s">${L.length ? `${L.length} passage${L.length > 1 ? 's' : ''} surligné${L.length > 1 ? 's' : ''} dans ce document · touche-en un pour y aller` : 'Aucun passage surligné : touche « Fluo » en haut, puis une phrase qui t\'intéresse.'}</div>
+    ${L.length ? `<div class="tb-fl-chips"><button type="button" class="tb-chip sm ${f === 'all' ? 'on' : ''}" data-lf="f" data-v="all">Tous <b>${L.length}</b></button>${Object.entries(TB_FLUO).filter(([c]) => cnt(c)).map(([c, F]) => `<button type="button" class="tb-chip sm tb-fl-fc ${f === c ? 'on' : ''}" data-lf="f" data-v="${c}" style="--fl:${F[1]}"><i></i>${F[0]} <b>${cnt(c)}</b></button>`).join('')}</div>` : ''}
+    <div class="tb-fl-list">${V.map(h => `<div class="tb-fl-it" style="--fl:${TB_FLUO[tbFlC(h.c)][1]}"><button type="button" class="tb-fl-go" data-lf="go" data-id="${tbAttr(h.id)}"><span class="tb-fl-x">${escapeHtml(h.x)}</span><span class="tb-fl-m">${TB_FLUO[tbFlC(h.c)][0]} · ${escapeHtml(lfUnitLabel(S, h.u))}</span></button><button type="button" class="lf-del" data-lf="del" data-id="${tbAttr(h.id)}" aria-label="Enlever ce surlignage">🗑</button></div>`).join('')}</div>
+    <div class="lf-pan-b">${LRFL && LRFL.S === S ? '' : `<button type="button" data-lf="on">${tbFlIcon(tbFlPen(), 16)} Surligner</button>`}${L.length ? '<button type="button" data-lf="copy">📋 Copier</button>' : ''}<button type="button" data-lf="all">📚 Tous mes surlignages</button></div>`;
+  const tp = S.ov.querySelector('.pdv-top'); pn.style.top = ((tp ? tp.offsetHeight : 46) + 8) + 'px';
+  pn.hidden = false;
+}
+/* 🎯 aller à un passage surligné */
+async function lfGo(S, id){
+  const h = lfList(S).find(x => x.id === id); if(!h) return false;
+  const k = lfUnitK(S, h.u); if(k < 0){ tbToast("Cette page n'est plus dans le document", 2200); return false; }
+  if(S === PDV) pdvGo(S, k, true); else epvGoCh(S, k);
+  if(!(await lrReady(S, k))) return false;
+  for(let i = 0; i < 40; i++){
+    if(S !== PDV && S !== EPV) return false;
+    const I = lrIdx(S, k), gs = I ? I.G.map((g, gi) => (g.a < h.b && g.b > h.a) ? gi : -1).filter(x => x >= 0) : [];
+    const els = I && gs.length ? lrGroupEls(S, k, I, gs) : [];
+    if(els.length){
+      lfPaintUnit(S, k);
+      const br = S.body.getBoundingClientRect(), r = els[0].getBoundingClientRect();
+      S.body.scrollTo({ top:S.body.scrollTop + r.top - br.top - Math.min(150, S.body.clientHeight * .25), behavior:'smooth' });
+      els.forEach(e => { e.classList.remove('lf-flash'); void e.offsetWidth; e.classList.add('lf-flash'); });
+      setTimeout(() => els.forEach(e => e.classList.remove('lf-flash')), 2000);
+      return true;
+    }
+    await new Promise(r => setTimeout(r, 120));
+  }
+  return false;
+}
+function lfAct(S, b){
+  const a = b.dataset.lf;
+  if(a === 'c'){ tbUi().hlC = tbFlC(b.dataset.v); tbSaveUi(); lfBarPaint(S); lfBtn(S); }
+  else if(a === 'u'){ tbUi().hlU = tbFlUnit() === 'p' ? 's' : 'p'; tbSaveUi(); lfBarPaint(S); tbToast(tbFlUnit() === 'p' ? '¶ Un toucher surligne tout le paragraphe' : '❝ Un toucher surligne la phrase', 1800); }
+  else if(a === 'x') lfToggle(S, false);
+  else if(a === 'on'){ const pn = S.ov.querySelector('#lfPan'); if(pn) pn.hidden = true; lfToggle(S, true); }
+  else if(a === 'list'){ const ch = S.ov.querySelector('.lf-chip'); if(ch) ch.remove(); const pn = S.ov.querySelector('#lfPan'); if(pn && !pn.hidden) pn.hidden = true; else lfListShow(S); }
+  else if(a === 'pan-x'){ const pn = S.ov.querySelector('#lfPan'); if(pn) pn.hidden = true; }
+  else if(a === 'f'){ S.lfF = b.dataset.v || 'all'; lfListShow(S); }
+  else if(a === 'go'){ const pn = S.ov.querySelector('#lfPan'); if(pn) pn.hidden = true; lfGo(S, b.dataset.id); }
+  else if(a === 'del'){ lfSave(S, lfList(S).filter(h => h.id !== b.dataset.id)); lfRepaint(S); lfListShow(S); }
+  else if(a === 'copy'){ const t = lfList(S).map(h => '« ' + h.x + ' »').join('\n\n') + '\n— ' + ((S.m && S.m.title) || ''); try{ navigator.clipboard.writeText(t).then(() => tbToast('📋 Passages copiés', 1500)); }catch(e){} }
+  else if(a === 'all'){ const pn = S.ov.querySelector('#lfPan'); if(pn) pn.hidden = true; tbFlOpenAll(); }
+}
+/* ouvrir un document de l'étagère, et aller au passage */
+function lfGoDoc(docId, hid){
+  const cur = (typeof PDV !== 'undefined' && PDV && PDV.id === docId) ? PDV : (typeof EPV !== 'undefined' && EPV && EPV.id === docId) ? EPV : null;
+  if(!cur){ try{ pdvOpen(docId); }catch(e){ return; } }
+  let n = 0;
+  const go = () => {
+    const S = (PDV && PDV.id === docId) ? PDV : (EPV && EPV.id === docId) ? EPV : null;
+    if(S && lrUnits(S).length && (S === PDV || S.chs.length)){ setTimeout(() => lfGo(S, hid), 250); return; }
+    if(++n < 80) setTimeout(go, 150);
+  };
+  go();
+}
+
 /* une autre voix commence (un mot touché, une fiche…) : la lecture se met en pause, sans sauter de phrase */
 (function lrSpeakGuard(){
   try{ const o = speak; speak = function(){ if(LR && LR.kind === 'say' && LR.playing && !LR.own) lrPause(LR); return o.apply(this, arguments); }; }catch(e){}
@@ -54298,7 +54866,7 @@ async function epvOpen(id, at){
       <button type="button" class="pdv-ib" data-epv="aa" aria-label="Police, thème, largeur" title="Police, thème, largeur" aria-expanded="false">Aa</button>
       <button type="button" class="pdv-ib ${U.th === 'night' ? 'on' : ''}" data-epv="night" aria-label="Mode nuit (N)" title="Mode nuit (N)" aria-pressed="${U.th === 'night'}">🌙</button>
       <button type="button" class="pdv-ib" data-epv="find" aria-label="Rechercher (Ctrl F)" title="Rechercher (Ctrl F)" aria-pressed="false">🔍</button>
-      <button type="button" class="pdv-ib" data-lr="say" aria-label="Écouter : la voix lit, phrase par phrase" title="🔊 Écouter : la voix lit, phrase par phrase">🔊</button><button type="button" class="pdv-ib" data-lr="self" aria-label="Je lis à voix haute : le micro me suit" title="🎤 Je lis à voix haute : le micro me suit">🎤</button><button type="button" class="pdv-ib" data-lr="frame" aria-label="Encadrer la partie à lire" title="▭ Encadrer la partie à lire (un article, une colonne)">▭</button><button type="button" class="pdv-ib" data-lr="pan" aria-label="Surligneur : couleurs, mot ou phrase" title="🖍 Surligneur : couleurs, mot ou phrase" aria-expanded="false">🖍</button>
+      <button type="button" class="pdv-ib" data-lr="say" aria-label="Écouter : la voix lit, phrase par phrase" title="🔊 Écouter : la voix lit, phrase par phrase">🔊</button><button type="button" class="pdv-ib" data-lr="self" aria-label="Je lis à voix haute : le micro me suit" title="🎤 Je lis à voix haute : le micro me suit">🎤</button><button type="button" class="pdv-ib" data-lr="frame" aria-label="Encadrer la partie à lire" title="▭ Encadrer la partie à lire (un article, une colonne)">▭</button><button type="button" class="pdv-ib lf-tb" data-lr="fluo" aria-label="Surligneur fluo : touche une phrase pour la surligner" title="Surligneur fluo : touche une phrase pour la garder en couleur" aria-pressed="false">${tbFlIcon(tbFlPen(), 20)}<b class="lf-n"></b></button><button type="button" class="pdv-ib" data-lr="pan" aria-label="Couleurs de lecture et survol" title="🎨 Couleurs de lecture, et le survol du mot ou de la phrase" aria-expanded="false">🎨</button>
       <button type="button" class="pdv-ib pdv-crb" data-epv="carnet" aria-label="Mon carnet : les mots tagués" title="Mon carnet : les mots tagués">🏷️<b class="pdv-crn" id="pdvCrN"></b></button>
     </div>
     <div class="pdv-find" id="epvFind" hidden role="search">
@@ -54537,6 +55105,7 @@ function epvHost(S, ch){
 }
 function epvTapWord(S, sp, e){
   try{ if(LR && LR.S === S && LR.kind === 'self' && lrMicTap(LR, sp)) return true; }catch(err){ console.warn('micro', err); }   // 🎤 1.0.57
+  if(LRFL && LRFL.S === S){ try{ lfTap(S, sp); }catch(err){ console.warn('fluo', err); } return true; }                         // 🖍 1.0.60
   try{ if(LR && LR.S === S && LR.kind === 'say' && LR.playing) lrPause(LR); }catch(err){}
   const sec = sp.closest('.epv-ch'), ch = sec && S.chs[+sec.dataset.c]; if(!ch || !epvHost(S, ch)) return false;
   const j = +sp.dataset.j, P = S.tbP;
@@ -54662,6 +55231,7 @@ function epvClick(S, e){
 function epvKeysWire(S){
   S.onKey = (e) => {
     if(document.querySelector('.vv-frame-ov')) return;                     // ▭ 1.0.58 : on trace un cadre
+    if(e.key === 'Escape' && LRFL && LRFL.S === S && !document.querySelector('.wcp-ov, .am-dlg-ov')){ e.preventDefault(); e.stopPropagation(); lfToggle(S, false); return; }   // 🖍 1.0.60
     if(EPV !== S) return;
     const typing = e.target && e.target.matches && e.target.matches('input, textarea, select');
     const mod = e.ctrlKey || e.metaKey;
@@ -54785,6 +55355,7 @@ function epvHitGo(S, i, keepScroll){
 function epvClose(quiet){
   const S = EPV; if(!S) return;
   try{ if(LR && LR.S === S) lrStop(true); }catch(e){}
+  try{ if(LRFL && LRFL.S === S) LRFL = null; S.lfR = {}; lfFlushApi(null); }catch(e){}
   EPV = null; S.tok++;
   try{ bkPop('epv'); }catch(e){}
   document.removeEventListener('keydown', S.onKey, true);
@@ -54833,7 +55404,7 @@ async function pdvOpen(id, at){
       <button type="button" class="pdv-ib pdv-lzb ${tbUi().pdvLz === false ? '' : 'on'}" data-pdv="lz" aria-label="Les liaisons, les pauses et la mélodie sur la page" title="Liaisons ‿, pauses | ‖ et mélodie ↗ ↘ (L)" aria-pressed="${tbUi().pdvLz === false ? 'false' : 'true'}">‿</button>
       <button type="button" class="pdv-ib" data-pdv="find" aria-label="Rechercher (Ctrl F)" title="Rechercher (Ctrl F)" aria-pressed="false">🔍</button>
       <button type="button" class="pdv-ib pdv-crb" data-pdv="carnet" aria-label="Mon carnet : les mots tagués" title="Mon carnet : les mots tagués">🏷️<b class="pdv-crn" id="pdvCrN"></b></button>
-      <button type="button" class="pdv-ib" data-lr="say" aria-label="Écouter : la voix lit, phrase par phrase" title="🔊 Écouter : la voix lit, phrase par phrase">🔊</button><button type="button" class="pdv-ib" data-lr="self" aria-label="Je lis à voix haute : le micro me suit" title="🎤 Je lis à voix haute : le micro me suit">🎤</button><button type="button" class="pdv-ib" data-lr="frame" aria-label="Encadrer la partie à lire" title="▭ Encadrer la partie à lire (un article, une colonne)">▭</button><button type="button" class="pdv-ib" data-lr="pan" aria-label="Surligneur : couleurs, mot ou phrase" title="🖍 Surligneur : couleurs, mot ou phrase" aria-expanded="false">🖍</button>
+      <button type="button" class="pdv-ib" data-lr="say" aria-label="Écouter : la voix lit, phrase par phrase" title="🔊 Écouter : la voix lit, phrase par phrase">🔊</button><button type="button" class="pdv-ib" data-lr="self" aria-label="Je lis à voix haute : le micro me suit" title="🎤 Je lis à voix haute : le micro me suit">🎤</button><button type="button" class="pdv-ib" data-lr="frame" aria-label="Encadrer la partie à lire" title="▭ Encadrer la partie à lire (un article, une colonne)">▭</button><button type="button" class="pdv-ib lf-tb" data-lr="fluo" aria-label="Surligneur fluo : touche une phrase pour la surligner" title="Surligneur fluo : touche une phrase pour la garder en couleur" aria-pressed="false">${tbFlIcon(tbFlPen(), 20)}<b class="lf-n"></b></button><button type="button" class="pdv-ib" data-lr="pan" aria-label="Couleurs de lecture et survol" title="🎨 Couleurs de lecture, et le survol du mot ou de la phrase" aria-expanded="false">🎨</button>
       <button type="button" class="pdv-ib pdv-helpb" data-pdv="help" aria-label="Raccourcis clavier (?)" title="Raccourcis clavier (?)">⌨</button>
     </div>
     <div class="pdv-find" id="pdvFind" hidden role="search">
@@ -54938,6 +55509,7 @@ async function pdvOpen(id, at){
 function pdvClose(quiet){
   const S = PDV; if(!S) return;
   try{ if(LR && LR.S === S) lrStop(true); }catch(e){}
+  try{ if(LRFL && LRFL.S === S) LRFL = null; }catch(e){}
   PDV = null; S.tok++;
   try{ bkPop('pdv'); }catch(e){}
   document.removeEventListener('keydown', S.onKey, true); document.removeEventListener('keyup', S.onKeyUp, true);
@@ -55096,6 +55668,7 @@ function pdvKeysWire(S){
   const page = (d) => { const pg = S.pages[S.cur]; if(!pg) return; B.scrollBy({ top:d * B.clientHeight * 0.9, behavior:'smooth' }); };
   S.onKey = (e) => {
     if(document.querySelector('.vv-frame-ov')) return;                     // ▭ 1.0.58 : on trace un cadre
+    if(e.key === 'Escape' && LRFL && LRFL.S === S && !document.querySelector('.wcp-ov, .am-dlg-ov')){ e.preventDefault(); e.stopPropagation(); lfToggle(S, false); return; }   // 🖍 1.0.60
     if(PDV !== S || document.querySelector('.wcp-ov, .fsa-ov, .am-dlg-ov, .tbpw-ov')) return;
     const k = e.key, mod = e.ctrlKey || e.metaKey, q = S.ov.querySelector('#pdvQ');
     if(e.target === q){
@@ -56076,6 +56649,7 @@ function pdvTbHost(S, pg){
 }
 function pdvTapWord(S, sp, e){
   try{ if(LR && LR.S === S && LR.kind === 'self' && lrMicTap(LR, sp)) return true; }catch(err){ console.warn('micro', err); }   // 🎤 1.0.57
+  if(LRFL && LRFL.S === S){ try{ lfTap(S, sp); }catch(err){ console.warn('fluo', err); } return true; }                         // 🖍 1.0.60
   try{ if(LR && LR.S === S && LR.kind === 'say' && LR.playing) lrPause(LR); }catch(err){}
   const pg = S.pages.find(x => x.sh.contains(sp)); if(!pg || !pdvTbHost(S, pg)) return false;
   const j = +sp.dataset.j, P = S.tbP;
@@ -58369,13 +58943,13 @@ function tbDock(){
   if(TB.fluo){ d.className = 'tb-dock fluo'; d.innerHTML = tbFlDockHtml(); return; }
   d.className = 'tb-dock';
   d.innerHTML = `
-    <button type="button" class="tb-dk" data-tb="listen"><span class="tb-dk-i">▶</span><span>Écouter</span></button>
-    <button type="button" class="tb-dk" data-tb="self"><span class="tb-dk-i">🎤</span><span>Je lis</span></button>
-    <button type="button" class="tb-dk ${tbZoneOn() ? 'on' : ''}" data-tb="frame" title="Encadrer la partie à lire"><span class="tb-dk-i">▭</span><span>Cadre</span></button>
-    <button type="button" class="tb-dk ${dxOn() ? 'on' : ''}" data-tb="marks" aria-pressed="${dxOn()}"><span class="tb-dk-i">🫁</span><span>Liaisons</span></button>
-    <button type="button" class="tb-dk ${TB.hunt ? 'on' : ''}" data-tb="hunt" aria-pressed="${TB.hunt}"><span class="tb-dk-i">🖍</span><span>Chasse</span></button>
+    <button type="button" class="tb-dk" data-tb="listen"><span class="tb-dk-i">${ludIcon('play', 24)}</span><span>Écouter</span></button>
+    <button type="button" class="tb-dk" data-tb="self"><span class="tb-dk-i">${ludIcon('microphone', 24)}</span><span>Je lis</span></button>
+    <button type="button" class="tb-dk ${tbZoneOn() ? 'on' : ''}" data-tb="frame" title="Encadrer la partie à lire"><span class="tb-dk-i">${ludIcon('selection', 24)}</span><span>Cadre</span></button>
+    <button type="button" class="tb-dk ${dxOn() ? 'on' : ''}" data-tb="marks" aria-pressed="${dxOn()}"><span class="tb-dk-i">${ludIcon('waveform', 24)}</span><span>Liaisons</span></button>
+    <button type="button" class="tb-dk ${TB.hunt ? 'on' : ''}" data-tb="hunt" aria-pressed="${TB.hunt}"><span class="tb-dk-i">${ludIcon('crosshair', 24)}</span><span>Chasse</span></button>
     <button type="button" class="tb-dk tb-dk-fl" data-tb="fluo" aria-pressed="false" title="Surligner les phrases qui t'intéressent"><span class="tb-dk-i">${tbFlIcon(tbFlPen(), 22)}</span><span>Fluo</span></button>
-    <button type="button" class="tb-dk" data-tb="carnet"><span class="tb-dk-i">🏷️<b class="tb-badge" id="tbBadge">${n || ''}</b></span><span>Carnet</span></button>`;
+    <button type="button" class="tb-dk" data-tb="carnet"><span class="tb-dk-i">${ludIcon('notebook', 24)}<b class="tb-badge" id="tbBadge">${n || ''}</b></span><span>Carnet</span></button>`;
 }
 function tbToast(msg, ms){
   const t = document.getElementById('tbToast'); if(!t) return;
@@ -59243,6 +59817,7 @@ function tbFlPen(){ return tbFlC(tbUi().hlC); }
 function tbFlUnit(){ return tbUi().hlU === 'p' ? 'p' : 's'; }
 function tbFlIcon(c, sz){
   const rgb = TB_FLUO[tbFlC(c)][1], s = sz || 22;
+  if(typeof LUDO_ICONS !== 'undefined' && LUDO_ICONS.highlighter){ const L = LUDO_ICONS.highlighter; return `<svg class="tb-fl-ico pi pi-duo" viewBox="0 0 256 256" width="${s}" height="${s}" fill="currentColor" aria-hidden="true"><g class="pi-b" style="fill:rgb(${rgb});opacity:1">${L[0]}</g><g class="pi-f">${L[1]}</g></svg>`; }
   return `<svg class="tb-fl-ico" viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true"><path d="M3.5 20.5h17" stroke="rgb(${rgb})" stroke-width="3.4" stroke-linecap="round"/><path d="M14.2 3.6l4.6 4.6-8.4 8.4H5.8v-4.6z" fill="rgba(${rgb},.28)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12.2 5.6l4.6 4.6" stroke="currentColor" stroke-width="1.8"/></svg>`;
 }
 function tbFlBody(k){ const tk = TB.toks[k]; return !!(tk && tk.s < tbNS() && tk.ocr == null); }   // le texte (pas le titre, pas une image)
@@ -59446,6 +60021,12 @@ function tbFlAll(){
   const H = (typeof tbHiddenIds === 'function') ? tbHiddenIds() : new Set();
   const out = [];
   tbLoad().forEach(a => { if(!a || a.id === 'sample' || H.has(a.id) || tbArtHidden(a)) return; (a.hls || []).forEach(h => { if(h && h.x) out.push({ a, h }); }); });
+  try{                                                                // 🖍 1.0.60 : la liseuse (PDF, livres, documents)
+    const A = lfAll(), M = new Map(pdvList().map(m => [m.id, m]));
+    Object.keys(A).forEach(id => { const d = A[id], m = M.get(id); if(!m || !d || !Array.isArray(d.h)) return;
+      const a = { id:'pdv:' + id, _pdv:id, title:m.title || d.t || 'Document', kind:m.kind || d.k };
+      d.h.forEach(h => { if(h && h.x) out.push({ a, h:Object.assign({}, h, { s:lfNum(h.u), t:h.a }) }); }); });
+  }catch(e){}
   return out;
 }
 function tbFlOpenAll(){
@@ -59462,7 +60043,7 @@ function tbFlOpenAll(){
     S.forEach(o => { if(!groups.has(o.a.id)) groups.set(o.a.id, { a:o.a, L:[] }); groups.get(o.a.id).L.push(o.h); });
     const G = [...groups.values()].sort((x, y) => Math.max(...y.L.map(h => h.at || 0)) - Math.max(...x.L.map(h => h.at || 0)));
     ov.querySelector('#tbflChips').innerHTML = all.length ? `<button type="button" class="tb-chip sm ${st.f === 'all' ? 'on' : ''}" data-tbfl="f" data-v="all">Tous <b>${all.length}</b></button>${Object.entries(TB_FLUO).filter(([c]) => cnt(c)).map(([c, F]) => `<button type="button" class="tb-chip sm tb-fl-fc ${st.f === c ? 'on' : ''}" data-tbfl="f" data-v="${c}" style="--fl:${F[1]}"><i></i>${F[0]} <b>${cnt(c)}</b></button>`).join('')}` : '';
-    ov.querySelector('#tbflList').innerHTML = G.length ? G.map(g => { const c = tbCatOf(g.a); return `<section class="tbfl-g">
+    ov.querySelector('#tbflList').innerHTML = G.length ? G.map(g => { const c = g.a._pdv ? { icon:g.a.kind === 'epub' ? '📕' : g.a.kind === 'md' ? '📝' : g.a.kind === 'img' ? '📷' : '📄', color:'#64748B' } : tbCatOf(g.a); return `<section class="tbfl-g">
         <div class="tbfl-gh" style="--cc:${c.color}"><span aria-hidden="true">${c.icon}</span><b>${escapeHtml(g.a.title || 'Sans titre')}</b><small>${g.L.length}</small></div>
         ${g.L.sort((x, y) => (x.s - y.s) || (x.t - y.t)).map(h => `<div class="tb-fl-it ${h.lost ? 'lost' : ''}" style="--fl:${TB_FLUO[tbFlC(h.c)][1]}">
           <button type="button" class="tb-fl-go" data-tbfl="go" data-aid="${tbAttr(g.a.id)}" data-id="${tbAttr(h.id)}"><span class="tb-fl-x" lang="fr">${escapeHtml(h.x)}</span><span class="tb-fl-m">${TB_FLUO[tbFlC(h.c)][0]} · ${escapeHtml(tbDateLabel(h.at))}${h.lost ? ' · ⚠️ plus dans le texte' : ''}</span></button>
@@ -59496,6 +60077,12 @@ function tbFlOpenAll(){
     else if(a === 'go'){ close(); tbFlGoArt(b.dataset.aid, b.dataset.id); }
     else if(a === 'del'){
       if(!b.classList.contains('warn')){ b.classList.add('warn'); b.textContent = 'Sûr ?'; return; }
+      if(/^pdv:/.test(b.dataset.aid)){                                 // 🖍 1.0.60 : un passage d'un PDF, d'un livre…
+        const did = b.dataset.aid.slice(4), A = lfAll();
+        if(A[did]){ A[did].h = (A[did].h || []).filter(h => h.id !== b.dataset.id); if(!A[did].h.length) delete A[did]; lfSaveAll(A); }
+        const S = (PDV && PDV.id === did) ? PDV : (EPV && EPV.id === did) ? EPV : null; if(S) lfRepaint(S);
+        draw(); try{ tbLibRefresh(); }catch(err){} return;
+      }
       const art = tbGet(b.dataset.aid); if(!art) return;
       art.hls = (art.hls || []).filter(h => h.id !== b.dataset.id); tbPut(art);
       if(TB.art && TB.art.id === art.id){ TB.art.hls = art.hls; tbPaintFl(); }
@@ -59512,6 +60099,7 @@ function tbFlOpenAll(){
 }
 /* ↗ ouvrir le texte, et aller au passage */
 function tbFlGoArt(aid, id){
+  if(/^pdv:/.test(aid)){ lfGoDoc(aid.slice(4), id); return; }      // 🖍 1.0.60 : la liseuse
   if(!tbGet(aid)) return;
   if(!(document.getElementById('tbReader') && TB.art && TB.art.id === aid)){ try{ renderTabletteReader(aid); }catch(e){ return; } }
   let n = 0;
