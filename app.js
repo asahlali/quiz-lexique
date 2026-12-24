@@ -206,6 +206,7 @@ function proApplyChromeIcons(){
    Alt+← / Alt+→, les boutons ‹ › de la barre du haut et le geste depuis le bord fonctionnent.
    Au rechargement, on revient sur l'écran où l'on était, pas sur l'accueil. */
 const NAV_TITLES = {
+  acRenderAccount:'Mon compte', acRenderAdmin:'Les comptes',
   renderErrBook:'Carnet d’erreurs', renderBilan:'Mon bilan', renderWardrobe:'Garde-robe', renderCoach:'Coach de parole', renderRolePlay:'Jeu de rôle', aiRoleStart:'Jeu de rôle libre',
   renderFocus:'Concentration', renderReminders:'Rappels', renderBackups:'Sauvegardes', renderAiSettings:'Assistant IA', renderAiWriter:'Corriger un texte', renderQcmSynth:'Fiche de synthèse',
   renderSimpleSettings:'Mode simple', renderFetes:'Moments spéciaux',
@@ -17552,7 +17553,7 @@ function showGoalToast(customTitle, customSub, customIcon){
 const SYNC_URL_KEY = 'lexiqueQuiz::syncUrl';
 const DEFAULT_SYNC_URL = 'https://script.google.com/macros/s/AKfycbyaZcLtLEhch3xaS330VjtdcpIpdDShZzevuhdVyEpDbbBelg7PWlcnFfpszqPQnK2VLw/exec';
 const LAST_SYNC_KEY = 'lexiqueQuiz::lastSync';
-const SYNC_EXCLUDED = [SYNC_URL_KEY, LAST_SYNC_KEY, USERS_LIST_KEY, CURRENT_USER_KEY];
+const SYNC_EXCLUDED = [SYNC_URL_KEY, LAST_SYNC_KEY, USERS_LIST_KEY, CURRENT_USER_KEY, 'lexiqueQuiz::authSession'];   // 🔐 1.0.69 : une session par appareil
 let syncBusy = false;
 
 function getSyncUrl(){
@@ -17995,7 +17996,7 @@ async function cloudRequest(bodyObj){
     res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(bodyObj)
+      body: JSON.stringify(typeof acSign === 'function' ? acSign(bodyObj) : bodyObj)   // 🔐 1.0.69 : le jeton de session
     });
   }catch(networkErr){
     // Échec avant même d'avoir une réponse : hors ligne, ou la requête est bloquée (souvent un souci de CORS
@@ -18013,7 +18014,7 @@ async function cloudRequest(bodyObj){
     // déployé, doPost manquant, ou autorisation requise).
     throw new Error('Réponse du script illisible (pas du JSON — vérifier que doPost existe et que le déploiement autorise "Tout le monde")');
   }
-  if(!out.ok) throw new Error(out.error || 'Réponse invalide du script');
+  if(!out.ok){ if(out.auth === 'required'){ try{ acSessionLost(); }catch(e){} } throw new Error(out.error || 'Réponse invalide du script'); }
   return out;
 }
 
@@ -18545,7 +18546,7 @@ function syncFlushNow(){
     const url = getSyncUrl(); if(!url || syncState.merging) return;
     const d0 = syncDirtyData(); if(!Object.keys(d0).length) return;
     const d = syncSlice(d0, 60, 60000).part;                               // 📦 1.0.56 : un petit paquet, qui part même en quittant
-    const body = JSON.stringify({ action:'push', data:d });
+    const body = JSON.stringify(typeof acSign === 'function' ? acSign({ action:'push', data:d }) : { action:'push', data:d });
     fetch(url, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body, keepalive:body.length < 60000 }).catch(() => {});
   }catch(e){}
 }
@@ -19006,6 +19007,22 @@ const COLOR_PRESETS = {
 /* ============ 🆕 NOUVEAUTÉS — pour que tout ce qui a été ajouté reste découvrable ============ */
 const WHATS_NEW_SECTIONS = [
   { icon:'🆕', title:'Nouveautés', items:[
+    { name:'🔐 Les comptes : se connecter pour entrer', desc:"Une fois les comptes installés dans ton Google Apps Script, l'appli s'ouvre sur « Se connecter » ou « Créer un compte ». Tu restes connecté·e durablement sur chaque appareil." },
+    { name:'✅ Les nouveaux comptes sont validés', desc:"Une inscription attend qu'un administrateur ou un approbateur la valide : avant, impossible de se connecter. Une carte « 🔔 inscriptions à valider » prévient sur l'accueil." },
+    { name:'👥 Administrateur, approbateur, utilisateur', desc:"La console « Gérer les comptes » : valider, refuser, changer le rôle, bloquer (déconnecté partout tout de suite), donner un mot de passe provisoire, supprimer." },
+    { name:'🔑 Des mots de passe bien gardés', desc:"Ils ne partent jamais en clair (chiffrés sur l'appareil), les essais sont limités, et la synchro refuse désormais quiconque n'est pas connecté." },
+    { name:'📰 Un journal en PDF : les articles', desc:"Sur la vue « tel quel » d'un PDF, « 📰 » (ou A) montre le sommaire du journal, page par page. Un article se lit d'un seul tenant, en texte propre avec sa photo, même quand il continue « suite page 12 »." },
+    { name:'🔗 Des liens qui marchent', desc:"« Suite page 12 », les sites, les e-mails et les numéros de téléphone écrits dans le journal deviennent des liens : on les touche, on y va." },
+    { name:'📖 Double page, 🎯 zoom colonne et 🔍 loupe', desc:"Sur grand écran, deux pages côte à côte comme un journal ouvert (D). Touche une colonne : elle prend toute la largeur. La loupe grossit sous la souris ou le doigt (M)." },
+    { name:'✏️ Corriger le texte lu', desc:"Un mot mal lu sur une page scannée ? Touche-le et corrige-le : la correction est gardée, et le texte lu voyage avec le PDF sur tes autres appareils (☁️ R2)." },
+    { name:'📋 Exporter et ▦ tableaux', desc:"Une page, une zone ou tout le PDF vers la Tablette, Word (.docx), Markdown ou texte. Encadre un tableau : il devient un fichier Excel." },
+    { name:'🔎 Chercher dans tous mes PDF', desc:"Ctrl K trouve aussi un mot dans tous tes journaux et PDF, et t'emmène à la bonne page, le mot allumé." },
+    { name:"🤖 L'assistant IA dans le PDF", desc:"Résumé, explication simple et QCM d'une page ou d'un article ; « ❓ Demande au journal » répond avec les pages ; « ⚡ L'essentiel en 2 minutes », lu à voix haute. Avec ta clé Claude." },
+    { name:'🎓 Apprendre en lisant le journal', desc:"Les mots difficiles d'une page et un mini-quiz, la traduction en arabe côte à côte, et 🧩 les phrases à trous : une phrase du journal devient une carte à réviser." },
+    { name:'🎧 Écouter tout le journal', desc:"Article après article, même écran éteint, avec les boutons de l'écran verrouillé et du casque." },
+    { name:'✏️ Notes, dessin, marque-pages et extraits', desc:"Stylo, surligneur, flèche et post-it sur la page ; des marque-pages avec un nom ; des extraits gardés en image, à partager sur WhatsApp. Sur tous tes appareils." },
+    { name:"🗂️ L'étagère rangée toute seule", desc:"« leparis09122026.pdf » devient « Le Parisien · 9 décembre 2026 », avec sa couverture ; ⭐ les favoris en haut ; 🧹 et, si tu le choisis, les vieux journaux partent tout seuls." },
+    { name:'📊 Mes statistiques de lecture', desc:"Le temps de lecture, les pages lues, les mots cherchés et les articles ouverts, aujourd'hui, sur 7 jours et depuis le début — et dans « Mon bilan »." },
     { name:'🧰 Mes outils (menu ☰)', desc:"Un nouveau groupe dans le menu avec tous les outils de cette version : recherche partout, carnet d'erreurs, bilan, concentration, jeu de rôle, coach, assistant IA, rappels, garde-robe, moments spéciaux, mode simple et sauvegardes." },
     { name:'🔎 Rechercher partout (Ctrl K) et arabizi', desc:"Une seule barre pour les mots, verbes, fiches, QCM, textes de la Tablette, objectifs et réglages. En arabizi, « 3a9d » trouve عقد ; dans « Ajouter des mots », l'arabe t'est proposé pendant que tu tapes." },
     { name:"📲 Raccourcis de l'icône et « Partager vers »", desc:"Appui long sur l'icône : Réviser, La Tablette, Ma journée, Mes QCM. Et depuis WhatsApp, Chrome, un PDF ou une photo : « Partager » → AllInOneVision (un mot, un texte, un lien, un fichier)." },
@@ -53537,6 +53554,7 @@ function tbExtOpen(focusId){
           ${e.aid && arts.has(e.aid) ? `<button type="button" data-tbx="go">↗ Dans le texte</button>` : ''}
           <button type="button" class="del" data-tbx="del" aria-label="Supprimer cet extrait">🗑</button>
         </div></div>`).join('') : `<div class="tbx-empty">${L.length ? 'Aucun extrait ne contient « ' + escapeHtml(st.q.trim()) + ' ».' : 'Aucun extrait pour l’instant. Sélectionne un passage (dans un texte de la Tablette, un PDF importé, une transcription…), puis « 💾 Garder l’extrait ».'}</div>`;
+    try{ if(typeof pdxExtDecorate === 'function') pdxExtDecorate(box); }catch(e){}   // 🖼️ 1.0.68 : l'image, et 📤 Partager
     ov.querySelector('#tbxN').textContent = L.length ? `${L.length} passage${L.length > 1 ? 's' : ''} gardé${L.length > 1 ? 's' : ''}` : '';
     ov.querySelector('#tbxFoot').hidden = !L.length;
     if(focusId){ const f = box.querySelector(`.tbx-it[data-id="${focusId}"]`); if(f){ f.classList.add('flash'); setTimeout(() => f.scrollIntoView({ block:'center' }), 60); } focusId = null; }
@@ -61095,6 +61113,22 @@ var GD_CH = [
   { id:'biblio', t:'Ta bibliothèque', d:'Tous tes textes, rangés par catégorie.',
     steps:["Trie par **Récents**, **A → Z** ou **À finir**.", "« ＋ Catégorie » pour créer un rayon (Journal, Histoires, Sujets…).", "Le ⋯ d'une catégorie : la renommer ou la supprimer.", "« ☁️ Synchroniser maintenant » pour retrouver tes textes sur tes autres appareils."],
     go:['Ouvrir ma bibliothèque', () => renderTabletteHome()], kw:'bibliotheque categories trier synchroniser' },
+  { id:'pdfjournal', t:'Un journal en PDF : les articles', d:"Sur la vue « tel quel » d'un PDF (un journal, un magazine) : le sommaire des articles, et chaque article d'un seul tenant.",
+    steps:["Ouvre le PDF « tel quel », puis touche **📰** (ou la touche **A**) : la liste des articles, page par page.", "Touche un article : la page s'y place et l'article s'allume. **📖** l'ouvre en texte propre, avec sa photo — et sa **suite page 12** à la suite.", "Dans l'article : **🔊** l'écouter, **🌐** la traduction en arabe côte à côte, **🤖** un résumé ou un QCM, **🎯** les mots difficiles.", "Les « suite page 12 », les sites, les e-mails et les téléphones écrits sur la page deviennent des liens à toucher."],
+    tips:["**🧰 › 📖 Double page** (D) : deux pages côte à côte sur grand écran. **🎯 Zoom sur une colonne** : touche une colonne, elle prend toute la largeur. **🔍 La loupe** (M).", "**🎧 Écouter tous les articles** : article après article, même écran éteint (les boutons du casque marchent)."],
+    voice:['les articles du journal'], kw:'pdf journal articles sommaire article suite page liens double page loupe colonne ecouter' },
+  { id:'pdftexte', t:'Le texte du PDF : corriger, exporter, chercher', d:"Le texte lu sur les pages scannées se corrige ; une page, une zone ou tout le PDF part dans la Tablette, Word ou Excel.",
+    steps:["**🧰 › ✏️ Corriger le texte lu** : touche un mot mal lu, écris le bon. C'est gardé, sur tous tes appareils.", "**🧰 › 📋 Copier ou exporter** : cette page, une zone que tu encadres, ou tout le PDF → la Tablette, Word (.docx), Markdown ou texte.", "**🧰 › ▦ Tableau → Excel** : encadre un tableau de la page, vérifie l'aperçu, puis Excel, CSV ou copier.", "**Ctrl K** (🔎 Partout) cherche aussi dans tous tes PDF : le résultat ouvre la bonne page, le mot allumé."],
+    tips:["Avec ☁️ R2 réglé, le texte lu des pages scannées voyage avec le PDF : ton autre appareil n'a pas à relire les pages."],
+    kw:'pdf ocr corriger mot mal lu exporter word docx excel tableau copier chercher tous mes pdf' },
+  { id:'pdfapprendre', t:'Apprendre avec un PDF', d:"L'assistant IA, les mots difficiles d'une page et les phrases à trous.",
+    steps:["**🧰 › 🤖 L'assistant IA** : résumé, explication simple ou QCM de la page (avec ta clé Claude).", "**🧰 › ❓ Demande au journal** : pose une question, la réponse cite les pages — touche « p. 3 » pour y aller.", "**🧰 › ⚡ L'essentiel en 2 minutes** : les informations à retenir de tout le journal, lues par Abdel.", "Sélectionne une phrase (ou un mot) sur la page → **🧩 À trous** : elle devient une carte à réviser dans **🧩 Mes phrases à trous**."],
+    tips:["La sélection propose aussi **🤖 Explique** (le sens et l'arabe), **✂️ Extrait** et **📋 Copier** (avec la page).", "Ton fluo d'un PDF peut devenir des cartes : 🧩 Mes phrases à trous › « Créer des cartes avec mon fluo »."],
+    go:['Mes phrases à trous', () => pdxClozeOpen(null)], kw:'pdf ia resume qcm question journal essentiel phrases a trous cloze mots difficiles quiz' },
+  { id:'pdftraces', t:'Notes, marque-pages, extraits et statistiques', d:"Écrire sur la page, retrouver une page par son nom, garder un passage en image, et voir combien tu lis.",
+    steps:["**🧰 › ✏️ Notes et dessin** : stylo, surligneur, flèche, gomme et 📝 post-it. ✋ pour faire défiler, ✓ quand tu as fini.", "**🧰 › 🔖 Mes marque-pages** : donne un nom à la page où tu es ; la liste montre aussi toutes tes notes.", "**✂️ Extrait** (sur une sélection, ou une zone encadrée) : le passage est gardé en image avec son texte dans 📌 Mes extraits, et **📤 Partager** l'envoie sur WhatsApp.", "**🧰 › 📊 Mes statistiques de lecture** : temps, pages, mots cherchés, articles — aussi dans « Mon bilan »."],
+    tips:["Sur l'étagère : les journaux prennent un joli nom (« Le Parisien · 9 décembre 2026 ») et leur couverture ; ☆ met un PDF en favori, 🧹 range tout seul les vieux journaux si tu le choisis."],
+    kw:'pdf notes dessin stylo post it marque page extraits partager whatsapp statistiques lecture etagere favoris couverture ranger' },
   ] },
 
 /* ───────────── 9. Rendez-vous du jour ───────────── */
@@ -61283,8 +61317,13 @@ var GD_CH = [
 { id:'donnees', icon:'☁️', c:'#2B70C9', t:'Compte, synchro & données', s:'Retrouver ta progression partout, sauvegarder, importer et mettre à jour l\'appli.',
   topics:[
   { id:'compte', t:'Ton compte', d:'Un compte te permet de retrouver ta progression sur n\'importe quel appareil.',
-    steps:["Menu ☰ → « 🔐 **Mon compte** ».", "« 🔓 **J'ai déjà un compte — Me connecter** », ou crée un compte.", "Tu restes connecté durablement sur cet appareil.", "Avec un compte, tu apparais dans le **classement du jour**."],
-    kw:'compte connexion inscription mot de passe' },
+    steps:["À l'ouverture : « **Se connecter** » avec ton nom d'utilisateur et ton mot de passe — tu restes connecté·e durablement sur cet appareil.", "Pas encore de compte ? « **Créer un compte** » : prénom, nom d'utilisateur, mot de passe (8 caractères ou plus).", "Ta demande attend qu'un **administrateur** ou un **approbateur** la valide ; ensuite, tu peux te connecter.", "Menu ☰ → « 🔐 **Mon compte** » : ta photo, changer ton mot de passe, te déconnecter (ici ou de tous tes appareils)."],
+    tips:["Mot de passe oublié ? Un administrateur te donne un mot de passe provisoire ; tu en choisis un nouveau en te connectant.", "Ton mot de passe ne part jamais en clair : il est chiffré sur l'appareil avant d'être envoyé."],
+    go:['Mon compte', () => renderAuthScreen('login')], kw:'compte connexion inscription mot de passe oublie deconnecter photo' },
+  { id:'comptes', t:'Valider les comptes (administrateur)', d:'Les nouveaux comptes attendent ta validation ; tu choisis aussi qui peut valider.',
+    steps:["Une carte « 🔔 **inscriptions à valider** » apparaît sur l'accueil (et une pastille sur ☰ › Mon compte).", "« 👥 **Gérer les comptes** » : « ✓ Valider » ou « ✗ Refuser » chaque demande (avec le petit mot de la personne).", "Les rôles : 👑 **Administrateur** (tout), ✅ **Approbateur** (valide ou refuse les inscriptions), 👤 **Utilisateur**.", "Pour un compte : 🔑 mot de passe provisoire, 🔒 bloquer (déconnecté partout tout de suite), 🗑 supprimer, ↩ réactiver."],
+    tips:["Il reste toujours au moins un administrateur.", "Administrateur ayant oublié son mot de passe : dans Apps Script, exécute « aiovCodeAdmin », puis « Mot de passe oublié ? » › « J'ai un code administrateur »."],
+    go:['Gérer les comptes', () => XGO.comptes()], kw:'comptes administrateur approbateur valider refuser inscription role bloquer reinitialiser' },
   { id:'synchro', t:'Synchro et sauvegarde', d:'Tes données restent sur l\'appareil, et peuvent être copiées dans le cloud.',
     demo:{ s:[
       [['tag', '☁️ Synchro'], ['bb', [['up', '⇡ Envoyer'], ['dn', '⇣ Récupérer']]], ['p', 'Dernière synchro : à l\'instant', 'last'], ['b', 'sv', '💾 Télécharger ma sauvegarde', 'gh'], ['b', 'rs', '📂 Restaurer une sauvegarde', 'gh'], ['f', 'Sauvegarde enregistrée ✅', 'fx', { hid:1 }]]],
@@ -65529,8 +65568,3133 @@ async function renderBackups(){
   });
 }
 
+/* ============ 📄 1.0.68 : LA VUE PDF, PLUS LOIN ============
+   Sur la vue « tel quel » d'un PDF (journal, livre, scan) : 📰 les articles (sommaire, article d'un seul tenant, liens),
+   🧰 plus d'outils (double page, loupe, zoom colonne, corriger le texte lu, exporter, tableaux, IA, notes, extraits…).
+   Ce fichier : l'état, la barre d'outils, le menu, les petits outils communs (zones, mots, zip, Word, téléchargement),
+   les statistiques de lecture. (Fonctions et « var » seulement.) */
+var PDX_DEV = { spread:'pdx.spread', loupe:'pdx.loupeZ' };
+function pdxKey(k){ return nsKey('pdx') + '|' + k; }                        // la base de l'appareil (IndexedDB)
+async function pdxGet(k){ return pdvGet(pdxKey(k)); }
+async function pdxPut(k, v){ return pdvPut(pdxKey(k), v); }
+async function pdxDel(k){ return pdvDelKey(pdxKey(k)); }
+function pdxOn(S){ return !!(S && PDV === S && S.pdx); }
+function pdxToast(S, msg, ms){ try{ if(document.getElementById('tbToast')) tbToast(msg, ms || 2600); else lexSnack(msg, null, null, ms || 2600); }catch(e){ try{ setStatus(msg, 'ok'); }catch(x){} } }
+function pdxFold(s){ try{ return dxFold(String(s || '')); }catch(e){ return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); } }
+function pdxPageLabel(S, k){ const pg = S.pages[k]; return (S.m.kind === 'img' ? 'photo ' : 'p. ') + (pg ? pg.p : k + 1); }
+
+/* ---------- au démarrage d'un PDF (appelé par pdvOpen) ---------- */
+function pdxInit(S){
+  S.pdx = { mode:'', spread:false, loupe:false, panel:'', arts:null, artsTok:0, seen:new Set(), act:Date.now(), t0:Date.now(), offs:[] };
+  const f = S.ov.querySelector('.pdv-top > [data-pdv="find"]');
+  if(f) f.insertAdjacentHTML('afterend', `<button type="button" class="pdv-ib pdx-artb" data-pdx="arts" aria-label="Les articles (A)" title="📰 Les articles : le sommaire du journal (A)">📰</button><button type="button" class="pdv-ib pdx-toolb" data-pdx="menu" aria-label="Plus d'outils" title="🧰 Plus d'outils : double page, loupe, IA, export, notes, extraits…">🧰</button>`);
+  S.ov.insertAdjacentHTML('beforeend', `<div class="pdx-chip" id="pdxChip" hidden role="status"></div><div class="pdx-flashes" aria-hidden="true"></div>`);
+  S.ov.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-pdx]'); if(!b || !S.ov.contains(b)) return;
+    e.stopPropagation();
+    pdxAct(S, b.dataset.pdx, b);
+  });
+  S.ov.addEventListener('click', (e) => pdxModeClick(S, e), true);        // les modes (colonne, correction, note) passent avant le reste
+  const key = (e) => pdxKeyDown(S, e);
+  window.addEventListener('keydown', key, true);                           // (avant les raccourcis du PDF : Échap ferme d'abord nos panneaux)
+  const act = () => { S.pdx.act = Date.now(); };
+  S.ov.addEventListener('pointerdown', act, true); S.ov.addEventListener('wheel', act, { passive:true, capture:true }); window.addEventListener('keydown', act, true);
+  S.pdx.tick = setInterval(() => pdxStatsTick(S), 15000);
+  (S.off = S.off || []).push(() => {
+    window.removeEventListener('keydown', key, true); window.removeEventListener('keydown', act, true);
+    clearInterval(S.pdx.tick); pdxStatsTick(S, true);
+    try{ if(S.pdx.play) pdxPlayStop(S, true); }catch(err){}
+    try{ if(S.pdx.draw) pdxDrawEnd(S); }catch(err){}
+    try{ pdxSelBarHide(); }catch(err){}
+    try{ if(S.pdx.lp){ S.pdx.lp.off(); S.pdx.lp = null; } }catch(err){}
+    S.pdx.offs.forEach(f2 => { try{ f2(); }catch(err){} });
+    document.querySelectorAll('.pdx-float').forEach(x => x.remove());
+  });
+  try{ if(xDev(PDX_DEV.spread, false) && !pdvNarrow()) pdxSpreadSet(S, true, true); }catch(e){}
+  setTimeout(() => { try{ pdxIdxSoon(S); }catch(e){} try{ pdxOcrPump(); }catch(e){} }, 2500);
+}
+/* ---------- les touches ---------- */
+function pdxKeyDown(S, e){
+  if(PDV !== S || e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target, typing = t && (t.closest && t.closest('input, textarea, select, [contenteditable="true"]'));
+  if(e.key === 'Escape'){
+    const stop = () => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); };
+    if(document.querySelector('.vv-frame-ov, .wcp-ov, .am-dlg-ov, .fsa-ov, .tbpw-ov, #xFind')) return;   // ils se ferment eux-mêmes (et le PDF les laisse faire)
+    const cz = document.querySelector('.pdx-cz-ov'); if(cz){ const x = cz.querySelector('[data-cz="x"]'); if(x) x.click(); else cz.remove(); stop(); return; }
+    const ed = document.querySelector('.pdx-note-ed, .pdx-fixed-ed'); if(ed){ ed.remove(); stop(); return; }
+    const sh = document.getElementById('crsSheet'); if(sh && sh.classList.contains('show')){ xSheetClose(); stop(); return; }   // une fiche ouverte sur le PDF : on ferme la fiche, pas le PDF
+    if(document.querySelector('.wt')) return;                                                         // la bulle du mot : le PDF s'en charge
+    if(pdxEscape(S)) stop();
+    return;
+  }
+  if(typing || document.getElementById('crsSheet')) return;
+  if(S.pdx.rd && S.pdx.rd.el){ if(pdxRdKey(S, e)){ e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); } return; }   // le lecteur d'article a ses touches
+  const k = e.key.toLowerCase();
+  const go = (f) => { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); f(); };
+  if(k === 'a') go(() => pdxArtsToggle(S));
+  else if(k === 'd') go(() => pdxSpreadSet(S, !S.pdx.spread));
+  else if(k === 'm') go(() => pdxLoupeSet(S, !S.pdx.loupe));
+}
+/* Échap : on ferme ce qui est ouvert (le dernier d'abord) */
+function pdxEscape(S){
+  if(S.pdx.sel){ pdxSelBarHide(); }
+  if(S.pdx.draw){ pdxDrawEnd(S); return true; }
+  if(S.pdx.rd && S.pdx.rd.el){ pdxRdClose(S); return true; }
+  if(S.pdx.mode){ pdxModeSet(S, ''); return true; }
+  if(S.pdx.panel){ pdxPanelClose(S); return true; }
+  if(S.pdx.loupe){ pdxLoupeSet(S, false); return true; }
+  if(S.pdx.play){ pdxPlayStop(S); return true; }
+  return false;
+}
+/* ---------- les actions ---------- */
+function pdxAct(S, a, b){
+  if(a === 'menu') return pdxMenu(S);
+  if(a === 'arts') return pdxArtsToggle(S);
+  if(a === 'chip-x') return pdxModeSet(S, '');
+  if(a === 'panel-x') return pdxPanelClose(S);
+}
+var PDX_TOOLS = [
+  ['📰 Le journal', [['arts', '📰', 'Les articles', 'Le sommaire : chaque article, et le lire d’un seul tenant (A)'], ['ess', '⚡', 'L’essentiel en 2 minutes', 'Tout le journal résumé, lu par Abdel (IA)'], ['ask', '❓', 'Demande au journal', 'Pose une question : la réponse avec les pages (IA)']]],
+  ['👀 Affichage', [['spread', '📖', 'Double page', 'Deux pages côte à côte, comme un vrai journal ouvert (D)', 'spread'], ['loupe', '🔍', 'La loupe', 'Un rond qui grossit sous le doigt ou la souris (M)', 'loupe'], ['col', '🎯', 'Zoom sur une colonne', 'Touche une colonne : elle prend toute la largeur', 'col']]],
+  ['🔤 Le texte', [['fix', '✏️', 'Corriger le texte lu', 'Touche un mot mal lu et corrige-le', 'fix'], ['export', '📋', 'Copier ou exporter', 'Une page, une zone ou tout le PDF : Tablette, Word, texte'], ['table', '▦', 'Tableau → Excel', 'Encadre un tableau : il devient un fichier Excel'], ['ocrall', '🔎', 'Lire toutes les pages scannées', 'Pour chercher et repérer les articles partout']]],
+  ['🎓 Apprendre', [['ai', '🤖', 'L’assistant IA sur cette page', 'Résumé, explication simple, QCM, mots difficiles'], ['words', '🎯', 'Les mots difficiles de la page', 'Leur sens, l’arabe, et un mini-quiz'], ['cloze', '🧩', 'Mes phrases à trous', 'Tes phrases surlignées deviennent des cartes à réviser']]],
+  ['✏️ Mes traces', [['draw', '✏️', 'Notes et dessin', 'Stylo, flèche, post-it sur la page'], ['marks', '🔖', 'Mes marque-pages', 'Des pages avec un nom, sur tous tes appareils'], ['extracts', '✂️', 'Mes extraits', 'Des passages gardés en image, à partager']]],
+  ['📊 Et aussi', [['stats', '📊', 'Mes statistiques de lecture', 'Pages lues, temps, mots cherchés'], ['listen', '🎧', 'Écouter tous les articles', 'Article après article, avec les boutons de l’écran verrouillé']]],
+];
+function pdxMenu(S){
+  const on = { spread:S.pdx.spread, loupe:S.pdx.loupe, col:S.pdx.mode === 'col', fix:S.pdx.mode === 'fix' };
+  let nCloze = 0; try{ nCloze = pdxClozeDue().length; }catch(e){}
+  xSheet(`<div class="crs-sh-h"><span class="crs-sh-ic" style="--c:#1A73E8">🧰</span><div><b>Plus d'outils</b><small>${xEsc(S.m.title)}</small></div></div>
+    <div class="pdx-menu">${PDX_TOOLS.map(([g, L]) => `<div class="pdx-mg"><div class="pdx-mgh">${g}</div>${L.map(([k, ic, t, sub, tg]) => `<button type="button" class="pdx-mi${tg && on[tg] ? ' on' : ''}" data-pdxm="${k}"${tg ? ` aria-pressed="${!!on[tg]}"` : ''}><span class="pdx-mi-ic" aria-hidden="true">${ic}</span><span class="pdx-mi-t"><b>${t}${k === 'cloze' && nCloze ? ` <i class="pdx-badge">${nCloze}</i>` : ''}</b><small>${sub}</small></span>${tg ? `<span class="pdx-mi-sw${on[tg] ? ' on' : ''}" aria-hidden="true"><i></i></span>` : ''}</button>`).join('')}</div>`).join('')}</div>`, (sh) => {
+    sh.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-pdxm]'); if(!b) return;
+      const k = b.dataset.pdxm; xSheetClose();
+      setTimeout(() => pdxTool(S, k), 60);
+    });
+  });
+}
+function pdxTool(S, k){
+  if(PDV !== S) return;
+  const T = {
+    arts:() => pdxArtsShow(S, true), ess:() => pdxEssential(S), ask:() => pdxAsk(S),
+    spread:() => pdxSpreadSet(S, !S.pdx.spread), loupe:() => pdxLoupeSet(S, !S.pdx.loupe), col:() => pdxModeSet(S, S.pdx.mode === 'col' ? '' : 'col'),
+    fix:() => pdxModeSet(S, S.pdx.mode === 'fix' ? '' : 'fix'), export:() => pdxExportMenu(S), table:() => pdxTableStart(S), ocrall:() => pdxOcrAll(S),
+    ai:() => pdxAiPage(S), words:() => pdxWordsPage(S), cloze:() => pdxClozeOpen(S),
+    draw:() => pdxDrawStart(S), marks:() => pdxMarksShow(S), extracts:() => pdxExtractsShow(S),
+    stats:() => pdxStatsShow(S), listen:() => pdxListenAll(S),
+  };
+  try{ (T[k] || (() => {}))(); }catch(e){ console.warn('outil pdf ' + k, e); pdxToast(S, '⚠️ ' + ((e && e.message) || 'oups')); }
+}
+/* ---------- les modes (un seul à la fois) : 🎯 colonne · ✏️ correction ---------- */
+var PDX_MODES = { col:'🎯 Touche une colonne : elle prend toute la largeur', fix:'✏️ Touche un mot mal lu pour le corriger', note:'📝 Touche la page là où mettre ta note' };
+function pdxModeSet(S, m){
+  if(S.pdx.mode === m) return;
+  S.pdx.mode = m || '';
+  if(m){ if(pdvNarrow()) pdxPanelClose(S, true); if(S.pdx.rd && S.pdx.rd.el) pdxRdClose(S); }
+  S.ov.classList.toggle('pdx-mode-col', m === 'col'); S.ov.classList.toggle('pdx-mode-fix', m === 'fix'); S.ov.classList.toggle('pdx-mode-note', m === 'note');
+  const c = S.ov.querySelector('#pdxChip');
+  if(c){ c.hidden = !m; c.innerHTML = m ? `<span>${xEsc(PDX_MODES[m] || '')}</span><button type="button" data-pdx="chip-x" aria-label="Arrêter">✕</button>` : ''; }
+  if(m === 'fix'){ try{ if(S.pdk && S.pdk.on) pdkClose(S); }catch(e){} pdxToast(S, '✏️ Les mots lus par la reconnaissance de texte peuvent être corrigés : touche-les.', 3200); }
+}
+function pdxModeClick(S, e){
+  if(PDV !== S || !S.pdx || !S.pdx.mode) return;
+  if(e.target.closest('.pdv-top, .pdx-chip, #pdvTb, .pdv-find, .pdv-side, .pdx-panel, .pdx-rd, .pdx-play')) return;
+  const sh = e.target.closest('.pdv-sheet'); if(!sh) return;
+  const pg = S.pages.find(x => x.sh === sh); if(!pg) return;
+  e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+  const r = sh.getBoundingClientRect(), fx = (e.clientX - r.left) / r.width, fy = (e.clientY - r.top) / r.width;
+  if(S.pdx.mode === 'col') pdxColZoom(S, pg, fx, fy);
+  else if(S.pdx.mode === 'fix'){ const sp = e.target.closest('.pdv-tl span[data-j]'); if(sp) pdxFixEdit(S, pg, +sp.dataset.j, sp); else pdxToast(S, 'Touche un mot de la page (pas une image).'); }
+  else if(S.pdx.mode === 'note'){ pdxModeSet(S, ''); pdxNoteNew(S, pg, fx, fy); }
+}
+/* ---------- un panneau sur le côté (les articles, les marque-pages, les extraits, les statistiques…) ---------- */
+function pdxPanel(S, id, title, html){
+  const had = !!S.pdx.panel;
+  pdxPanelClose(S, true);
+  const el = document.createElement('aside'); el.className = 'pdx-panel'; el.id = 'pdxPanel'; el.dataset.p = id; el.setAttribute('aria-label', title);
+  el.innerHTML = `<div class="pdx-ph"><b>${title}</b><button type="button" class="pdv-ib" data-pdx="panel-x" aria-label="Fermer">✕</button></div><div class="pdx-pb">${html}</div>`;
+  S.ov.querySelector('.pdv-main').appendChild(el);
+  S.pdx.panel = id; S.ov.classList.add('pdx-panel-on');
+  const b = S.ov.querySelector(`[data-pdx="${id}"]`); if(b){ b.classList.add('on'); b.setAttribute('aria-pressed', 'true'); }
+  if(!had) pdxRefit(S);
+  return el.querySelector('.pdx-pb');
+}
+/* le panneau prend de la place (grand écran) : la page se recale sur la largeur qui reste */
+function pdxRefit(S){ if(pdvNarrow() || !S.fit || PDV !== S || !S.pages.length) return; try{ pdvSetZoom(S, { fit:S.fit, force:true }); }catch(e){} }
+function pdxPanelClose(S, quiet){
+  const el = S.ov.querySelector('#pdxPanel'); if(el) el.remove();
+  if(el && !quiet) pdxRefit(S);
+  if(S.pdx.panel){ const b = S.ov.querySelector(`[data-pdx="${S.pdx.panel}"]`); if(b){ b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); } }
+  S.pdx.panel = ''; S.ov.classList.remove('pdx-panel-on');
+}
+/* ---------- un cadre allume l'endroit d'une page (un article, un résultat) ---------- */
+function pdxFlash(S, k, R, keep){
+  const pg = S.pages[k]; if(!pg || !pg.sh || !R) return;
+  pg.sh.querySelectorAll('.pdx-fl').forEach(x => x.remove());
+  const ar = pg.ar || S.ar0 || 1.414, d = document.createElement('i'); d.className = 'pdx-fl';
+  d.style.cssText = `left:${(R.x0 * 100).toFixed(2)}%;top:${(R.y0 / ar * 100).toFixed(2)}%;width:${((R.x1 - R.x0) * 100).toFixed(2)}%;height:${((R.y1 - R.y0) / ar * 100).toFixed(2)}%`;
+  pg.sh.appendChild(d);
+  if(!keep) setTimeout(() => d.remove(), 2600);
+}
+/* aller à un endroit précis d'une page (en fraction de la largeur), et l'allumer */
+function pdxGoRect(S, k, R, keep){
+  const pg = S.pages[k]; if(!pg) return;
+  try{ if(S.pdk && S.pdk.on) pdkClose(S); }catch(e){}
+  pdvGo(S, k, true);
+  requestAnimationFrame(() => {
+    const q = pg.sh.getBoundingClientRect(), br = S.body.getBoundingClientRect(), W = q.width || S.W;
+    const y = S.body.scrollTop + (q.top - br.top) + R.y0 * W - 60, x = S.body.scrollLeft + (q.left - br.left) + R.x0 * W - 20;
+    S.body.scrollTo({ top:Math.max(0, y), left:Math.max(0, W > S.body.clientWidth ? x : 0), behavior:'smooth' });
+    setTimeout(() => { pdvSeen(S); pdxFlash(S, k, R, keep); }, 380);
+  });
+}
+/* ---------- une zone tracée → la page, et la zone en fractions de la page ---------- */
+function pdxZone(S, hint, cb){
+  try{ if(S.pdk && S.pdk.on) pdkClose(S); }catch(e){}
+  if(pdvNarrow()) pdxPanelClose(S, true);
+  if(S.pdx.rd && S.pdx.rd.el) pdxRdClose(S);
+  vvFrameDraw(S.body, (r) => {
+    if(!r) return;
+    const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
+    const pg = S.pages.find(x => { const q = x.sh.getBoundingClientRect(); return cx >= q.left && cx <= q.right && cy >= q.top && cy <= q.bottom; });
+    if(!pg){ pdxToast(S, 'Trace le cadre sur une page.'); return; }
+    const q = pg.sh.getBoundingClientRect(), W = q.width;
+    const z = { x0:Math.max(0, (r.left - q.left) / W), y0:Math.max(0, (r.top - q.top) / W), x1:Math.min(1, (r.right - q.left) / W), y1:Math.min(q.height / W, (r.bottom - q.top) / W) };
+    cb(pg, z, r);
+  }, hint);
+}
+/* les mots d'une page (déjà découpés quand la page est dessinée), ou ses morceaux de texte */
+async function pdxItems(S, pg){
+  if(!pg.tl && !pg.ix){ try{ await pdvIndexPage(S, pg); }catch(e){} }
+  try{ pdxFixApply(S, pg); }catch(e){}
+  return pg.tl || pg.ix || [];
+}
+/* les morceaux dont le milieu est dans la zone */
+function pdxInZone(E, z){ return E.map((it, j) => ({ it, j })).filter(o => { const it = o.it; if(!it || !String(it.t || '').trim()) return false; const cx = it.x + it.w / 2, cy = it.y + it.h / 2; return cx >= z.x0 && cx <= z.x1 && cy >= z.y0 && cy <= z.y1; }); }
+/* ---------- un petit fichier .zip (sans compression) : pour Word (.docx) ---------- */
+var PDX_CRC = null;
+function pdxCrc(u){
+  if(!PDX_CRC){ PDX_CRC = new Uint32Array(256); for(let n = 0; n < 256; n++){ let c = n; for(let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; PDX_CRC[n] = c >>> 0; } }
+  let c = 0xFFFFFFFF; for(let i = 0; i < u.length; i++) c = PDX_CRC[(c ^ u[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0;
+}
+function pdxZip(files){
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  const u16 = (v) => [v & 255, (v >>> 8) & 255], u32 = (v) => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+  files.forEach(f => {
+    const name = enc.encode(f.name), data = typeof f.data === 'string' ? enc.encode(f.data) : f.data, crc = pdxCrc(data);
+    const head = new Uint8Array([0x50, 0x4b, 3, 4, ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0)]);
+    parts.push(head, name, data);
+    cen.push(new Uint8Array([0x50, 0x4b, 1, 2, ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(name.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), name);
+    off += head.length + name.length + data.length;
+  });
+  const cs = cen.reduce((n, x) => n + x.length, 0);
+  const end = new Uint8Array([0x50, 0x4b, 5, 6, ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(cs), ...u32(off), ...u16(0)]);
+  return new Blob([...parts, ...cen, end], { type:'application/zip' });
+}
+/* un document Word : des blocs { h:1|2|3|0, t:'…', i (italique) } */
+function pdxDocx(title, blocks){
+  const x = (s) => String(s || '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const sz = { 1:40, 2:32, 3:27 };
+  const par = (b) => {
+    const rtl = /[\u0600-\u06FF]/.test(b.t) && !/[A-Za-zÀ-ÿ]{3}/.test(b.t);
+    const rp = `<w:rPr>${b.h ? '<w:b/>' : ''}${b.i ? '<w:i/>' : ''}${rtl ? '<w:rtl/>' : ''}<w:sz w:val="${sz[b.h] || 23}"/><w:szCs w:val="${sz[b.h] || 23}"/>${b.h === 1 ? '<w:color w:val="1F3B73"/>' : ''}</w:rPr>`;
+    return `<w:p><w:pPr>${rtl ? '<w:bidi/>' : ''}<w:spacing w:after="${b.h ? 120 : 160}" w:line="300" w:lineRule="auto"/></w:pPr><w:r>${rp}<w:t xml:space="preserve">${x(b.t)}</w:t></w:r></w:p>`;
+  };
+  const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${[{ h:1, t:title }].concat(blocks).filter(b => String(b.t || '').trim()).map(par).join('')}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  return pdxZip([
+    { name:'[Content_Types].xml', data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>' },
+    { name:'_rels/.rels', data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>' },
+    { name:'word/document.xml', data:doc },
+  ]);
+}
+function pdxDownload(blob, name){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+function pdxSafeName(s){ return String(s || 'document').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w\- ]+/g, ' ').replace(/\s+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'document'; }
+async function pdxCopy(text){ try{ await navigator.clipboard.writeText(text); return true; }catch(e){ try{ const ta = document.createElement('textarea'); ta.value = text; ta.style.cssText = 'position:fixed;left:-9999px'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); return ok; }catch(x){ return false; } } }
+/* ---------- 📊 les statistiques de lecture (toutes les 15 s, si on lit vraiment) ----------
+   Chaque appareil écrit sa propre clé (pdxSt.<appareil>) : rien ne s'écrase à la synchro ; on additionne à la lecture. */
+var PDX_ST = null;
+try{ if(typeof SYNC_LAZY !== 'undefined' && SYNC_LAZY.source.indexOf('pdxSt') < 0) SYNC_LAZY = new RegExp(SYNC_LAZY.source.replace('dictView)', 'dictView|pdxSt\\.[a-z0-9]+|pdxAnn\\.[a-z0-9]+)')); }catch(e){}
+function pdxStatsKey(){ let id = 'x'; try{ id = xsDevId(); }catch(e){} return 'pdxSt.' + id; }
+function pdxStatsAll(){
+  const pre = 'lexiqueQuiz::pdxSt.', suf = '::u:' + getCurrentUserId(), out = {};
+  const add = (o) => Object.keys(o || {}).forEach(d => { const a = out[d] = out[d] || { s:0, pg:0, w:0, a:0, d:[] }, b = o[d] || {}; ['s', 'pg', 'w', 'a'].forEach(f => { a[f] += +b[f] || 0; }); (b.d || []).forEach(x => { if(a.d.indexOf(x) < 0) a.d.push(x); }); });
+  try{ for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(!k || !k.startsWith(pre) || !k.endsWith(suf)) continue; let o = null; try{ o = JSON.parse(localStorage.getItem(k)); }catch(e){} if(o && typeof o === 'object') add(o); } }catch(e){}
+  if(PDX_ST) add(PDX_ST);
+  return out;
+}
+function pdxStatsAdd(f, n, docId){
+  PDX_ST = PDX_ST || {};
+  const d = xDay(), o = PDX_ST[d] = PDX_ST[d] || { s:0, pg:0, w:0, a:0, d:[] };
+  o[f] = (o[f] || 0) + (n || 1);
+  if(docId && o.d.indexOf(docId) < 0) o.d.push(docId);
+  if(!pdxStatsAdd.t) pdxStatsAdd.t = setTimeout(pdxStatsFlush, 60000);
+}
+function pdxStatsFlush(){
+  clearTimeout(pdxStatsAdd.t); pdxStatsAdd.t = 0;
+  if(!PDX_ST) return;
+  const k = pdxStatsKey(), A = xGet(k, {}) || {};
+  Object.keys(PDX_ST).forEach(d => { const a = A[d] = A[d] || { s:0, pg:0, w:0, a:0, d:[] }, b = PDX_ST[d]; ['s', 'pg', 'w', 'a'].forEach(f => { a[f] = (+a[f] || 0) + (+b[f] || 0); }); b.d.forEach(x => { if((a.d = a.d || []).indexOf(x) < 0) a.d.push(x); }); if(a.d.length > 12) a.d = a.d.slice(-12); });
+  const ks = Object.keys(A).sort(); if(ks.length > 400) ks.slice(0, ks.length - 400).forEach(x => delete A[x]);
+  PDX_ST = null;
+  xSet(k, A);
+}
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') try{ pdxStatsFlush(); }catch(e){} });
+function pdxStatsTick(S, final){
+  if(!S || !S.pdx) return;
+  const now = Date.now(), active = document.visibilityState === 'visible' && now - S.pdx.act < 90000 && (PDV === S || final);
+  const sec = Math.min(15, Math.round((now - (S.pdx.lastTick || S.pdx.t0)) / 1000)); S.pdx.lastTick = now;
+  if(active && sec > 0) pdxStatsAdd('s', sec, S.id);
+  const pg = S.pages && S.pages[S.cur];
+  if(pg && pg.st === 'done' && !S.pdx.seen.has(pg.p)){ S.pdx.seen.add(pg.p); pdxStatsAdd('pg', 1, S.id); }
+  if(final) pdxStatsFlush();
+}
+
+/* ============ 📰 1.0.68 : LES ARTICLES DU JOURNAL ============
+   Sur chaque page, on repère les titres (les grosses lettres), puis le texte qui va avec : les colonnes sous le titre,
+   dans l'ordre de lecture. « Suite page 12 » : l'article continue sur l'autre page. Ça marche aussi sur une page
+   scannée (une fois son texte lu). Le sommaire, l'article d'un seul tenant (texte propre, écoute, traduction…), et les
+   liens cliquables sur la page (« suite page 12 », sites, e-mails, téléphones). */
+
+/* ---------- 1) les lignes : des morceaux sur la même ligne, proches, sans traverser une gouttière entre deux colonnes ---------- */
+function pdxGrid(L){
+  const G = new Map(), B = 0.01;
+  L.forEach(o => { const a = Math.floor(o.it.y / B), z = Math.floor((o.it.y + o.it.h) / B); for(let b = a; b <= z; b++){ if(!G.has(b)) G.set(b, []); G.get(b).push(o); } });
+  return { G, B };
+}
+/* entre x0 et x1, à la hauteur y : du texte des lignes voisines passe-t-il au milieu ? (sinon c'est une gouttière) */
+function pdxBridged(grid, y, h, x0, x1, me){
+  const mid = (x0 + x1) / 2, a = Math.floor((y - h * 8) / grid.B), z = Math.floor((y + h * 9) / grid.B);
+  for(let b = a; b <= z; b++){ const L = grid.G.get(b); if(!L) continue; for(const o of L){ if(me.has(o.j)) continue; const it = o.it; if(it.x < mid - h * 0.15 && it.x + it.w > mid + h * 0.15 && Math.abs(it.h - h) < h * 0.5) return true; } }
+  return false;
+}
+function pdxSegs(E){
+  const L = [];
+  E.forEach((it, j) => { if(it && !it.a && it.h > 0 && it.w >= 0 && String(it.t || '').trim()) L.push({ it, j }); });
+  L.sort((a, b) => (a.it.y - b.it.y) || (a.it.x - b.it.x));
+  const grid = pdxGrid(L), segs = [], open = [];
+  L.forEach(({ it, j }) => {
+    for(let i = open.length - 1; i >= 0; i--){ const s = open[i]; if(it.y - s.y > Math.max(s.h, it.h) * 0.7) open.splice(i, 1); }
+    let best = null;
+    for(const s of open){
+      const hm = Math.max(s.h, it.h);
+      if(Math.abs(it.y - s.y) > hm * 0.45 || Math.abs(it.h - s.h) > hm * 0.35) continue;
+      const gap = it.x - s.x1;
+      if(gap < -hm * 0.4 || gap > hm * 1.7) continue;
+      if(gap > hm * 0.55 && !pdxBridged(grid, s.y, s.h, s.x1, it.x, new Set([j, s.js[s.js.length - 1]]))) continue;   // une gouttière : une autre colonne
+      if(!best || gap < best.gap) best = { s, gap };
+    }
+    const t = String(it.t);
+    if(best){
+      const s = best.s, sp = best.gap > s.h * 0.12 || s.lastSp;
+      s.t += (sp && !/\s$/.test(s.t) ? ' ' : '') + t.replace(/^\s+/, ''); s.x1 = Math.max(s.x1, it.x + it.w); s.js.push(j); s.lastSp = !!it.sp; s.n += t.length; s.h = Math.max(s.h, it.h);
+    } else { const s = { x0:it.x, x1:it.x + it.w, y:it.y, h:it.h, t, js:[j], lastSp:!!it.sp, n:t.length }; segs.push(s); open.push(s); }
+  });
+  segs.forEach(s => { s.t = s.t.replace(/\s+/g, ' ').trim(); });
+  return segs.filter(s => s.t);
+}
+function pdxBodyH(segs){
+  const L = segs.filter(s => s.n >= 3).slice().sort((a, b) => a.h - b.h), tot = L.reduce((n, s) => n + s.n, 0); let acc = 0;
+  for(const s of L){ acc += s.n; if(acc >= tot / 2) return s.h; }
+  return 0.012;
+}
+function pdxLetters(t){ return (String(t).match(/\p{L}/gu) || []).length; }
+/* les colonnes d'un article : les lignes étroites d'abord (elles dessinent les colonnes), le chapô large rejoint la première */
+function pdxCols(segs){
+  const cols = [];
+  segs.slice().sort((a, b) => (a.x1 - a.x0) - (b.x1 - b.x0)).forEach(s => {
+    const w = s.x1 - s.x0;
+    const cand = cols.filter(c => { const ov = Math.min(c.x1, s.x1) - Math.max(c.x0, s.x0); return ov > Math.min(w, c.x1 - c.x0) * 0.5; }).sort((a, b) => a.x0 - b.x0);
+    let c = cand[0];
+    if(!c){ c = { x0:s.x0, x1:s.x1, segs:[] }; cols.push(c); }
+    else if(w < (c.x1 - c.x0) * 1.3){ c.x0 = Math.min(c.x0, s.x0); c.x1 = Math.max(c.x1, s.x1); }
+    c.segs.push(s);
+  });
+  cols.sort((a, b) => a.x0 - b.x0);
+  cols.forEach(c => c.segs.sort((a, b) => a.y - b.y));
+  return cols;
+}
+function pdxJoin(a, b){
+  if(!a) return b; if(!b) return a;
+  let hj = ''; try{ hj = tbHyJoin(a, b); }catch(e){}
+  if(hj === 'join') return a.replace(/[-‐‑]\s*$/, '') + b;
+  if(hj === 'keep') return a + b;
+  return a + ' ' + b;
+}
+/* les paragraphes d'un groupe de lignes, dans l'ordre de lecture */
+function pdxParas(segs, bh){
+  const out = [];
+  pdxCols(segs).forEach(c => {
+    const cw = c.x1 - c.x0, steps = [];
+    for(let i = 1; i < c.segs.length; i++){ const d = c.segs[i].y - c.segs[i - 1].y; if(d > 0 && Math.abs(c.segs[i].h - c.segs[i - 1].h) < bh * 0.3) steps.push(d); }
+    steps.sort((a, b) => a - b); const g0 = steps[Math.floor(steps.length / 2)] || bh * 1.25;
+    let cur = null;
+    c.segs.forEach((s, i) => {
+      const kind = s.h < bh * 0.86 ? 'cap' : s.h >= bh * 1.12 ? 'chapo' : 'p', pv = c.segs[i - 1];
+      if(!i){                                   // la phrase continue d'une colonne à l'autre
+        const pp = out[out.length - 1];
+        if(pp && pp.kind === kind && !/[.!?:»…"”]\s*$/.test(pp.t) && /^[\p{Ll}\d,;)»]/u.test(s.t) && !(s.x0 > c.x0 + Math.max(bh * 0.6, cw * 0.04))){ cur = pp; cur.t = pdxJoin(cur.t, s.t); cur.segs.push(s); return; }
+      }
+      const brk = !cur || cur.kind !== kind || !pv || s.y - pv.y > g0 * 1.55 || s.y - pv.y < -bh || s.x0 > c.x0 + Math.max(bh * 0.6, cw * 0.04) && s.x0 > pv.x0 + bh * 0.4
+        || (pv.x1 < c.x1 - cw * 0.18 && /[.!?:»…"]$/.test(pv.t));
+      if(brk){ cur = { kind, t:s.t, segs:[s] }; out.push(cur); } else { cur.t = pdxJoin(cur.t, s.t); cur.segs.push(s); }
+    });
+  });
+  return out.map(p => ({ kind:p.kind, t:p.t.replace(/\s+/g, ' ').trim(), segs:p.segs })).filter(p => p.t);
+}
+function pdxRect(segs){ const R = { x0:1, y0:9, x1:0, y1:0 }; segs.forEach(s => { R.x0 = Math.min(R.x0, s.x0); R.y0 = Math.min(R.y0, s.y); R.x1 = Math.max(R.x1, s.x1); R.y1 = Math.max(R.y1, s.y + s.h); }); return R; }
+/* ---------- 2) une page → ses articles ---------- */
+function pdxPageArts(E, ar, k, p){
+  const segs = pdxSegs(E); if(!segs.length) return { k, p, rub:'', arts:[], bh:0 };
+  const bh = pdxBodyH(segs), top = ar * 0.055, bot = ar * 0.952;
+  let rub = '';
+  segs.forEach(s => {
+    s.edge = (s.y < top || s.y + s.h > bot) && s.t.length < 90;
+    s.big = !s.edge && s.h >= bh * 1.5 && pdxLetters(s.t) >= 2;
+    if(s.edge && s.y < top && !/^\W*\d+\W*$/.test(s.t) && pdxLetters(s.t) >= 4 && s.t.length <= 40 && (!rub || s.h > rub.h)) rub = s;
+  });
+  /* les titres : les grosses lignes, l'une sous l'autre */
+  const blocks = [];
+  segs.filter(s => s.big).sort((a, b) => a.y - b.y).forEach(s => {
+    const w = s.x1 - s.x0;
+    const b = blocks.find(b => s.y >= b.y1 - s.h * 0.3 && s.y - b.y1 < s.h * 0.8 && (Math.min(b.x1, s.x1) - Math.max(b.x0, s.x0)) > Math.min(w, b.x1 - b.x0) * 0.3 && s.h / b.h > 0.62 && s.h / b.h < 1.6);
+    if(b){ b.t = pdxJoin(b.t, s.t); b.x0 = Math.min(b.x0, s.x0); b.x1 = Math.max(b.x1, s.x1); b.y1 = s.y + s.h; b.segs.push(s); }
+    else blocks.push({ t:s.t, x0:s.x0, x1:s.x1, y0:s.y, y1:s.y + s.h, h:s.h, segs:[s], body:[] });
+  });
+  const titles = blocks.filter(b => pdxLetters(b.t) >= 6);
+  blocks.filter(b => titles.indexOf(b) < 0).forEach(b => b.segs.forEach(s => { s.big = false; }));
+  /* chaque ligne de texte → le titre juste au-dessus qui la couvre */
+  const loose = [];
+  segs.slice().sort((a, b) => a.y - b.y || a.x0 - b.x0).forEach(s => {
+    if(s.big || s.edge) return;
+    const cx = (s.x0 + s.x1) / 2, tol = 0.012;
+    let best = null;
+    titles.forEach(b => { if(cx >= b.x0 - tol && cx <= b.x1 + tol && b.y1 <= s.y + s.h * 0.4 && (!best || b.y1 > best.y1)) best = b; });
+    if(best){
+      // un autre titre entre les deux (une autre rangée d'articles), sans que la colonne continue : ce n'est pas le sien
+      let last = null; best.body.forEach(o => { const ov = Math.min(o.x1, s.x1) - Math.max(o.x0, s.x0); if(ov > Math.min(o.x1 - o.x0, s.x1 - s.x0) * 0.5 && (!last || o.y > last.y)) last = o; });
+      const from = last ? last.y + last.h : best.y1;
+      const between = titles.some(t => t !== best && t.y0 >= from - bh * 0.3 && t.y1 <= s.y + s.h * 0.4);
+      if(between && !(last && s.y - from < bh * 2.4)) best = null;
+    }
+    if(best) best.body.push(s); else loose.push(s);
+  });
+  /* les colonnes qui ne sont pas sous leur titre (un titre plus court que l'article) :
+     • une colonne qui commence à la hauteur du texte d'un article, juste à côté → cet article ;
+     • la ligne juste sous une ligne d'un article, dans la même colonne → le même article. */
+  if(loose.length && titles.length){
+    const own = new Map(); titles.forEach(b => b.body.forEach(x => own.set(x, b)));
+    let ch = true, guard = 0;
+    while(ch && guard++ < 12){
+      ch = false;
+      loose.forEach(s => {
+        if(own.has(s)) return;
+        let up = null;
+        own.forEach((b, o) => { const ov = Math.min(o.x1, s.x1) - Math.max(o.x0, s.x0); if(ov < Math.min(o.x1 - o.x0, s.x1 - s.x0) * 0.5) return; const gap = s.y - (o.y + o.h); if(gap < -o.h * 0.3 || gap > bh * 2.4) return; if(!up || o.y > up.y) up = o; });
+        if(up){ own.set(s, own.get(up)); ch = true; }
+      });
+      loose.forEach(s => {
+        if(own.has(s)) return;
+        let best = null, bd = 1e9;
+        titles.forEach(b => {
+          if(b.y1 > s.y + s.h * 0.4) return;
+          const B = []; own.forEach((t, o) => { if(t === b) B.push(o); });
+          const top = B.length ? Math.min(...B.map(o => o.y)) : b.y1 + bh * 0.6;
+          if(Math.abs(s.y - top) > bh * 1.8) return;
+          const X0 = B.length ? Math.min(...B.map(o => o.x0)) : b.x0, X1 = B.length ? Math.max(...B.map(o => o.x1)) : b.x1;
+          const d = s.x0 >= X1 - 0.004 ? s.x0 - X1 : s.x1 <= X0 + 0.004 ? X0 - s.x1 : -1;
+          if(d < 0 || d > 0.07) return;
+          if(d < bd){ bd = d; best = b; }
+        });
+        if(best){ own.set(s, best); ch = true; }
+      });
+    }
+    for(let i = loose.length - 1; i >= 0; i--){ const b = own.get(loose[i]); if(b){ b.body.push(loose[i]); loose.splice(i, 1); } }
+    titles.forEach(b => b.body.sort((x, y) => x.y - y.y || x.x0 - y.x0));
+  }
+  const arts = [];
+  const mk = (title, body, untitled, tseg) => {
+    const P = pdxParas(body, bh), main = P.filter(x => x.kind !== 'cap'), n = main.reduce((m, x) => m + x.t.length, 0);
+    if(n < (untitled ? 220 : 90)) return;
+    const chapo = main[0] && main[0].kind === 'chapo' ? main[0].t : '';
+    arts.push({ k, p, title, untitled:!!untitled, chapo, paras:main.slice(chapo ? 1 : 0).map(x => x.t), caps:P.filter(x => x.kind === 'cap').map(x => x.t), n, R:pdxRect((tseg || []).concat(body)), y:(tseg && tseg[0] ? tseg[0].y : pdxRect(body).y0) });
+  };
+  titles.forEach(b => mk(b.t, b.body, false, b.segs));
+  if(loose.length){
+    const P0 = pdxParas(loose, bh).filter(x => x.kind !== 'cap'), first = P0[0] ? P0[0].t : '';
+    const t = first.split(/(?<=[.!?…])\s+/)[0] || first; mk(t.length > 90 ? t.slice(0, 88).replace(/\s+\S*$/, '') + '…' : t, loose, true);
+  }
+  arts.sort((a, b) => (a.untitled - b.untitled) || (a.y - b.y) || (a.R.x0 - b.R.x0));
+  arts.forEach((a, i) => { a.i = i; });
+  return { k, p, rub:rub ? rub.t : '', arts, bh };
+}
+/* ---------- 3) tout le document (page après page), et les « suite page 12 » ---------- */
+async function pdxArtsBuild(S, onStep){
+  let D = S.pdx.arts;
+  if(!D || D.n !== S.pages.length) D = S.pdx.arts = { n:S.pages.length, pages:[], done:false, miss:0, prom:null, steps:[] };
+  if(onStep && D.steps.indexOf(onStep) < 0) D.steps.push(onStep);
+  if(D.done){ if(onStep) onStep(D, S.pages.length); return D; }
+  if(D.prom) return D.prom;
+  const tok = ++S.pdx.artsTok, step = (n) => D.steps.forEach(f => { try{ f(D, n); }catch(e){} });
+  D.prom = (async () => {
+    try{
+      for(let k = 0; k < S.pages.length; k++){
+        if(PDV !== S || tok !== S.pdx.artsTok) return D;
+        const pg = S.pages[k];
+        if(D.pages[k] && D.pages[k].src && D.pages[k].src === (pg.tl || pg.ix)) continue;
+        const E = await pdxItems(S, pg);
+        if(!E.length) D.pages[k] = { k, p:pg.p, rub:'', arts:[], none:true, src:null };
+        else { const R = pdxPageArts(E, pg.ar || S.ar0 || 1.414, k, pg.p); R.src = pg.tl || pg.ix; D.pages[k] = R; }
+        if(k % 3 === 2 || k === S.pages.length - 1) step(k + 1);
+        if(k % 4 === 3) await new Promise(r => setTimeout(r, 0));
+      }
+      pdxArtsLink(S, D);
+      D.miss = D.pages.filter(x => x && x.none).length;
+      D.done = true;
+      step(S.pages.length);
+    } finally { D.prom = null; D.steps = []; }
+    return D;
+  })();
+  return D.prom;
+}
+function pdxArtsList(D){ const L = []; (D.pages || []).forEach(P => P && (P.arts || []).forEach(a => L.push(a))); return L; }
+function pdxArtOf(S, ref){ const D = S.pdx.arts, P = D && D.pages[ref.k]; return P && P.arts[ref.i] || null; }
+var PDX_STOP = new Set('le la les un une des de du au aux et en dans sur pour par avec sans sous est sont a ont qui que quoi dont ou mais ne pas plus ce cette ces son sa ses leur leurs il elle ils elles on nous vous se d l s qu c n j m t y'.split(' '));
+function pdxKeyWords(t){ return new Set(pdxFold(t).split(/[^a-z0-9]+/).filter(w => w.length > 3 && !PDX_STOP.has(w))); }
+function pdxArtsLink(S, D){
+  const all = pdxArtsList(D), byP = new Map(); (D.pages || []).forEach(P => P && byP.set(P.p, P));
+  all.forEach(a => { a.next = null; a.prev = null; });
+  all.forEach(a => {
+    const tail = (a.paras.length ? a.paras.slice(-2).join(' ') : a.chapo).slice(-260) + ' ' + (a.caps || []).join(' ').slice(-120);
+    const m = /\b(?:suite|lire la suite|voir la suite|suite en|à suivre)\b[^.\n]{0,14}?\b(?:page|p\.)\s*(\d{1,3})\b/i.exec(tail); if(!m) return;
+    const N = +m[1], P = byP.get(N); if(!P || N === a.p || !P.arts.length) return;
+    const kw = pdxKeyWords(a.title);
+    let best = null, bs = 0;
+    P.arts.forEach(b => {
+      if(b.prev) return;
+      const head = (b.title + ' ' + b.chapo + ' ' + (b.paras[0] || '')).slice(0, 320);
+      let sc = 0;
+      const mm = /suite de la (une|page\s*(\d{1,3}))/i.exec(head);
+      if(mm && ((mm[1].toLowerCase() === 'une' && a.p === 1) || +mm[2] === a.p)) sc += 10;
+      let com = 0; pdxKeyWords(b.title).forEach(w => { if(kw.has(w)) com++; }); sc += com * 2;
+      if(b.untitled) sc += 1;
+      if(sc > bs){ bs = sc; best = b; }
+    });
+    if(best && bs >= 1){ a.next = { k:best.k, i:best.i }; best.prev = { k:a.k, i:a.i }; }
+  });
+}
+/* ---------- 4) le sommaire (panneau) ---------- */
+function pdxArtsToggle(S){ if(S.pdx.panel === 'arts') pdxPanelClose(S); else pdxArtsShow(S); }
+function pdxArtsShow(S){
+  if(!S.pages.length){ pdxToast(S, '⏳ Le PDF s’ouvre encore…'); return; }
+  const body = pdxPanel(S, 'arts', '📰 Les articles', `<div class="pdx-arts-top"><input type="search" class="pdx-in" id="pdxArtQ" placeholder="Filtrer : un mot du titre…" autocomplete="off" aria-label="Filtrer les articles"><button type="button" class="pdx-b" data-pdxa="listen" title="Écouter tous les articles, l'un après l'autre">🎧 Tout écouter</button></div><div class="pdx-arts" id="pdxArts" role="list"><div class="pdx-load">⏳ Je repère les articles…</div></div>`);
+  const q = body.querySelector('#pdxArtQ');
+  q.addEventListener('input', () => pdxArtsPaint(S));
+  body.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-pdxa]'); if(!b) return;
+    const a = b.dataset.pdxa, ref = { k:+b.dataset.k, i:+b.dataset.i };
+    if(a === 'listen') return pdxListenAll(S);
+    if(a === 'ocr') return pdxOcrAll(S);
+    const A = pdxArtOf(S, ref); if(!A) return;
+    if(a === 'go'){ if(pdvNarrow()) pdxPanelClose(S); pdxGoRect(S, A.k, A.R); }
+    else if(a === 'read') pdxRdOpen(S, ref);
+    else if(a === 'say'){ pdxRdOpen(S, ref, { say:true }); }
+  });
+  pdxArtsBuild(S, () => { if(S.pdx.panel === 'arts') pdxArtsPaint(S); });
+  if(S.pdx.arts) pdxArtsPaint(S);
+}
+function pdxArtsPaint(S){
+  const box = S.ov.querySelector('#pdxArts'), D = S.pdx.arts; if(!box || !D) return;
+  const f = pdxFold((S.ov.querySelector('#pdxArtQ') || {}).value || '').trim();
+  let html = '', n = 0, nT = 0;
+  (D.pages || []).forEach(P => {
+    if(!P) return;
+    const L = P.arts.filter(a => !f || pdxFold(a.title + ' ' + a.chapo).includes(f));
+    nT += P.arts.filter(a => !a.untitled).length;
+    if(!L.length) return;
+    html += `<div class="pdx-ap-h">${xEsc(pdxPageLabel(S, P.k))}${P.rub ? ' · ' + xEsc(P.rub) : ''}</div>`;
+    L.forEach(a => {
+      n++;
+      const sub = (a.chapo || a.paras.map(pdxCleanPara).find(x => x && !pdxSkipPara(x)) || '').slice(0, 130);
+      html += `<div class="pdx-a${a.untitled ? ' unt' : ''}" role="listitem"><button type="button" class="pdx-a-m" data-pdxa="go" data-k="${a.k}" data-i="${a.i}"><b>${xEsc(a.untitled ? '(sans titre) ' + a.title : a.title)}</b><small>${xEsc(sub)}${sub.length >= 130 ? '…' : ''}</small><em>${Math.max(1, Math.round(a.n / 1100))} min${a.next ? ' · suite ' + xEsc(pdxPageLabel(S, a.next.k)) : ''}${a.prev ? ' · suite de ' + xEsc(pdxPageLabel(S, a.prev.k)) : ''}</em></button>
+        <span class="pdx-a-b"><button type="button" class="pdx-ib2" data-pdxa="read" data-k="${a.k}" data-i="${a.i}" title="Lire l'article d'un seul tenant" aria-label="Lire l'article">📖</button><button type="button" class="pdx-ib2" data-pdxa="say" data-k="${a.k}" data-i="${a.i}" title="Écouter l'article" aria-label="Écouter l'article">🔊</button></span></div>`;
+    });
+  });
+  const busy = D.busy || !D.pages.length || D.pages.length < S.pages.length;
+  const done = (D.pages || []).filter(Boolean).length;
+  if(!html) html = busy ? '' : `<div class="pdx-empty">${f ? 'Aucun article ne contient « ' + xEsc(f) + ' ».' : 'Je n’ai pas trouvé d’articles dans ce document (pas de grands titres).<br><small>Pour un livre, le mode liseuse 📖 est plus pratique.</small>'}</div>`;
+  if(busy) html += `<div class="pdx-load">⏳ Je repère les articles… ${done} / ${S.pages.length}</div>`;
+  if(!busy && D.miss) html += `<button type="button" class="pdx-b wide" data-pdxa="ocr">🔎 ${D.miss} page${D.miss > 1 ? 's' : ''} scannée${D.miss > 1 ? 's' : ''} pas encore lue${D.miss > 1 ? 's' : ''} : les lire</button>`;
+  box.innerHTML = html;
+  const h = S.ov.querySelector('#pdxPanel .pdx-ph b'); if(h) h.textContent = `📰 Les articles${n ? ' · ' + n : ''}`;
+}
+/* 🔎 lire toutes les pages scannées (pour les articles, la recherche, l'export) */
+function pdxOcrAll(S){
+  const L = S.pages.filter(pg => !pg.tl && !pg.ix && (pg.scan || S.m.kind === 'img'));
+  if(!L.length){ pdxToast(S, '✓ Toutes les pages ont déjà leur texte.'); return; }
+  L.forEach(pg => pdvOcrQueue(S, pg, true));
+  pdxToast(S, `🔎 Je lis ${L.length} page${L.length > 1 ? 's' : ''} scannée${L.length > 1 ? 's' : ''}… (en arrière-plan)`, 3200);
+  if(S.pdx.arts){ S.pdx.arts.done = false; }
+  const wait = setInterval(() => { if(PDV !== S){ clearInterval(wait); return; } if(!S.ocrBusy && !S.ocrQ.length){ clearInterval(wait); if(S.pdx.panel === 'arts') pdxArtsBuild(S, () => pdxArtsPaint(S)); } }, 2500);
+}
+/* ---------- 5) l'article d'un seul tenant ---------- */
+function pdxRdChain(S, ref){
+  const out = [], seen = new Set(); let r = ref, A = pdxArtOf(S, r);
+  while(A && A.prev && !seen.has(A.prev.k + ':' + A.prev.i)){ seen.add(r.k + ':' + r.i); r = A.prev; A = pdxArtOf(S, r); }
+  seen.clear();
+  while(A && !seen.has(r.k + ':' + r.i)){ seen.add(r.k + ':' + r.i); out.push(A); if(!A.next) break; r = A.next; A = pdxArtOf(S, r); }
+  return out;
+}
+/* les phrases d'un article (titre, chapô, paragraphes) — les mêmes pour l'affichage et pour l'écoute */
+function pdxSkipPara(p){ return /^\W*(?:suite|lire la suite)\b[^.]{0,14}(?:page|p\.)\s*\d{1,3}\W*$/i.test(p) || /^\W*\(?(?:la\s+)?suite\s+(?:de\s+la\s+(?:une|page\s*\d{1,3}|premi[eè]re\s+page)|en\s+page\s*\d{1,3})\)?\W*$/i.test(p); }
+/* « … chaque sens. Suite page 3 » → « … chaque sens. » ; « Suite de la une Le budget… » → « Le budget… » */
+function pdxCleanPara(p){
+  return String(p || '').replace(/\s*[(\[]?\s*(?:lire\s+la\s+)?suite\s+(?:en\s+)?(?:page|p\.)\s*\d{1,3}\s*[)\]]?\.?\s*$/i, '')
+    .replace(/^\s*[(\[]?\s*(?:la\s+)?suite\s+de\s+la\s+(?:une|page\s*\d{1,3}|premi[eè]re\s+page)\s*[)\]]?\s*[.:—–-]?\s*/i, '').trim();
+}
+function pdxArtBlocks(chain){
+  const A = chain[0], L = [];
+  if(!A.untitled) L.push({ t:A.title, cls:'pdx-h1', tag:'h1' });
+  chain.forEach((a, ci) => {
+    if(ci) L.push({ cont:a });
+    if(a.chapo) L.push({ t:a.chapo, cls:'pdx-chapo' });
+    a.paras.forEach(p => { if(pdxSkipPara(p)) return; const t = pdxCleanPara(p); if(t) L.push({ t }); });
+  });
+  return L;
+}
+function pdxSents(t){ try{ return bqSplit(t).map(x => String(x).trim()).filter(Boolean); }catch(e){ return String(t).split(/(?<=[.!?…])\s+/).filter(Boolean); } }
+function pdxWordsHtml(t){ return xEsc(t).replace(/([\p{L}][\p{L}'’\-]*[\p{L}]|[\p{L}])/gu, '<span class="pdx-w">$1</span>'); }
+function pdxRdOpen(S, ref, o){
+  o = o || {};
+  const chain = pdxRdChain(S, ref); if(!chain.length) return;
+  const A = chain[0];
+  if(S.pdx.rd && S.pdx.rd.el) S.pdx.rd.el.remove();
+  try{ if(LR && LR.S === S) lrStop(true); }catch(e){}
+  try{ wtClose(); }catch(e){}
+  const R = S.pdx.rd = { ref:{ k:A.k, i:A.i }, chain, sents:[], s:-1, tr:false, el:null };
+  if(!o.keep && S.pdx.play && S.pdx.play.src === 'rd') pdxPlayStop(S, true);
+  let si = 0, html = '';
+  const sent = (t) => `<span class="pdx-s" data-s="${(R.sents.push(t), si++)}">${pdxWordsHtml(t)}</span>`;
+  pdxArtBlocks(chain).forEach(b => {
+    if(b.cont){ html += `<div class="pdx-rd-cont">— la suite, ${xEsc(pdxPageLabel(S, b.cont.k))} —</div>`; return; }
+    const tag = b.tag || 'p';
+    html += `<${tag} class="pdx-p${b.cls ? ' ' + b.cls : ''}" data-tr="${xEsc(b.t)}">${pdxSents(b.t).map(sent).join(' ')}</${tag}>`;
+  });
+  const caps = chain.reduce((L, a) => L.concat(a.caps || []), []).filter(c => c.length > 12);
+  const fs = +xDev('pdx.fs', 19) || 19, pages = [...new Set(chain.map(a => pdxPageLabel(S, a.k)))].join(', ');
+  const el = document.createElement('div'); el.className = 'pdx-rd'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Article : ' + A.title);
+  el.innerHTML = `<div class="pdx-rd-top"><button type="button" class="pdv-ib" data-pdxr="x" aria-label="Revenir à la page (Échap)" title="Revenir à la page (Échap)">←</button>
+      <div class="pdx-rd-tt"><small>📰 ${xEsc(pages)}${S.pdx.arts && S.pdx.arts.pages[A.k] && S.pdx.arts.pages[A.k].rub ? ' · ' + xEsc(S.pdx.arts.pages[A.k].rub) : ''}</small><b>${xEsc(A.untitled ? 'Article sans titre' : A.title)}</b></div>
+      <button type="button" class="pdv-ib" data-pdxr="say" aria-label="Écouter l'article (Espace)" title="🔊 Écouter l'article (Espace)">🔊</button>
+      <button type="button" class="pdv-ib" data-pdxr="tr" aria-label="Traduction côte à côte" title="🌐 La traduction en arabe, côte à côte">🌐</button>
+      <button type="button" class="pdv-ib" data-pdxr="ai" aria-label="Assistant IA" title="🤖 Résumé, explication, QCM (IA)">🤖</button>
+      <button type="button" class="pdv-ib" data-pdxr="words" aria-label="Mots difficiles" title="🎯 Les mots difficiles, et un mini-quiz">🎯</button>
+      <button type="button" class="pdv-ib" data-pdxr="more" aria-label="Plus" title="Plus : taille du texte, copier, exporter, phrase à trous">⋯</button></div>
+    <div class="pdx-rd-body"><article class="pdx-rd-art" style="--pdx-fs:${fs}px" lang="fr">
+      <button type="button" class="pdx-rd-crop" data-pdxr="crop" aria-label="L'article sur la page"><span>⏳ L'article sur la page…</span></button>
+      ${html}
+      ${caps.length ? `<div class="pdx-rd-caps">${caps.map(c => `<p>📷 ${xEsc(c)}</p>`).join('')}</div>` : ''}
+      <div class="pdx-rd-end"><button type="button" class="pdx-b" data-pdxr="quiz">🧠 Mini-quiz des mots</button><button type="button" class="pdx-b" data-pdxr="page">📄 Voir sur la page</button></div>
+      <div class="pdx-rd-nav"><button type="button" class="pdx-b ghost" data-pdxr="prev">‹ Article précédent</button><button type="button" class="pdx-b ghost" data-pdxr="next">Article suivant ›</button></div>
+    </article></div>`;
+  S.ov.appendChild(el); R.el = el;
+  requestAnimationFrame(() => el.classList.add('in'));
+  try{ pdxStatsAdd('a', 1, S.id); }catch(e){}
+  el.addEventListener('click', (e) => pdxRdClick(S, e));
+  el.addEventListener('contextmenu', (e) => { const s = e.target.closest('.pdx-s'); if(!s) return; e.preventDefault(); pdxRdSentMenu(S, +s.dataset.s, s); });
+  pdxRdCrop(S, A);
+  try{ if(!o.say) xpBanner(el.querySelector('.pdx-rd-art'), R.sents.join(' '), 'pdx:' + S.id + ':' + A.k + '.' + A.i); }catch(e){}   // 🎯 les mots difficiles, avant de lire
+  if(o.say) setTimeout(() => pdxSayStart(S, 0), 250);
+}
+function pdxRdClose(S){
+  const R = S.pdx.rd; if(!R || !R.el) return;
+  const el = R.el; R.el = null; el.classList.remove('in'); setTimeout(() => el.remove(), 220);
+  try{ wtClose(); }catch(e){}
+  if(S.pdx.play && S.pdx.play.view) pdxPlayPaint(S);
+}
+function pdxRdKey(S, e){
+  if(e.key === 'ArrowLeft'){ pdxRdStep(S, -1); return true; }
+  if(e.key === 'ArrowRight'){ pdxRdStep(S, 1); return true; }
+  if(e.key === ' '){ if(S.pdx.play) pdxPlayToggle(S); else pdxSayStart(S, 0); return true; }
+  return false;
+}
+function pdxRdStep(S, d){
+  const L = pdxArtsList(S.pdx.arts || {}).filter(a => !a.prev), R = S.pdx.rd; if(!R) return;
+  const i = L.findIndex(a => a.k === R.ref.k && a.i === R.ref.i), j = i + d;
+  if(j < 0 || j >= L.length){ pdxToast(S, d < 0 ? 'C’est le premier article.' : 'C’est le dernier article.'); return; }
+  pdxRdOpen(S, { k:L[j].k, i:L[j].i });
+}
+function pdxRdClick(S, e){
+  const R = S.pdx.rd; if(!R) return;
+  const b = e.target.closest('[data-pdxr]');
+  if(b){
+    const a = b.dataset.pdxr, A = pdxArtOf(S, R.ref);
+    if(a === 'x') pdxRdClose(S);
+    else if(a === 'say'){ if(S.pdx.play && S.pdx.play.src === 'rd') pdxPlayToggle(S); else pdxSayStart(S, 0); }
+    else if(a === 'tr') pdxTrToggle(S);
+    else if(a === 'ai') pdxAiArt(S);
+    else if(a === 'words') pdxWordsText(S, pdxRdText(S), A ? A.title : '');
+    else if(a === 'quiz') pdxQuizText(S, pdxRdText(S));
+    else if(a === 'page'){ pdxRdClose(S); if(A) pdxGoRect(S, A.k, A.R); }
+    else if(a === 'prev') pdxRdStep(S, -1);
+    else if(a === 'next') pdxRdStep(S, 1);
+    else if(a === 'more') pdxRdMore(S);
+    else if(a === 'crop') b.classList.toggle('big');
+    return;
+  }
+  const w = e.target.closest('.pdx-w');
+  if(w){
+    const s = w.closest('.pdx-s'), A = pdxArtOf(S, R.ref);
+    try{ pdxStatsAdd('w', 1, S.id); }catch(err){}
+    try{ wtShow(w.textContent, w.getBoundingClientRect(), { sentence:s ? R.sents[+s.dataset.s] : '', src:'📰 ' + (A ? A.title : S.m.title) }); }catch(err){ console.warn('mot', err); }
+  }
+}
+function pdxRdText(S){ const R = S.pdx.rd; return R ? R.sents.join(' ') : ''; }
+function pdxRdMore(S){
+  const R = S.pdx.rd, A = R && pdxArtOf(S, R.ref); if(!A) return;
+  xSheet(`<div class="crs-sh-h"><span class="crs-sh-ic" style="--c:#1A73E8">📰</span><div><b>${xEsc(A.title)}</b><small>L'article</small></div></div>
+    <div class="x-row center"><span class="x-p">Taille du texte</span><button type="button" class="x-btn sm" data-pdxm="fs-">A−</button><button type="button" class="x-btn sm" data-pdxm="fs+">A+</button></div>
+    <div class="crs-sh-acts">
+      <button type="button" class="crs-act" data-pdxm="copy">📋 <span class="crs-txt"><b>Copier le texte</b></span></button>
+      <button type="button" class="crs-act" data-pdxm="exp">📤 <span class="crs-txt"><b>Exporter l'article</b><small>Tablette, Word, texte</small></span></button>
+      <button type="button" class="crs-act" data-pdxm="cloze">🧩 <span class="crs-txt"><b>Faire une phrase à trous</b><small>Ou : appui long sur une phrase de l'article</small></span></button>
+      <button type="button" class="crs-act" data-pdxm="listen">🎧 <span class="crs-txt"><b>Écouter à partir d'ici, article après article</b></span></button></div>`, (sh) => {
+    sh.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-pdxm]'); if(!b) return;
+      const a = b.dataset.pdxm;
+      if(a === 'fs-' || a === 'fs+'){ const v = Math.max(14, Math.min(30, (+xDev('pdx.fs', 19) || 19) + (a === 'fs+' ? 2 : -2))); xDevSet('pdx.fs', v); const art = R.el && R.el.querySelector('.pdx-rd-art'); if(art) art.style.setProperty('--pdx-fs', v + 'px'); return; }
+      xSheetClose();
+      if(a === 'copy') pdxCopy(pdxArtPlain(S, R.chain)).then(ok => pdxToast(S, ok ? '📋 Article copié' : 'La copie n’a pas marché'));
+      else if(a === 'exp') pdxExportDo(S, { scope:'art', chain:R.chain });
+      else if(a === 'cloze') pdxToast(S, '🧩 Fais un appui long (ou un clic droit) sur la phrase à garder.', 3400);
+      else if(a === 'listen') pdxListenAll(S, R.ref);
+    });
+  });
+}
+function pdxArtPlain(S, chain){
+  const t = pdxArtBlocks(chain).filter(b => !b.cont).map(b => b.t).join('\n\n');
+  return t.trim() + '\n\n— ' + S.m.title + ', ' + chain.map(a => pdxPageLabel(S, a.k)).join(', ');
+}
+/* un appui long sur une phrase : la garder (phrase à trous), l'écouter d'ici, la copier */
+function pdxRdSentMenu(S, si, el){
+  const R = S.pdx.rd; const t = R && R.sents[si]; if(!t) return;
+  xSheet(`<div class="crs-sh-h"><span class="crs-sh-ic" style="--c:#7C5CFF">🧩</span><div><b>Cette phrase</b><small>${xEsc(t.slice(0, 90))}${t.length > 90 ? '…' : ''}</small></div></div>
+    <div class="crs-sh-acts"><button type="button" class="crs-act" data-pdxm="cloze">🧩 <span class="crs-txt"><b>En faire une phrase à trous</b><small>À réviser plus tard</small></span></button>
+    <button type="button" class="crs-act" data-pdxm="say">🔊 <span class="crs-txt"><b>Écouter à partir d'ici</b></span></button>
+    <button type="button" class="crs-act" data-pdxm="copy">📋 <span class="crs-txt"><b>Copier la phrase</b></span></button></div>`, (sh) => {
+    sh.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-pdxm]'); if(!b) return; xSheetClose();
+      if(b.dataset.pdxm === 'cloze'){ const A = pdxArtOf(S, R.ref); pdxClozeNew(S, t, A ? A.k : S.cur); }
+      else if(b.dataset.pdxm === 'say') pdxSayStart(S, si);
+      else pdxCopy(t).then(() => pdxToast(S, '📋 Phrase copiée'));
+    });
+  });
+}
+/* l'article sur la page (l'image de sa zone : avec sa photo) */
+async function pdxRdCrop(S, A){
+  const R = S.pdx.rd, btn = R && R.el && R.el.querySelector('.pdx-rd-crop'); if(!btn) return;
+  try{
+    const url = await pdxCropUrl(S, A.k, A.R, 900);
+    if(!R.el || !btn.isConnected) return;
+    if(!url){ btn.remove(); return; }
+    btn.innerHTML = `<img src="${url}" alt="L'article sur la page" draggable="false"><small>Touche l'image pour l'agrandir</small>`;
+  }catch(e){ btn.remove(); }
+}
+/* une zone d'une page → une image (data: URL), w pixels de large */
+async function pdxCropCanvas(S, k, Z, wpx){
+  const pg = S.pages[k]; if(!pg) return null;
+  const ar = pg.ar || S.ar0 || 1.414, zw = Math.max(0.05, Z.x1 - Z.x0), zh = Math.max(0.03, Z.y1 - Z.y0);
+  let scale = Math.min((S.base || 1000) * 4, Math.max(120, wpx / zw));          // la largeur de la page entière, en pixels
+  if(zw * zh * scale * scale > 12e6) scale = Math.sqrt(12e6 / (zw * zh));
+  const cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(zw * scale)); cv.height = Math.max(1, Math.round(Math.min(zh, ar - Z.y0) * scale));
+  const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+  if(S.m.kind === 'pdf' && S.doc){
+    const page = await S.doc.getPage(pg.p), v1 = page.getViewport({ scale:1 });
+    const vp = page.getViewport({ scale:scale / v1.width });
+    await page.render({ canvasContext:cx, viewport:vp, transform:[1, 0, 0, 1, -Z.x0 * scale, -Z.y0 * scale] }).promise;   // seulement la zone
+  } else {
+    const b = await pdvGet(pdvBlobKey(S.id, pg.p)); if(!b) return null;
+    const bm = await createImageBitmap(b), f = bm.width;
+    cx.drawImage(bm, Z.x0 * f, Z.y0 * f, zw * f, zh * f, 0, 0, cv.width, cv.height); try{ bm.close(); }catch(e){}
+  }
+  return cv;
+}
+async function pdxCropUrl(S, k, Z, wpx){ const cv = await pdxCropCanvas(S, k, Z, wpx); if(!cv) return ''; const u = cv.toDataURL('image/jpeg', 0.86); cv.width = cv.height = 0; return u; }
+/* ---------- 6) 🔊 écouter : l'article (et la suite, article après article) — avec les boutons de l'écran verrouillé ---------- */
+function pdxSayStart(S, from){
+  const R = S.pdx.rd; if(!R || !R.sents.length) return;
+  pdxPlayStart(S, { src:'rd', i:Math.max(0, from || 0) });
+}
+/* le lecteur : soit l'article ouvert (src 'rd'), soit tous les articles (src 'all', sans ouvrir l'article) */
+function pdxPlayStart(S, o){
+  pdxPlayStop(S, true);
+  try{ if(LR && LR.S === S) lrStop(true); }catch(e){}
+  const P = S.pdx.play = { src:o.src, i:o.i || 0, on:true, tok:0, rate:+xDev('pdx.rate', 1) || 1, list:o.list || null, li:o.li || 0, sents:null, title:'' };
+  if(P.src === 'rd'){ P.sents = S.pdx.rd.sents; P.title = S.pdx.rd.chain[0].title; P.ref = S.pdx.rd.ref; }
+  else if(o.sents){ P.sents = o.sents; P.title = o.title || ''; }           // ⚡ l'essentiel du jour
+  else pdxPlayLoad(S, P);
+  pdxPlayBar(S); pdxMediaOn(S);
+  pdxPlaySay(S);
+}
+function pdxPlayLoad(S, P){
+  const A = P.list[P.li]; if(!A){ P.sents = []; return; }
+  const ch = pdxRdChain(S, { k:A.k, i:A.i });
+  P.sents = [].concat(...pdxArtBlocks(ch).filter(b => !b.cont).map(b => pdxSents(b.t)));
+  P.title = A.title; P.ref = { k:A.k, i:A.i }; P.i = 0;
+  if(S.pdx.rd && S.pdx.rd.el && (S.pdx.rd.ref.k !== A.k || S.pdx.rd.ref.i !== A.i) && P.view) pdxRdOpen(S, P.ref, { keep:true });
+}
+function pdxPlaySay(S){
+  const P = S.pdx.play; if(!P || !P.on || PDV !== S) return;
+  if(P.i >= P.sents.length){
+    if(P.src === 'all' && P.li + 1 < P.list.length){ P.li++; pdxPlayLoad(S, P); pdxPlayBar(S); pdxMediaMeta(S); }
+    else if(P.src === 'rd' && S.pdx.rd && S.pdx.rd.el){ pdxPlayStop(S); pdxToast(S, '✓ Article écouté jusqu’au bout'); return; }
+    else { pdxPlayStop(S); pdxToast(S, '✓ Tout écouté'); return; }
+  }
+  const tok = ++P.tok, t = P.sents[P.i];
+  pdxPlayMark(S);
+  try{ tbNarr(t, () => { if(S.pdx.play !== P || tok !== P.tok || !P.on) return; P.i++; P.gap = setTimeout(() => pdxPlaySay(S), 160); }, P.rate * (typeof readingRate === 'number' && readingRate > 0 ? readingRate : 1)); }
+  catch(e){ console.warn('écoute', e); pdxPlayStop(S); }
+}
+function pdxPlayMark(S){
+  const P = S.pdx.play, R = S.pdx.rd; if(!P) return;
+  if(P.src === 'ess'){ try{ pdxEssMark(S, P.i); }catch(e){} return; }
+  if(!R || !R.el) return;
+  if(P.src === 'all' && (!P.ref || R.ref.k !== P.ref.k || R.ref.i !== P.ref.i)) return;
+  R.el.querySelectorAll('.pdx-s.cur').forEach(x => x.classList.remove('cur'));
+  const s = R.el.querySelector(`.pdx-s[data-s="${P.i}"]`);
+  if(s){ s.classList.add('cur'); const body = R.el.querySelector('.pdx-rd-body'), r = s.getBoundingClientRect(), br = body.getBoundingClientRect(); if(r.top < br.top + 40 || r.bottom > br.bottom - 80) body.scrollBy({ top:r.top - br.top - br.height * 0.3, behavior:'smooth' }); }
+}
+function pdxPlayToggle(S){
+  const P = S.pdx.play; if(!P) return;
+  if(P.on){ P.on = false; P.tok++; clearTimeout(P.gap); try{ window.speechSynthesis.cancel(); }catch(e){} }
+  else { P.on = true; pdxPlaySay(S); }
+  pdxPlayBar(S); pdxMediaState(S);
+}
+function pdxPlayStep(S, d){
+  const P = S.pdx.play; if(!P) return;
+  P.tok++; clearTimeout(P.gap); try{ window.speechSynthesis.cancel(); }catch(e){}
+  if(P.src === 'all'){
+    const j = P.li + d; if(j < 0 || j >= P.list.length){ pdxToast(S, d < 0 ? 'C’est le premier article.' : 'C’est le dernier article.'); P.on && pdxPlaySay(S); return; }
+    P.li = j; pdxPlayLoad(S, P); pdxMediaMeta(S);
+  } else P.i = Math.max(0, Math.min(P.sents.length - 1, P.i + d * 3));
+  P.on = true; pdxPlayBar(S); pdxPlaySay(S);
+}
+function pdxPlayStop(S, quiet){
+  const P = S.pdx.play; if(!P) return;
+  P.on = false; P.tok++; clearTimeout(P.gap); try{ window.speechSynthesis.cancel(); }catch(e){}
+  S.pdx.play = null;
+  const bar = S.ov.querySelector('.pdx-play'); if(bar) bar.remove();
+  try{ if(P.src === 'ess') pdxEssMark(S, -1); }catch(e){}
+  if(S.pdx.rd && S.pdx.rd.el) S.pdx.rd.el.querySelectorAll('.pdx-s.cur').forEach(x => x.classList.remove('cur'));
+  pdxMediaOff();
+}
+var PDX_RATES = [0.8, 1, 1.2, 1.5];
+function pdxPlayBar(S){
+  const P = S.pdx.play; if(!P) return;
+  let bar = S.ov.querySelector('.pdx-play');
+  if(!bar){
+    bar = document.createElement('div'); bar.className = 'pdx-play'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Écoute');
+    S.ov.appendChild(bar);
+    bar.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-pdxp]'); if(!b) return;
+      const a = b.dataset.pdxp;
+      if(a === 'tog') pdxPlayToggle(S); else if(a === 'prev') pdxPlayStep(S, -1); else if(a === 'next') pdxPlayStep(S, 1); else if(a === 'x') pdxPlayStop(S);
+      else if(a === 'rate'){ const i = (PDX_RATES.indexOf(P.rate) + 1) % PDX_RATES.length; P.rate = PDX_RATES[i]; xDevSet('pdx.rate', P.rate); pdxPlayBar(S); }
+      else if(a === 'open' && P.ref) pdxRdOpen(S, P.ref);
+    });
+  }
+  bar.innerHTML = `<button type="button" class="pdv-ib" data-pdxp="prev" aria-label="${P.src === 'all' ? 'Article précédent' : 'Reculer'}">⏮</button><button type="button" class="pdv-ib pdx-pl-t" data-pdxp="tog" aria-label="${P.on ? 'Pause' : 'Lecture'}">${P.on ? '⏸' : '▶'}</button><button type="button" class="pdv-ib" data-pdxp="next" aria-label="${P.src === 'all' ? 'Article suivant' : 'Avancer'}">⏭</button>
+    <button type="button" class="pdx-pl-n" data-pdxp="open" title="Ouvrir l'article"><small>${P.src === 'all' ? `🎧 ${P.li + 1} / ${P.list.length}` : P.src === 'ess' ? `⚡ ${Math.min(P.i + 1, P.sents.length)} / ${P.sents.length}` : '🔊 L’article'}</small><b>${xEsc(P.title || '')}</b></button>
+    <button type="button" class="pdv-ib pdx-pl-r" data-pdxp="rate" aria-label="Vitesse">${String(P.rate).replace('.', ',')}×</button><button type="button" class="pdv-ib" data-pdxp="x" aria-label="Arrêter l'écoute">✕</button>`;
+}
+function pdxPlayPaint(S){ pdxPlayBar(S); }
+/* 🎧 tous les articles (depuis la page où on est, ou un article choisi) */
+async function pdxListenAll(S, from){
+  pdxToast(S, '🎧 Je prépare les articles…');
+  await pdxArtsBuild(S);
+  const L = pdxArtsList(S.pdx.arts).filter(a => !a.prev);
+  if(!L.length){ pdxToast(S, 'Pas d’articles trouvés : utilise 🔊 Écouter (la page).', 3200); return; }
+  let li = 0;
+  if(from){ li = Math.max(0, L.findIndex(a => a.k === from.k && a.i === from.i)); }
+  else { const j = L.findIndex(a => a.k >= S.cur); li = j < 0 ? 0 : j; }
+  pdxPlayStart(S, { src:'all', list:L, li });
+  if(S.pdx.play) S.pdx.play.view = !!(S.pdx.rd && S.pdx.rd.el);
+}
+/* l'écran verrouillé, le casque : la session multimédia (un son muet la garde ouverte) */
+var PDX_SILENT = null;
+function pdxMediaOn(S){
+  try{
+    if(!PDX_SILENT){
+      const n = 8000, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, s) => { for(let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+      w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+      PDX_SILENT = new Audio(URL.createObjectURL(new Blob([b], { type:'audio/wav' }))); PDX_SILENT.loop = true; PDX_SILENT.volume = 0.01;
+    }
+    PDX_SILENT.play().catch(() => {});
+  }catch(e){}
+  if(!('mediaSession' in navigator)) return;
+  pdxMediaMeta(S);
+  const ms = navigator.mediaSession, h = (a, f) => { try{ ms.setActionHandler(a, f); }catch(e){} };
+  h('play', () => { const P = S.pdx.play; if(P && !P.on) pdxPlayToggle(S); });
+  h('pause', () => { const P = S.pdx.play; if(P && P.on) pdxPlayToggle(S); });
+  h('nexttrack', () => pdxPlayStep(S, 1)); h('previoustrack', () => pdxPlayStep(S, -1));
+  h('seekforward', () => { const P = S.pdx.play; if(P){ P.tok++; try{ speechSynthesis.cancel(); }catch(e){} P.i = Math.min(P.sents.length - 1, P.i + 1); pdxPlaySay(S); } });
+  h('seekbackward', () => { const P = S.pdx.play; if(P){ P.tok++; try{ speechSynthesis.cancel(); }catch(e){} P.i = Math.max(0, P.i - 1); pdxPlaySay(S); } });
+  h('stop', () => pdxPlayStop(S));
+  pdxMediaState(S);
+}
+function pdxMediaMeta(S){
+  const P = S.pdx.play; if(!P || !('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
+  try{ navigator.mediaSession.metadata = new MediaMetadata({ title:P.title || S.m.title, artist:S.m.title, album:'AllInOneVision · La Tablette', artwork:[{ src:'./icon-192.png?v=11', sizes:'192x192', type:'image/png' }, { src:'./icon-512.png?v=11', sizes:'512x512', type:'image/png' }] }); }catch(e){}
+}
+function pdxMediaState(S){ try{ const P = S.pdx.play; navigator.mediaSession.playbackState = P && P.on ? 'playing' : 'paused'; if(PDX_SILENT){ if(P && P.on) PDX_SILENT.play().catch(() => {}); else PDX_SILENT.pause(); } }catch(e){} }
+function pdxMediaOff(){
+  try{ if(PDX_SILENT) PDX_SILENT.pause(); }catch(e){}
+  if(!('mediaSession' in navigator)) return;
+  try{ ['play', 'pause', 'nexttrack', 'previoustrack', 'seekforward', 'seekbackward', 'stop'].forEach(a => { try{ navigator.mediaSession.setActionHandler(a, null); }catch(e){} }); navigator.mediaSession.playbackState = 'none'; navigator.mediaSession.metadata = null; }catch(e){}
+}
+/* ---------- 7) 🌐 la traduction côte à côte (l'IA si ta clé Claude est réglée, sinon le traducteur habituel) ---------- */
+async function pdxTrToggle(S){
+  const R = S.pdx.rd; if(!R || !R.el) return;
+  R.tr = !R.tr;
+  const art = R.el.querySelector('.pdx-rd-art'); art.classList.toggle('pdx-tr-on', R.tr);
+  const b = R.el.querySelector('[data-pdxr="tr"]'); if(b){ b.classList.toggle('on', R.tr); b.setAttribute('aria-pressed', String(R.tr)); }
+  if(!R.tr){ art.querySelectorAll('.pdx-ar').forEach(x => x.remove()); return; }
+  const P = [...art.querySelectorAll('.pdx-p')].filter(p => (p.dataset.tr || '').trim());
+  P.forEach(p => { const d = document.createElement('div'); d.className = 'pdx-ar'; d.dir = 'rtl'; d.lang = 'ar'; d.innerHTML = '<span class="pdx-ar-w">…</span>'; p.insertAdjacentElement('afterend', d); });
+  const key = 'tr|' + S.id + '|' + R.ref.k + '.' + R.ref.i;
+  let C = null; try{ C = await pdxGet(key); }catch(e){}
+  C = C && typeof C === 'object' ? C : {};
+  const texts = P.map(p => p.dataset.tr), need = texts.filter(t => !C[t]);
+  const put = () => P.forEach((p, i) => { const d = p.nextElementSibling; if(d && d.classList.contains('pdx-ar') && C[texts[i]]) d.textContent = C[texts[i]]; });
+  put();
+  if(!need.length) return;
+  if(navigator.onLine === false){ pdxToast(S, '📴 Pas de connexion : la traduction attendra.'); return; }
+  try{
+    if(typeof aiReady === 'function' && aiReady()){
+      for(let a = 0; a < need.length; a += 12){
+        const part = need.slice(a, a + 12);
+        const t = await aiCall({ max:4000, temp:.2, system:"Tu traduis des articles de presse du français vers l'arabe standard moderne, fidèlement et naturellement. Réponds UNIQUEMENT avec un tableau JSON de chaînes, une traduction par paragraphe, dans le même ordre.", msgs:[{ role:'user', content:JSON.stringify(part) }] });
+        const arr = aiJson(t); if(Array.isArray(arr)) part.forEach((x, i) => { if(arr[i]) C[x] = String(arr[i]); });
+        put(); if(!R.tr || !R.el) break;
+      }
+    } else {
+      for(const x of need){
+        if(!R.tr || !R.el) break;
+        const parts = []; let cur = '';                                    // les traducteurs gratuits : 480 caractères au plus par demande
+        pdxSents(x).forEach(z => { if(cur && cur.length + z.length > 450){ parts.push(cur); cur = ''; } cur += (cur ? ' ' : '') + z; });
+        if(cur) parts.push(cur);
+        const out = [];
+        for(const q of parts){ const t = await tbMtText(q.slice(0, 480)); if(!t){ out.length = 0; break; } out.push(t); }
+        if(out.length) C[x] = out.join(' ');
+        put();
+      }
+    }
+  }catch(e){ pdxToast(S, '🌐 ' + ((e && e.message) || 'traduction impossible')); }
+  try{ await pdxPut(key, C); }catch(e){}
+  P.forEach((p, i) => { const d = p.nextElementSibling; if(d && d.classList.contains('pdx-ar') && !C[texts[i]]) d.innerHTML = '<span class="pdx-ar-w">—</span>'; });
+  if(R.tr && R.el && !texts.some(t => C[t])) pdxToast(S, '🌐 Pas de traduction pour l’instant (pas de connexion, ou les traducteurs gratuits ne répondent plus aujourd’hui).', 4200);
+}
+/* ---------- 8) les liens sur la page : « suite page 12 », sites, e-mails, téléphones (et les liens du PDF lui-même) ---------- */
+var PDX_LK = [
+  ['page', /\b(?:suite|lire|voir|retrouvez|lire aussi|lire la suite|suite en|à lire|notre dossier)\b[^\n.;]{0,16}?\b(?:pages?|p\.)\s*(\d{1,3})\b/gi],
+  ['page', /\(\s*(?:voir\s+|lire\s+)?(?:page|p\.)\s*(\d{1,3})\s*\)/gi],
+  ['mail', /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g],
+  ['url', /\b(?:https?:\/\/|www\.)[^\s<>"«»]+[^\s<>"«».,;:!?)\]]/gi],
+  ['url', /\b(?<![@\w.-])[a-z0-9][a-z0-9-]{1,40}\.(?:fr|com|org|net|ma|be|ch|eu|info|gouv\.fr|io|tv)(?:\/[^\s<>"«»]*[^\s<>"«».,;:!?)\]])?\b/gi],
+  ['tel', /(?:\+33|\+212|\b0)\s?[1-9](?:[\s.\-]?\d{2}){4}\b/g],
+];
+function pdxLinks(S, pg){
+  const old = pg.sh.querySelector('.pdx-lk'); if(old) old.remove();
+  if(!pg.tl || !pg.tl.length) return;
+  const P = pdvPageText(pg), t = P.t, ar = pg.ar || S.ar0 || 1.414, found = [];
+  const J = (c) => { let lo = 0, hi = P.at.length - 1, r = 0; while(lo <= hi){ const m = (lo + hi) >> 1; if(P.at[m] <= c){ r = m; lo = m + 1; } else hi = m - 1; } return r; };
+  PDX_LK.forEach(([kind, re]) => {
+    re.lastIndex = 0; let m;
+    while((m = re.exec(t))){
+      const a = m.index, z = a + m[0].length;
+      if(found.some(f => a < f.z && z > f.a)) continue;
+      let href = '', k = -1;
+      if(kind === 'page'){ const N = +m[1]; k = S.pages.findIndex(x => x.p === N); if(k < 0 || k === pg.k) continue; }
+      else if(kind === 'mail') href = 'mailto:' + m[0];
+      else if(kind === 'tel') href = 'tel:' + m[0].replace(/[^\d+]/g, '');
+      else href = /^https?:/i.test(m[0]) ? m[0] : 'https://' + m[0].replace(/^\/+/, '');
+      found.push({ kind, a, z, href, k, txt:m[0] });
+    }
+  });
+  const lay = document.createElement('div'); lay.className = 'pdx-lk';
+  found.forEach(f => {
+    const j0 = J(f.a), j1 = J(Math.max(f.a, f.z - 1)), lines = [];
+    for(let j = j0; j <= j1; j++){ const it = P.E[j]; if(!it) continue; const L = lines.find(l => Math.abs(l.y - it.y) < it.h * 0.5); if(L){ L.x0 = Math.min(L.x0, it.x); L.x1 = Math.max(L.x1, it.x + it.w); L.h = Math.max(L.h, it.h); } else lines.push({ x0:it.x, x1:it.x + it.w, y:it.y, h:it.h }); }
+    lines.forEach(l => {
+      const b = document.createElement(f.kind === 'page' ? 'button' : 'a'); b.className = 'pdx-lkb ' + f.kind;
+      if(f.kind === 'page'){ b.type = 'button'; b.dataset.k = f.k; b.title = 'Aller à la ' + pdxPageLabel(S, f.k); }
+      else { b.href = f.href; b.target = '_blank'; b.rel = 'noopener noreferrer'; b.title = f.kind === 'mail' ? 'Écrire à ' + f.txt : f.kind === 'tel' ? 'Appeler ' + f.txt : 'Ouvrir ' + f.txt; }
+      b.setAttribute('aria-label', b.title);
+      b.style.cssText = `left:${(l.x0 * 100).toFixed(2)}%;top:${(l.y / ar * 100).toFixed(2)}%;width:${((l.x1 - l.x0) * 100).toFixed(2)}%;height:${(l.h * 1.12 / ar * 100).toFixed(2)}%`;
+      lay.appendChild(b);
+    });
+  });
+  (pg.ann || []).forEach(an => {
+    const b = document.createElement(an.k >= 0 ? 'button' : 'a'); b.className = 'pdx-lkb pdf';
+    if(an.k >= 0){ b.type = 'button'; b.dataset.k = an.k; b.title = 'Aller à la ' + pdxPageLabel(S, an.k); } else { b.href = an.url; b.target = '_blank'; b.rel = 'noopener noreferrer'; b.title = 'Ouvrir ' + an.url; }
+    b.setAttribute('aria-label', b.title);
+    b.style.cssText = `left:${(an.x0 * 100).toFixed(2)}%;top:${(an.y0 / ar * 100).toFixed(2)}%;width:${((an.x1 - an.x0) * 100).toFixed(2)}%;height:${((an.y1 - an.y0) / ar * 100).toFixed(2)}%`;
+    lay.appendChild(b);
+  });
+  if(!lay.children.length) return;
+  lay.addEventListener('click', (e) => {
+    const b = e.target.closest('button.pdx-lkb'); if(!b) return;
+    e.preventDefault(); e.stopPropagation();
+    const k = +b.dataset.k; if(k >= 0){ pdvGo(S, k); pdxToast(S, '📄 ' + pdxPageLabel(S, k)); }
+  });
+  pg.sh.appendChild(lay);
+}
+/* les liens du PDF lui-même (sommaire cliquable, adresses) */
+async function pdxPdfLinks(S, pg){
+  if(pg.annT || S.m.kind !== 'pdf' || !S.doc) return;
+  pg.annT = 1;
+  try{
+    const page = await S.doc.getPage(pg.p), v = page.getViewport({ scale:1 }), L = await page.getAnnotations({ intent:'display' }), out = [];
+    for(const a of L || []){
+      if(a.subtype !== 'Link' || !a.rect) continue;
+      const r = v.convertToViewportRectangle(a.rect), x0 = Math.min(r[0], r[2]) / v.width, x1 = Math.max(r[0], r[2]) / v.width, y0 = Math.min(r[1], r[3]) / v.width, y1 = Math.max(r[1], r[3]) / v.width;
+      let k = -1, url = '';
+      if(a.url && /^(https?:|mailto:)/i.test(a.url)) url = a.url;
+      else if(a.dest){ try{ const d = typeof a.dest === 'string' ? await S.doc.getDestination(a.dest) : a.dest; if(d && d[0]){ const i = await S.doc.getPageIndex(d[0]); k = S.pages.findIndex(x => x.p === i + 1); } }catch(e){} }
+      if(url || k >= 0) out.push({ x0, x1, y0, y1, url, k });
+    }
+    pg.ann = out;
+    if(out.length && PDV === S) pdxLinks(S, pg);
+  }catch(e){}
+}
+
+/* ============ 👀 1.0.68 : DOUBLE PAGE, ZOOM SUR UNE COLONNE, LOUPE ============ */
+/* ---------- 📖 la double page (grand écran) : la une seule, puis 2-3, 4-5… comme un journal ouvert ---------- */
+function pdxSpreadSet(S, on, quiet){
+  if(on && pdvNarrow()){ if(!quiet) pdxToast(S, '📖 La double page est faite pour les grands écrans : agrandis la fenêtre (ou tourne la tablette).', 3400); return; }
+  S.pdx.spread = !!on; xDevSet(PDX_DEV.spread, on ? 1 : null);
+  S.ov.classList.toggle('pdx-spread', !!on);
+  const wrap = S.wrap || S.ov.querySelector('#pdvPages');
+  if(wrap){ wrap.querySelectorAll('.pdx-brk').forEach(x => x.remove()); if(on && S.pages[0] && S.pages[0].el) S.pages[0].el.insertAdjacentHTML('afterend', '<div class="pdx-brk" aria-hidden="true"></div>'); }
+  if(S.pages.length){ const k = S.cur; pdvSetZoom(S, S.fit ? { fit:S.fit, force:true } : { pct:S.pct, force:true }); setTimeout(() => pdvGo(S, k, true), 60); }
+  if(!quiet) pdxToast(S, on ? '📖 Double page : ← → tournent deux pages à la fois (D pour revenir)' : '📄 Une page à la fois');
+}
+(function pdxViewHooks(){
+  try{
+    const fw0 = pdvFitW;
+    pdvFitW = function(S){ if(S && S.pdx && S.pdx.spread && !pdvNarrow()) return Math.max(160, Math.floor((S.body.clientWidth - 64) / 2)); return fw0.apply(this, arguments); };
+    const go0 = pdvGo;
+    pdvGo = function(S, k, instant){
+      try{
+        if(S && S.pdx && S.pdx.spread && S.pages.length && (k === S.cur - 1 || k === S.cur + 1)){
+          const top = (x) => S.pages[x].el.offsetTop, t0 = top(S.cur);
+          if(k > S.cur){ let j = S.cur; while(j < S.pages.length - 1 && top(j) === t0) j++; k = top(j) === t0 ? S.cur : j; }
+          else { let j = S.cur; while(j > 0 && top(j) === t0) j--; if(top(j) !== t0){ const t1 = top(j); while(j > 0 && top(j - 1) === t1) j--; } k = j; }
+        }
+      }catch(e){}
+      return go0.call(this, S, k, instant);
+    };
+    if(go0.__navWrapped) pdvGo.__navWrapped = true;
+  }catch(e){ console.warn('double page', e); }
+})();
+/* ---------- 🎯 zoom sur une colonne : la colonne touchée prend toute la largeur ---------- */
+async function pdxColZoom(S, pg, fx, fy){
+  const E = await pdxItems(S, pg);
+  if(!E.length){ pdxToast(S, 'Pas de texte ici : je ne vois pas de colonne.'); return; }
+  const segs = pdxSegs(E);
+  const near = segs.filter(s => fx >= s.x0 - 0.012 && fx <= s.x1 + 0.012).sort((a, b) => Math.abs(a.y + a.h / 2 - fy) - Math.abs(b.y + b.h / 2 - fy))[0];
+  if(!near){ pdxToast(S, 'Touche une ligne de texte.'); return; }
+  const w0 = near.x1 - near.x0;
+  const col = segs.filter(s => { const ov = Math.min(s.x1, near.x1) - Math.max(s.x0, near.x0); return ov > Math.min(s.x1 - s.x0, w0) * 0.5 && s.x1 - s.x0 < w0 * 1.6 && Math.abs(s.y - near.y) < 0.45; });
+  const x0 = Math.min(...col.map(s => s.x0)), x1 = Math.max(...col.map(s => s.x1));
+  const W = Math.round((S.body.clientWidth - 28) / Math.max(0.08, (x1 - x0) + 0.016));
+  if(S.pdx.mode === 'col') pdxModeSet(S, '');
+  pdvSetZoom(S, { W });
+  pdxToast(S, '🎯 La colonne en grand · Ctrl 2 (ou le zoom « Largeur de la page ») pour revenir', 3000);
+  await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  const r = pg.sh.getBoundingClientRect(), br = S.body.getBoundingClientRect();
+  S.body.scrollLeft += (r.left + (x0 - 0.008) * r.width) - br.left - 12;
+  S.body.scrollTop += (r.top + fy * r.width) - (br.top + br.height * 0.32);
+  setTimeout(() => pdvSeen(S), 120);
+}
+/* ---------- 🔍 la loupe : souris (survol) ou doigt (appui long, puis glisser) ---------- */
+function pdxLoupeSet(S, on){
+  S.pdx.loupe = !!on; S.ov.classList.toggle('pdx-loupe-on', !!on);
+  const b = S.ov.querySelector('[data-pdx="loupe"]'); if(b) b.classList.toggle('on', !!on);
+  if(!on){ if(S.pdx.lp){ S.pdx.lp.off(); S.pdx.lp = null; } return; }
+  if(S.pdx.lp) return;
+  const el = document.createElement('div'); el.className = 'pdx-loupe'; el.hidden = true; el.innerHTML = '<canvas></canvas>'; S.ov.appendChild(el);
+  const cv = el.querySelector('canvas'), D = 190, dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = cv.height = Math.round(D * dpr);
+  const L = S.pdx.lp = { el, cv, on:false, touch:null, raf:0, x:0, y:0, hi:new Map() };
+  const draw = () => {
+    L.raf = 0;
+    const pg = S.pages.find(x => { const q = x.sh.getBoundingClientRect(); return L.x >= q.left && L.x <= q.right && L.y >= q.top && L.y <= q.bottom; });
+    if(!pg || !L.on){ el.hidden = true; return; }
+    const q = pg.sh.getBoundingClientRect(), Z = +xDev(PDX_DEV.loupe, 2.4) || 2.4;
+    const hi = L.hi.get(pg.k), src = hi && hi.w === Math.round(q.width) ? hi.cv : pg.sh.querySelector('canvas');
+    if(!src || !src.width){ el.hidden = true; return; }
+    const k = src.width / q.width, cx = (L.x - q.left) * k, cy = (L.y - q.top) * k, half = D / 2 / Z * k;
+    const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height);
+    try{ g.drawImage(src, cx - half, cy - half, half * 2, half * 2, 0, 0, cv.width, cv.height); }catch(e){}
+    const oy = L.touch ? -D * 0.75 : 0;
+    el.style.left = Math.round(L.x - D / 2) + 'px'; el.style.top = Math.round(L.y - D / 2 + oy) + 'px'; el.hidden = false;
+    if(!hi || hi.w !== Math.round(q.width)) pdxLoupeHi(S, pg, Math.round(q.width), Z);
+  };
+  const at = (x, y) => { L.x = x; L.y = y; if(!L.raf) L.raf = requestAnimationFrame(draw); };
+  const mm = (e) => { if(e.pointerType !== 'mouse') return; if(!e.target.closest || !e.target.closest('.pdv-sheet')){ L.on = false; el.hidden = true; return; } L.on = true; at(e.clientX, e.clientY); };
+  const ml = () => { L.on = false; el.hidden = true; };
+  let hold = 0, sx = 0, sy = 0;
+  const ts = (e) => { if(e.touches.length !== 1 || !e.target.closest('.pdv-sheet')) return; const t = e.touches[0]; sx = t.clientX; sy = t.clientY; clearTimeout(hold); hold = setTimeout(() => { L.touch = true; L.on = true; at(sx, sy); try{ haptic('tap'); }catch(x){} }, 280); };
+  const tm = (e) => { const t = e.touches[0]; if(!t) return; if(L.touch){ e.preventDefault(); at(t.clientX, t.clientY); } else if(Math.hypot(t.clientX - sx, t.clientY - sy) > 9) clearTimeout(hold); };
+  const te = () => { clearTimeout(hold); if(L.touch){ L.touch = null; L.on = false; el.hidden = true; S.noClickUntil = Date.now() + 400; } };
+  S.body.addEventListener('pointermove', mm); S.body.addEventListener('pointerleave', ml);
+  S.body.addEventListener('touchstart', ts, { passive:true }); S.body.addEventListener('touchmove', tm, { passive:false }); S.body.addEventListener('touchend', te); S.body.addEventListener('touchcancel', te);
+  L.off = () => { S.body.removeEventListener('pointermove', mm); S.body.removeEventListener('pointerleave', ml); S.body.removeEventListener('touchstart', ts); S.body.removeEventListener('touchmove', tm); S.body.removeEventListener('touchend', te); S.body.removeEventListener('touchcancel', te); el.remove(); L.hi.forEach(h => { try{ h.cv.width = h.cv.height = 0; }catch(e){} }); };
+  pdxToast(S, pdvCoarse() ? '🔍 Loupe : appuie longtemps sur la page, puis glisse le doigt' : '🔍 Loupe : passe la souris sur la page (M pour l’enlever)', 3000);
+}
+/* un dessin plus fin de la page, pour une loupe bien nette (gardé pour 3 pages au plus) */
+async function pdxLoupeHi(S, pg, w, Z){
+  const L = S.pdx.lp; if(!L || L.busy) return;
+  L.busy = true;
+  try{
+    const dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.min(pdvCoarse() ? 1800 : 2600, Math.round(w * dpr * Z)), H = Math.round(W * (pg.ar || S.ar0 || 1.414));
+    if(W * H > 16e6) return;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+    if(S.m.kind === 'pdf' && S.doc){ const page = await S.doc.getPage(pg.p), v1 = page.getViewport({ scale:1 }); await page.render({ canvasContext:g, viewport:page.getViewport({ scale:W / v1.width }) }).promise; }
+    else { const b = await pdvGet(pdvBlobKey(S.id, pg.p)); if(!b) return; const bm = await createImageBitmap(b); g.drawImage(bm, 0, 0, W, H); try{ bm.close(); }catch(e){} }
+    if(S.pdx.lp !== L){ cv.width = cv.height = 0; return; }
+    L.hi.set(pg.k, { w, cv });
+    if(L.hi.size > 2){ const k0 = [...L.hi.keys()][0]; const h = L.hi.get(k0); h.cv.width = h.cv.height = 0; L.hi.delete(k0); }
+  }catch(e){} finally { L.busy = false; }
+}
+
+/* ============ 🔤 1.0.68 : LE TEXTE DU PDF — corriger, partager, exporter, tableaux, chercher partout ============ */
+var PDX_PUT0 = null, PDX_OQ = [], PDX_OQB = false, PDX_OF = new Set();
+(function pdxHooks(){
+  try{
+    const ti0 = pdvTbInit;
+    pdvTbInit = function(S){ try{ if(S && PDV === S && !S.pdx) pdxInit(S); }catch(e){ console.warn('pdx', e); } return ti0.apply(this, arguments); };
+    const lay0 = pdvLayout;
+    pdvLayout = function(S, pg){ try{ if(S && S.pdx) pdxFixApply(S, pg); }catch(e){} const r = lay0.apply(this, arguments); try{ if(S && S.pdx) pdxAfterLayout(S, pg); }catch(e){ console.warn('pdx page', e); } return r; };
+    const ix0 = pdvIndexPage;
+    pdvIndexPage = async function(S, pg){ const r = await ix0.apply(this, arguments); try{ if(S && S.pdx) pdxFixApply(S, pg); }catch(e){} return r; };
+    const put0 = pdvPut;
+    pdvPut = async function(key, val){ const r = await put0.apply(this, arguments); try{ const o = typeof key === 'string' ? pdxOcrKeyParse(key) : null; if(o && val && Array.isArray(val.w)) pdxOcrSaved(o, val); }catch(e){} return r; };
+    PDX_PUT0 = put0;
+    const get0 = pdvGet;
+    pdvGet = async function(key){ const v = await get0.apply(this, arguments); if(v != null || typeof key !== 'string') return v; try{ const o = pdxOcrKeyParse(key); if(o) return await pdxOcrFetch(o, key); }catch(e){} return v; };
+    const rd0 = pdvRender;
+    pdvRender = async function(S, pg){ const r = await rd0.apply(this, arguments); try{ if(S && S.pdx && PDV === S && pg && pg.st === 'done'){ pdxAnnPaint(S, pg); if(pg.k === 0) pdxCovFromPage(S, pg); } }catch(e){} return r; };
+    const rk0 = pdvR2Keys;
+    pdvR2Keys = function(e){ const L = rk0.apply(this, arguments); try{ if(e && e.r2 && e.ocr) Object.keys(e.ocr).forEach(g => (e.ocr[g] || []).forEach(p => L.push(e.r2 + '-ocr' + g + '-' + p + '.vv'))); }catch(x){} return L; };
+    const rm0 = pdvRemoveKeys;
+    pdvRemoveKeys = async function(id){ const r = await rm0.apply(this, arguments); try{ for(const k of ['idx|' + id, 'cov|' + id, 'ess|' + id]) await pdxDel(k); const pre = pdxKey('tr|' + id + '|'), keys = await tbStore('img', 'readonly', os => os.getAllKeys()); for(const k of keys || []) if(typeof k === 'string' && k.startsWith(pre)) await pdvDelKey(k); PDXI.loaded = false; }catch(e){} return r; };
+  }catch(e){ console.warn('pdx hooks', e); }
+})();
+/* après le texte posé sur une page : ses liens, ses notes, et son texte dans l'index « chercher partout » */
+function pdxAfterLayout(S, pg){
+  pdxLinks(S, pg);
+  pdxPdfLinks(S, pg);
+  try{ pdxAnnPaint(S, pg); }catch(e){}
+  pdxIdxPageSoon(S, pg);
+}
+/* ---------- ✏️ corriger le texte lu (gardé, et partagé avec tes autres appareils) ---------- */
+function pdxFixAll(id){ const v = xGet('pdxFix.' + id, null); return Array.isArray(v) ? v : []; }
+function pdxFixApply(S, pg){
+  const L = pdxFixAll(S.id); if(!L.length) return 0;
+  const v = L.length + ':' + (L[L.length - 1].at || 0), mine = L.filter(f => f.p === pg.p);
+  let n = 0;
+  [['tl', pg.tl], ['ix', pg.ix]].forEach(([nm, E]) => {
+    if(!E || !E.length || E['_fx'] === v) return;
+    mine.forEach(f => {
+      let best = -1, bd = 1e9;
+      E.forEach((it, j) => {
+        if(!it || !it.t) return;
+        const has = it.t === f.f || (it.t.length > f.f.length && new RegExp('(^|[^\\p{L}])' + f.f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}])', 'u').test(it.t));
+        if(!has) return;
+        const inside = f.x >= it.x - 0.004 && f.x <= it.x + it.w + 0.004 && f.y >= it.y - it.h * 0.6 && f.y <= it.y + it.h * 0.6;
+        const d = inside ? 0 : Math.hypot(it.x - f.x, it.y - f.y);
+        if(d < bd){ bd = d; best = j; }
+      });
+      if(best < 0 || bd > 0.02) return;
+      const it = E[best];
+      if(it.t === f.f) it.t = f.t;
+      else it.t = it.t.replace(new RegExp('(^|[^\\p{L}])' + f.f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}])', 'u'), (m, a) => a + f.t);
+      n++;
+    });
+    Object.defineProperty(E, '_fx', { value:v, writable:true, configurable:true });
+  });
+  if(n){ pg.lrI = null; pg.lrE = null; }
+  return n;
+}
+function pdxFixEdit(S, pg, j, sp){
+  const it = pg.tl && pg.tl[j]; if(!it) return;
+  document.querySelectorAll('.pdx-fixed-ed').forEach(x => x.remove());
+  const L = pdxFixAll(S.id), was = L.find(f => f.p === pg.p && f.t === it.t && Math.abs(f.x - it.x) < 0.005 && Math.abs(f.y - it.y) < 0.01);
+  const r = sp.getBoundingClientRect(), ed = document.createElement('div'); ed.className = 'pdx-fixed-ed pdx-float';
+  ed.innerHTML = `<input type="text" value="${xEsc(it.t)}" spellcheck="true" autocapitalize="off" aria-label="Le mot corrigé"><button type="button" data-f="ok" aria-label="Garder la correction">✓</button>${was ? `<button type="button" data-f="undo" title="Revenir à « ${xEsc(was.f)} »" aria-label="Annuler la correction">↩</button>` : ''}<button type="button" data-f="x" aria-label="Annuler">✕</button>`;
+  ed.style.left = Math.round(Math.max(8, Math.min(window.innerWidth - 280, r.left - 8))) + 'px'; ed.style.top = Math.round(Math.min(window.innerHeight - 60, r.bottom + 8)) + 'px';
+  document.body.appendChild(ed);
+  const inp = ed.querySelector('input'); setTimeout(() => { inp.focus(); inp.select(); }, 20);
+  const done = (save, undo) => {
+    ed.remove();
+    let L2 = pdxFixAll(S.id);
+    if(undo && was){ L2 = L2.filter(f => f !== was && !(f.p === was.p && f.at === was.at)); it.t = was.f; }
+    else if(save){
+      const v = inp.value.replace(/\s+/g, ' ').trim(); if(!v || v === it.t) return;
+      const base = was ? was.f : it.t;
+      L2 = L2.filter(f => !(f.p === pg.p && Math.abs(f.x - it.x) < 0.005 && Math.abs(f.y - it.y) < 0.01));
+      L2.push({ p:pg.p, x:+it.x.toFixed(4), y:+it.y.toFixed(4), f:base, t:v, at:Date.now() });
+      it.t = v;
+    } else return;
+    xSet('pdxFix.' + S.id, L2.slice(-3000));
+    pg.lrI = null; pg.lrE = null;
+    if(pg.ix){ try{ delete pg.ix._fx; }catch(e){} pdxFixApply(S, pg); }
+    if(pg.tl) try{ delete pg.tl._fx; }catch(e){}
+    pdvLayout(S, pg);
+    if(pg.scan && pg.tl) PDX_PUT0 && PDX_PUT0(pdvOcrKey(S.id, pg.p), { w:pg.tl, at:Date.now() }).then(() => pdxOcrUpSoon(S.id, pg.p));
+    if(S.pdx.arts){ S.pdx.arts.done = false; }
+    pdxIdxPage(S, pg, true);
+    pdxToast(S, undo ? '↩ Mot rétabli' : '✓ Corrigé : « ' + it.t + ' » (gardé, sur tous tes appareils)');
+  };
+  ed.addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if(b) done(b.dataset.f === 'ok', b.dataset.f === 'undo'); });
+  inp.addEventListener('keydown', (e) => { if(e.key === 'Enter'){ e.preventDefault(); done(true); } else if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); ed.remove(); } });
+  S.pdx.offs.push(() => ed.remove());
+}
+/* ---------- ☁️ le texte lu des pages scannées voyage avec le PDF (chiffré, dans ton R2) ---------- */
+function pdxOcrKeyParse(key){
+  const a = nsKey('tbpdfocr-pd') + '|', b = nsKey('tbpdfocr') + '|';
+  let g = '', rest = '';
+  if(key.startsWith(a)){ g = 'pd'; rest = key.slice(a.length); } else if(key.startsWith(b)){ g = 'ts'; rest = key.slice(b.length); } else return null;
+  const i = rest.lastIndexOf('|'); if(i < 0) return null;
+  const p = +rest.slice(i + 1); return p ? { g, id:rest.slice(0, i), p } : null;
+}
+function pdxOcrSaved(o, val){
+  const S = PDV;
+  if(S && S.id === o.id){ if(S.pdx && S.pdx.arts) S.pdx.arts.done = false; const pg = S.pages.find(x => x.p === o.p); if(pg) pdxIdxPage(S, pg, true); }
+  pdxOcrUpSoon(o.id, o.p, o.g);
+}
+function pdxOcrUpSoon(id, p, g){ PDX_OQ.push({ id, p, g:g || (tbOcrEng() === 'paddle' ? 'pd' : 'ts') }); setTimeout(pdxOcrUpPump, 1500); }
+async function pdxOcrUpPump(){
+  if(PDX_OQB) return; PDX_OQB = true;
+  try{
+    while(PDX_OQ.length){
+      const q = PDX_OQ.shift(), e = pdvCloudOf(q.id);
+      if(!e || e.gone || !e.r2 || !e.k || !r2Ready() || navigator.onLine === false) continue;
+      const key = q.g === 'pd' ? nsKey('tbpdfocr-pd') + '|' + q.id + '|' + q.p : nsKey('tbpdfocr') + '|' + q.id + '|' + q.p;
+      const v = await pdvGetLocal(key); if(!v || !Array.isArray(v.w)) continue;
+      const k = await crypto.subtle.importKey('raw', pdvUnB64(e.k), { name:'AES-GCM' }, false, ['encrypt']);
+      const sealed = await pdvSeal(new Blob([JSON.stringify({ w:v.w, at:v.at || Date.now() })], { type:'application/json' }), k);
+      await r2UploadFile({ file:new File([sealed], 'ocr.vv', { type:'application/octet-stream' }), path:e.r2 + '-ocr' + q.g + '-' + q.p + '.vv' }, () => {});
+      const e2 = pdvCloudOf(q.id); if(!e2 || e2.gone) continue;
+      const O = Object.assign({}, e2.ocr || {}); O[q.g] = [...new Set((O[q.g] || []).concat(q.p))].sort((a, b) => a - b);
+      pdvCloudPatch(q.id, { ocr:O });
+    }
+  }catch(err){ console.warn('ocr ☁️', err); }
+  finally { PDX_OQB = false; }
+}
+async function pdvGetLocal(key){ try{ return await tbStore('img', 'readonly', os => os.get(key)) || null; }catch(e){ return null; } }
+/* les pages déjà lues sur cet appareil, pas encore envoyées (au démarrage d'un PDF) */
+async function pdxOcrPump(){
+  if(!r2Ready() || navigator.onLine === false) return;
+  try{
+    const keys = await tbStore('img', 'readonly', os => os.getAllKeys()); let n = 0;
+    for(const k of keys || []){
+      if(typeof k !== 'string') continue;
+      const o = pdxOcrKeyParse(k); if(!o) continue;
+      const e = pdvCloudOf(o.id); if(!e || e.gone || !e.r2) continue;
+      if(((e.ocr || {})[o.g] || []).includes(o.p)) continue;
+      PDX_OQ.push(o); if(++n >= 30) break;
+    }
+    if(n) pdxOcrUpPump();
+  }catch(e){}
+}
+async function pdxOcrFetch(o, key){
+  const e = pdvCloudOf(o.id); if(!e || e.gone || !e.ocr || !e.url || !e.k) return null;
+  const other = o.g === 'pd' ? 'ts' : 'pd', g = (e.ocr[o.g] || []).includes(o.p) ? o.g : (e.ocr[other] || []).includes(o.p) ? other : '';
+  if(!g || navigator.onLine === false) return null;
+  const tag = o.id + '|' + o.p; if(PDX_OF.has(tag)) return null; PDX_OF.add(tag);
+  try{
+    const path = e.r2 + '-ocr' + g + '-' + o.p + '.vv';
+    let buf;
+    try{ buf = await pdvFetchBuf(e.url + '-ocr' + g + '-' + o.p + '.vv', () => {}); }
+    catch(err){ if(!r2Ready()) throw err; const s = await r2Sign('GET', path, {}, {}); buf = await pdvFetchBuf(s.url, () => {}, s.headers); }
+    const blob = await pdvUnseal(buf, await pdvKeyOf(e.k), 'application/json'), val = JSON.parse(await blob.text());
+    if(!val || !Array.isArray(val.w)) return null;
+    await PDX_PUT0(key, val);                                            // gardé ici (sans le renvoyer)
+    return val;
+  }catch(err){ return null; }
+}
+/* ---------- 📋 copier ou exporter : une page, une zone, tout le PDF, un article ---------- */
+function pdxExportMenu(S){
+  const pl = pdxPageLabel(S, S.cur);
+  xSheet(`<div class="crs-sh-h"><span class="crs-sh-ic" style="--c:#0EA5A4">📋</span><div><b>Copier ou exporter le texte</b><small>${xEsc(S.m.title)}</small></div></div>
+    <div class="x-chips" role="radiogroup" aria-label="Quoi">${[['page', '📄 Cette page (' + pl + ')'], ['zone', '▭ Une zone (je l’encadre)'], ['all', '📚 Tout le PDF']].map(([k, l], i) => `<button type="button" class="mode-chip ${i ? '' : 'active'}" data-pdxs="${k}" role="radio" aria-checked="${!i}">${xEsc(l)}</button>`).join('')}</div>
+    <div class="crs-sh-acts">
+      <button type="button" class="crs-act" data-pdxo="copy">📋 <span class="crs-txt"><b>Copier</b><small>Pour le coller où tu veux</small></span></button>
+      <button type="button" class="crs-act" data-pdxo="tb">📰 <span class="crs-txt"><b>Nouveau texte dans la Tablette</b><small>Texte modifiable, avec la voix, les mots, le fluo…</small></span></button>
+      <button type="button" class="crs-act" data-pdxo="docx">📝 <span class="crs-txt"><b>Word (.docx)</b><small>Avec les titres des articles</small></span></button>
+      <button type="button" class="crs-act" data-pdxo="md">🗒️ <span class="crs-txt"><b>Markdown (.md)</b></span></button>
+      <button type="button" class="crs-act" data-pdxo="txt">📄 <span class="crs-txt"><b>Texte simple (.txt)</b></span></button></div>`, (sh) => {
+    let scope = 'page';
+    sh.addEventListener('click', (e) => {
+      const c = e.target.closest('[data-pdxs]'); if(c){ scope = c.dataset.pdxs; sh.querySelectorAll('[data-pdxs]').forEach(x => { x.classList.toggle('active', x === c); x.setAttribute('aria-checked', String(x === c)); }); return; }
+      const b = e.target.closest('[data-pdxo]'); if(!b) return;
+      const out = b.dataset.pdxo; xSheetClose();
+      if(scope === 'zone') pdxZone(S, '▭ Encadre le texte à exporter', (pg, z) => pdxExportDo(S, { scope:'zone', k:pg.k, z, out }));
+      else pdxExportDo(S, { scope, k:S.cur, out });
+    });
+  });
+}
+/* le texte en blocs : { h:1|2|3|0, t } */
+async function pdxBlocks(S, o){
+  if(o.scope === 'art') return pdxArtBlocks(o.chain).filter(b => !b.cont).map(b => ({ h:b.tag === 'h1' ? 2 : 0, t:b.t, i:b.cls === 'pdx-chapo' }));
+  const pageBlocks = async (k, z) => {
+    const pg = S.pages[k], E0 = await pdxItems(S, pg), E = z ? pdxInZone(E0, z).map(o2 => o2.it) : E0;
+    if(!E.length) return null;
+    if(z){ const segs = pdxSegs(E); return pdxParas(segs, pdxBodyH(segs)).map(p => ({ h:0, t:p.t, i:p.kind === 'cap' })); }
+    const R = pdxPageArts(E, pg.ar || S.ar0 || 1.414, k, pg.p), out = [];
+    if(R.arts.length){ R.arts.forEach(a => { if(!a.untitled) out.push({ h:3, t:a.title }); if(a.chapo) out.push({ h:0, t:a.chapo, i:true }); a.paras.forEach(p => { if(pdxSkipPara(p)) return; const t = pdxCleanPara(p); if(t) out.push({ h:0, t }); }); }); return out; }
+    const segs = pdxSegs(E); return pdxParas(segs, pdxBodyH(segs)).map(p => ({ h:0, t:p.t }));
+  };
+  if(o.scope === 'zone') return (await pageBlocks(o.k, o.z)) || [];
+  if(o.scope === 'page') return (await pageBlocks(o.k)) || [];
+  const out = []; let miss = 0;
+  for(let k = 0; k < S.pages.length; k++){
+    const B = await pageBlocks(k); if(!B){ miss++; continue; }
+    out.push({ h:2, t:(S.m.kind === 'img' ? 'Photo ' : 'Page ') + S.pages[k].p }); B.forEach(x => out.push(x));
+    if(k % 5 === 4) pdxToast(S, `⏳ J'assemble le texte… ${k + 1} / ${S.pages.length}`, 1500);
+  }
+  o.miss = miss;
+  return out;
+}
+function pdxBlocksText(title, B, md){
+  const lines = [md ? '# ' + title : title.toUpperCase(), ''];
+  B.forEach(b => { lines.push(md ? (b.h ? '#'.repeat(Math.min(4, b.h)) + ' ' : '') + (b.i && !b.h ? '*' + b.t + '*' : b.t) : (b.h === 2 ? '— ' + b.t + ' —' : b.t)); lines.push(''); });
+  return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
+}
+async function pdxExportDo(S, o){
+  o.out = o.out || '';
+  if(!o.out){ return pdxExportPick(S, o); }
+  let B = [];
+  try{ B = await pdxBlocks(S, o); }catch(e){ console.warn('export', e); }
+  if(!B.length){ pdxToast(S, o.scope === 'zone' ? 'Pas de texte dans ce cadre.' : 'Pas de texte ici (page scannée pas encore lue ?).', 3200); return; }
+  const title = o.scope === 'art' ? (o.chain[0].untitled ? S.m.title : o.chain[0].title) : o.scope === 'all' ? S.m.title : S.m.title + ' · ' + pdxPageLabel(S, o.k);
+  const src = S.m.title + (o.scope === 'all' ? '' : ' · ' + (o.scope === 'art' ? o.chain.map(a => pdxPageLabel(S, a.k)).join(', ') : pdxPageLabel(S, o.k)));
+  const fn = pdxSafeName(title);
+  if(o.out === 'copy'){ const ok = await pdxCopy(pdxBlocksText(title, B, false) + '\n— ' + src); pdxToast(S, ok ? '📋 Copié' : 'La copie n’a pas marché'); }
+  else if(o.out === 'txt') pdxDownload(new Blob([pdxBlocksText(title, B, false)], { type:'text/plain;charset=utf-8' }), fn + '.txt');
+  else if(o.out === 'md') pdxDownload(new Blob([pdxBlocksText(title, B, true) + '\n— *' + src + '*\n'], { type:'text/markdown;charset=utf-8' }), fn + '.md');
+  else if(o.out === 'docx') pdxDownload(pdxDocx(title, B.concat([{ h:0, t:'— ' + src, i:true }])), fn + '.docx');
+  else if(o.out === 'tb'){
+    const art = { id:'t' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title:title.slice(0, 150), text:pdxBlocksText(title, B, false).replace(/^[^\n]*\n\n/, ''), src:'📄 ' + src, at:Date.now(), pos:0, pct:0, tags:[] };
+    try{ tbPut(art); }catch(e){ pdxToast(S, '⚠️ La Tablette n’a pas pu le garder'); return; }
+    xSheet(`<div class="crs-sh-h"><span class="crs-sh-ic" style="--c:#0EA5A4">📰</span><div><b>C'est dans la Tablette</b><small>${xEsc(art.title)}</small></div></div><div class="crs-sh-acts"><button type="button" class="crs-act" data-x="open">📰 <span class="crs-txt"><b>L'ouvrir maintenant</b><small>Le PDF se ferme</small></span></button><button type="button" class="crs-act" data-x="stay">📄 <span class="crs-txt"><b>Rester sur le PDF</b></span></button></div>`, (sh) => {
+      sh.addEventListener('click', (e) => { const b = e.target.closest('[data-x]'); if(!b) return; xSheetClose(); if(b.dataset.x === 'open'){ pdvClose(); setTimeout(() => { try{ renderTabletteReader(art.id); }catch(err){} }, 120); } });
+    });
+  }
+  if(o.miss) pdxToast(S, `${o.miss} page${o.miss > 1 ? 's' : ''} sans texte (scannée${o.miss > 1 ? 's' : ''}, pas encore lue${o.miss > 1 ? 's' : ''}) : 🧰 › 🔎 pour les lire.`, 3800);
+}
+function pdxExportPick(S, o){
+  xSheet(`<div class="crs-sh-h"><span class="crs-sh-ic" style="--c:#0EA5A4">📤</span><div><b>Exporter</b><small>${o.scope === 'art' ? 'L’article' : 'Le texte'}</small></div></div>
+    <div class="crs-sh-acts">${[['tb', '📰', 'Nouveau texte dans la Tablette'], ['docx', '📝', 'Word (.docx)'], ['md', '🗒️', 'Markdown (.md)'], ['txt', '📄', 'Texte simple (.txt)']].map(([k, ic, t]) => `<button type="button" class="crs-act" data-o="${k}">${ic} <span class="crs-txt"><b>${t}</b></span></button>`).join('')}</div>`, (sh) => {
+    sh.addEventListener('click', (e) => { const b = e.target.closest('[data-o]'); if(!b) return; xSheetClose(); pdxExportDo(S, Object.assign({}, o, { out:b.dataset.o })); });
+  });
+}
+/* ---------- ▦ un tableau → Excel ---------- */
+function pdxTableStart(S){ pdxZone(S, '▦ Trace un cadre autour du tableau', (pg, z) => pdxTableFrom(S, pg, z)); }
+function pdxWordsOf(E){
+  const out = [];
+  E.forEach(it => {
+    const t = String(it.t || ''); if(!t.trim()) return;
+    const parts = t.split(/(\s+)/); if(parts.filter(x => x.trim()).length <= 1){ out.push({ x:it.x, y:it.y, w:it.w, h:it.h, t:t.trim() }); return; }
+    const L = t.length || 1; let off = 0;
+    parts.forEach(s => { if(s.trim()) out.push({ x:it.x + it.w * off / L, y:it.y, w:it.w * s.length / L, h:it.h, t:s }); off += s.length; });
+  });
+  return out;
+}
+function pdxTableGrid(words){
+  if(!words.length) return [];
+  const hs = words.map(w => w.h).sort((a, b) => a - b), mh = hs[Math.floor(hs.length / 2)] || 0.012;
+  /* les colonnes : les bandes blanches verticales */
+  const iv = words.map(w => [w.x, w.x + w.w]).sort((a, b) => a[0] - b[0]), blocks = [];
+  iv.forEach(([a, b]) => { const B = blocks[blocks.length - 1]; if(B && a <= B[1] + mh * 0.55) B[1] = Math.max(B[1], b); else blocks.push([a, b]); });
+  const cuts = []; for(let i = 1; i < blocks.length; i++) cuts.push((blocks[i - 1][1] + blocks[i][0]) / 2);
+  /* les lignes */
+  const rows = [];
+  words.slice().sort((a, b) => (a.y + a.h / 2) - (b.y + b.h / 2)).forEach(w => {
+    const cy = w.y + w.h / 2, R = rows[rows.length - 1];
+    if(R && Math.abs(cy - R.cy) < Math.min(R.h, w.h) * 0.55) { R.ws.push(w); R.cy = (R.cy * (R.ws.length - 1) + cy) / R.ws.length; R.h = Math.max(R.h, w.h); }
+    else rows.push({ cy, h:w.h, ws:[w] });
+  });
+  return rows.map(R => {
+    const cells = new Array(cuts.length + 1).fill('');
+    R.ws.sort((a, b) => a.x - b.x).forEach(w => { const cx = w.x + w.w / 2; let c = 0; while(c < cuts.length && cx > cuts[c]) c++; cells[c] = cells[c] ? cells[c] + ' ' + w.t : w.t; });
+    return cells;
+  }).filter(r => r.some(c => c));
+}
+async function pdxTableFrom(S, pg, z){
+  const E = await pdxItems(S, pg), W = pdxWordsOf(pdxInZone(E, z).map(o => o.it));
+  if(W.length < 2){ pdxToast(S, 'Pas de tableau lisible dans ce cadre (page scannée pas encore lue ?).', 3200); return; }
+  const rows = pdxTableGrid(W), nc = Math.max(...rows.map(r => r.length));
+  const num = (s) => { const t = String(s).trim(); if(/^-?\d{1,3}(?:[ \u202f\u00a0.]\d{3})*(?:,\d+)?$|^-?\d+(?:[.,]\d+)?$/.test(t)){ const v = Number(t.replace(/[ \u202f\u00a0]/g, '').replace(/\.(?=\d{3}(?:\D|$))/g, '').replace(',', '.')); return isFinite(v) ? v : null; } return null; };
+  const name = pdxSafeName(S.m.title) + '-tableau-' + pg.p;
+  xSheet(`<div class="crs-sh-h"><span class="crs-sh-ic" style="--c:#16A34A">▦</span><div><b>Le tableau</b><small>${rows.length} ligne${rows.length > 1 ? 's' : ''} × ${nc} colonne${nc > 1 ? 's' : ''} · ${xEsc(pdxPageLabel(S, pg.k))}</small></div></div>
+    <div class="pdx-tbl-w"><table class="pdx-tbl">${rows.slice(0, 40).map((r, i) => `<tr>${r.map(c => i ? `<td>${xEsc(c)}</td>` : `<th>${xEsc(c)}</th>`).join('')}</tr>`).join('')}</table>${rows.length > 40 ? `<p class="x-p">… et ${rows.length - 40} lignes de plus</p>` : ''}</div>
+    <div class="crs-sh-acts"><button type="button" class="crs-act" data-t="xlsx">📗 <span class="crs-txt"><b>Excel (.xlsx)</b></span></button><button type="button" class="crs-act" data-t="csv">📄 <span class="crs-txt"><b>CSV</b><small>Pour Excel en français (point-virgule)</small></span></button><button type="button" class="crs-act" data-t="copy">📋 <span class="crs-txt"><b>Copier</b><small>À coller directement dans Excel</small></span></button></div>`, (sh) => {
+    sh.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-t]'); if(!b) return;
+      const t = b.dataset.t;
+      if(t === 'copy'){ const ok = await pdxCopy(rows.map(r => r.join('\t')).join('\n')); pdxToast(S, ok ? '📋 Copié : colle-le dans Excel' : 'La copie n’a pas marché'); return; }
+      if(t === 'csv'){ const q = (c) => /[;"\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; pdxDownload(new Blob(['\ufeff' + rows.map(r => r.map(q).join(';')).join('\r\n')], { type:'text/csv;charset=utf-8' }), name + '.csv'); return; }
+      b.disabled = true;
+      try{
+        await qvLoadScript(QV_XLSX);
+        const aoa = rows.map((r, i) => r.map(c => { const v = i ? num(c) : null; return v == null ? c : v; }));
+        const ws = XLSX.utils.aoa_to_sheet(aoa), wb = XLSX.utils.book_new();
+        ws['!cols'] = new Array(nc).fill(0).map((_, c) => ({ wch:Math.min(50, Math.max(8, ...rows.map(r => String(r[c] || '').length))) }));
+        XLSX.utils.book_append_sheet(wb, ws, 'Tableau');
+        const out = XLSX.write(wb, { type:'array', bookType:'xlsx' });
+        pdxDownload(new Blob([out], { type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), name + '.xlsx');
+      }catch(err){ pdxToast(S, '📴 Excel a besoin d’Internet la première fois : prends le CSV.', 3600); }
+      b.disabled = false;
+    });
+  });
+}
+/* ---------- 🔎 chercher dans tous mes PDF (Ctrl K) : un index du texte, page par page, sur l'appareil ---------- */
+var PDXI = { loaded:false, loading:null, docs:[], at:0 }, PDX_IDXQ = new Map();
+function pdxIdxFold(s){ return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+function pdxIdxPageSoon(S, pg){ if(pg.idxT) return; pg.idxT = setTimeout(() => { pg.idxT = 0; pdxIdxPage(S, pg); }, 900); }
+async function pdxIdxPage(S, pg, force){
+  if(!pg.tl && !pg.ix) return;
+  let I = PDX_IDXQ.get(S.id);
+  if(!I){ I = await pdxGet('idx|' + S.id); I = I && I.pages ? I : { id:S.id, title:S.m.title, n:S.pages.length, pages:{} }; PDX_IDXQ.set(S.id, I); }
+  const t = pdvPageText(pg).t.replace(/\s+/g, ' ').trim().slice(0, 40000);
+  if(!t || (!force && I.pages[pg.p] === t)) return;
+  I.pages[pg.p] = t; I.title = S.m.title; I.at = Date.now();
+  clearTimeout(I.saveT); I.saveT = setTimeout(() => { pdxPut('idx|' + S.id, { id:I.id, title:I.title, n:I.n, at:I.at, pages:I.pages }); PDXI.loaded = false; }, 1500);
+}
+/* au démarrage d'un PDF : toutes ses pages, doucement (le texte du PDF ; les pages scannées une fois lues) */
+async function pdxIdxSoon(S){
+  if(PDV !== S || !S.pages.length || S.pdx.idxRun) return;
+  S.pdx.idxRun = true;
+  try{
+    const I0 = await pdxGet('idx|' + S.id), have = I0 && I0.pages ? I0.pages : {};
+    for(const pg of S.pages){
+      if(PDV !== S) return;
+      if(have[pg.p]) continue;
+      if(!pg.tl && !pg.ix){ if(pg.scan || S.m.kind === 'img'){ const c = await pdvGetLocal(pdvOcrKey(S.id, pg.p)); if(!c) continue; } try{ await pdvIndexPage(S, pg); }catch(e){} }
+      if(pg.tl || pg.ix) await pdxIdxPage(S, pg);
+      await new Promise(r => setTimeout(r, 30));
+    }
+  } finally { S.pdx.idxRun = false; }
+}
+async function pdxIdxLoadAll(){
+  if(PDXI.loading) return PDXI.loading;
+  PDXI.loading = (async () => {
+    const out = [];
+    try{
+      const L = pdvList().filter(m => m.kind === 'pdf' || m.kind === 'img').sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 40);
+      for(const m of L){
+        const v = PDX_IDXQ.get(m.id) || await pdxGet('idx|' + m.id); if(!v || !v.pages) continue;
+        out.push({ id:m.id, title:m.title, pages:Object.keys(v.pages).map(Number).sort((a, b) => a - b).map(p => ({ p, t:v.pages[p], f:pdxIdxFold(v.pages[p]) })) });
+      }
+    }catch(e){}
+    PDXI.docs = out; PDXI.loaded = true; PDXI.at = Date.now(); PDXI.loading = null;
+    return out;
+  })();
+  return PDXI.loading;
+}
+function pdxIdxFind(q){
+  const f = pdxIdxFold(q).replace(/\s+/g, ' ').trim(); if(f.length < 3 || !PDXI.loaded) return [];
+  const out = [];
+  PDXI.docs.forEach(d => {
+    let n = 0;
+    for(const P of d.pages){
+      const i = P.f.indexOf(f); if(i < 0) continue;
+      const a = Math.max(0, i - 50), z = Math.min(P.t.length, i + f.length + 70);
+      out.push({ id:d.id, title:d.title, p:P.p, sub:(a ? '…' : '') + P.t.slice(a, z) + (z < P.t.length ? '…' : ''), r:n });
+      if(++n >= 3) break;
+    }
+  });
+  return out.slice(0, 30);
+}
+async function pdxOpenAt(id, p, q){
+  try{ await pdvOpen(id, p); }catch(e){ return; }
+  if(!q) return;
+  for(let i = 0; i < 60; i++){
+    await new Promise(r => setTimeout(r, 150));
+    const S = PDV;
+    if(S && S.id === id && S.pages.length && S.pages.some(x => x.st === 'done')){
+      try{ pdvFindShow(S, true); const inp = S.ov.querySelector('#pdvQ'); if(inp) inp.value = q; await pdvFind(S, q, false); const k = S.pages.findIndex(x => x.p === p); const h = S.find.hits.findIndex(x => x.k === k); if(h >= 0) pdvHitGo(S, h); else if(S.find.hits.length) pdvHitGo(S, 0); }catch(e){}
+      return;
+    }
+  }
+}
+(function pdxFindHook(){
+  try{
+    if(!XF_KINDS.some(x => x[0] === 'pdf')){ const i = XF_KINDS.findIndex(x => x[0] === 'tb'); XF_KINDS.splice(i < 0 ? XF_KINDS.length : i + 1, 0, ['pdf', '📄 Dans mes PDF']); }
+    const run0 = xFindRun;
+    xFindRun = function(q){
+      const G = run0.apply(this, arguments);
+      try{ const L = pdxIdxFind(q); if(L.length) G.pdf = L.map(x => ({ e:{ key:'pdf:' + x.id + ':' + x.p, kind:'pdf', icon:'📄', title:x.title + ' · p. ' + x.p, sub:x.sub, open:() => pdxOpenAt(x.id, x.p, q) }, r:x.r })); }catch(e){}
+      return G;
+    };
+    const pk0 = xFindPick;
+    xFindPick = function(i){ try{ const e = XF.hits[i]; if(e && e.kind !== 'pdf' && PDV) pdvClose(); }catch(err){} return pk0.apply(this, arguments); };   // un mot, une fiche… : on quitte le PDF pour le voir
+    const op0 = xFindOpen;
+    xFindOpen = function(){
+      const r = op0.apply(this, arguments);
+      if(!PDXI.loaded || Date.now() - PDXI.at > 60000) pdxIdxLoadAll().then(() => { if(document.getElementById('xFind')) xFindPaint(); setTimeout(() => pdxIdxBackground(2).then(n => { if(n){ PDXI.loaded = false; pdxIdxLoadAll().then(() => { if(document.getElementById('xFind')) xFindPaint(); }); } }), 400); });
+      return r;
+    };
+  }catch(e){ console.warn('recherche pdf', e); }
+})();
+
+/* les PDF gardés avant 1.0.68 (jamais rouverts) : leur texte est indexé en douce, deux à la fois, pas pendant la lecture */
+async function pdxIdxBackground(max){
+  if(PDXI.bg || PDV) return 0;
+  PDXI.bg = true; let n = 0;
+  try{
+    const L = pdvList().filter(m => m.kind === 'pdf').sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 40);
+    for(const m of L){
+      if(PDV || n >= (max || 2)) break;
+      if(await pdxGet('idx|' + m.id)) continue;
+      const f = await pdvGetLocal(pdvBlobKey(m.id)); if(!f || f.size > 60 * 1048576) continue;
+      const lib = await tbPdfLib(), doc = await lib.getDocument({ data:new Uint8Array(await f.arrayBuffer()), isEvalSupported:false, stopAtErrors:false }).promise;
+      const S0 = { lib }, pages = {}, list = (m.pages && m.pages.length) ? m.pages : Array.from({ length:m.n || doc.numPages }, (_, i) => i + 1);
+      let stop = false;
+      for(const p of list){
+        if(PDV){ stop = true; break; }
+        try{
+          if((m.scan || []).includes(p)){ const c = await pdvGetLocal(pdvOcrKey(m.id, p)); if(c && Array.isArray(c.w)) pages[p] = pdvPageText({ tl:c.w }).t.replace(/\s+/g, ' ').trim().slice(0, 40000); continue; }
+          const page = await doc.getPage(p), ix = await pdvTextItems(S0, page, page.getViewport({ scale:1 }));
+          const t = pdvPageText({ ix }).t.replace(/\s+/g, ' ').trim(); if(t) pages[p] = t.slice(0, 40000);
+          try{ page.cleanup(); }catch(e){}
+        }catch(e){}
+        await new Promise(r => setTimeout(r, 12));
+      }
+      try{ doc.destroy(); }catch(e){}
+      if(stop) break;
+      await pdxPut('idx|' + m.id, { id:m.id, title:m.title, n:list.length, at:Date.now(), pages });
+      n++;
+    }
+  }catch(e){ console.warn('index pdf', e); }
+  PDXI.bg = false;
+  return n;
+}
+
+/* ============ 🤖 1.0.68 : L'ASSISTANT IA SUR LE PDF (ta clé Claude) ============
+   Sur une page ou un article : résumé, explication simple, QCM. « ❓ Demande au journal » : une question,
+   la réponse avec les pages. « ⚡ L'essentiel en 2 minutes » : tout le journal résumé, lu à voix haute.
+   Seul le texte du journal est envoyé à Claude (jamais ton nom ni ton e-mail). */
+var PDX_AI_SYS = 'Tu aides un lecteur francophone, qui apprend aussi l’arabe, à lire la presse et des documents. Tu réponds en français clair et simple, sans inventer : seulement ce que dit le texte donné.';
+function pdxAiNeed(S){
+  if(aiReady()) return true;
+  xSheet(`<div class="crs-sh-h"><span class="crs-sh-ic" style="--c:#7C5CFF">🤖</span><div><b>L'assistant IA</b><small>Il a besoin de ta clé Claude</small></div></div>
+    <p class="x-p">Les résumés, les explications, les QCM et les questions au journal utilisent <b>ta propre clé Claude</b>, gardée sur cet appareil seulement. Seul le texte du PDF est envoyé.</p>
+    <div class="crs-sh-acts"><button type="button" class="crs-act" data-x="set">🤖 <span class="crs-txt"><b>Mettre ma clé Claude</b><small>Le PDF se ferme ; tu le retrouveras à la même page</small></span></button></div>`, (sh) => {
+    sh.querySelector('[data-x="set"]').addEventListener('click', () => { xSheetClose(); try{ pdvClose(); }catch(e){} setTimeout(() => xGo('ia'), 140); });
+  });
+  return false;
+}
+function pdxAiErr(e){ return `<div class="pdx-empty">⚠️ ${xEsc((e && e.message) || 'Claude n’a pas répondu')}.</div>`; }
+/* le texte d'une page, avec les titres de ses articles (pour Claude) */
+async function pdxAiPageText(S, k){
+  let B = []; try{ B = await pdxBlocks(S, { scope:'page', k }); }catch(e){}
+  return B.map(b => (b.h ? '## ' : '') + b.t).join('\n\n').slice(0, 24000);
+}
+/* « [p. 3] » dans une réponse → un bouton qui emmène à la page */
+function pdxPageRefs(S, html){
+  return html.replace(/\[(?:p\.?|pages?)\s*(\d{1,4})((?:\s*(?:,|et|-|–)\s*\d{1,4})*)\]/gi, (m, a, rest) => {
+    const ps = [a].concat((rest || '').match(/\d{1,4}/g) || []);
+    return ps.map(p => S.pages.some(x => x.p === +p) ? `<button type="button" class="pdx-pref" data-pdxp-go="${+p}">p. ${+p}</button>` : `p. ${+p}`).join(' ');
+  });
+}
+function pdxPrefWire(S, host){
+  host.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-pdxp-go]'); if(!b) return;
+    const k = S.pages.findIndex(x => x.p === +b.dataset.pdxpGo); if(k < 0) return;
+    if(S.pdx.rd && S.pdx.rd.el) pdxRdClose(S);
+    if(pdvNarrow()) pdxPanelClose(S);
+    pdvGo(S, k);
+  });
+}
+/* ---------- 🤖 sur la page (ou sur l'article ouvert) ---------- */
+var PDX_AI_KINDS = [['sum', '📝', 'Résumé'], ['simple', '🧒', 'Explique simplement'], ['qcm', '❓', 'QCM (5 questions)'], ['words', '🎯', 'Mots difficiles']];
+function pdxAiPage(S){ pdxAiPanel(S, { scope:'page', k:S.cur }); }
+function pdxAiArt(S){ const R = S.pdx.rd; if(!R) return pdxAiPage(S); pdxAiPanel(S, { scope:'art', chain:R.chain }); }
+function pdxAiPanel(S, src){
+  const lab = src.scope === 'art' ? '📰 ' + (src.chain[0].untitled ? 'L’article' : src.chain[0].title) : '📄 ' + pdxPageLabel(S, src.k);
+  if(src.scope === 'art' && S.pdx.rd && S.pdx.rd.el){ pdxAiSheet(S, src, lab); return; }
+  const body = pdxPanel(S, 'ai', '🤖 L’assistant IA', `<div class="pdx-ai-src">${xEsc(lab)}</div><div class="pdx-ai-k">${PDX_AI_KINDS.map(([k, ic, t]) => `<button type="button" class="pdx-b" data-pdxai="${k}">${ic} ${t}</button>`).join('')}</div><div class="pdx-ai-out" id="pdxAiOut"></div>`);
+  pdxPrefWire(S, body);
+  body.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-pdxai]'); if(!b) return;
+    body.querySelectorAll('[data-pdxai]').forEach(x => x.classList.toggle('on', x === b));
+    pdxAiRun(S, b.dataset.pdxai, src, body.querySelector('#pdxAiOut'));
+  });
+}
+/* dans le lecteur d'article : la même chose, dans une fiche */
+function pdxAiSheet(S, src, lab){
+  xSheet(`<div class="crs-sh-h"><span class="crs-sh-ic" style="--c:#7C5CFF">🤖</span><div><b>L'assistant IA</b><small>${xEsc(lab)}</small></div></div>
+    <div class="x-chips pdx-ai-k">${PDX_AI_KINDS.map(([k, ic, t]) => `<button type="button" class="mode-chip" data-pdxai="${k}">${ic} ${t}</button>`).join('')}</div><div class="x-md pdx-ai-out" id="pdxAiOut"><p class="x-p">Choisis ce que Claude doit faire avec cet article.</p></div>`, (sh) => {
+    sh.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-pdxai]'); if(!b) return;
+      sh.querySelectorAll('[data-pdxai]').forEach(x => x.classList.toggle('active', x === b));
+      pdxAiRun(S, b.dataset.pdxai, src, sh.querySelector('#pdxAiOut'));
+    });
+  });
+}
+async function pdxAiSrcText(S, src){
+  if(src.scope === 'art') return pdxArtPlain(S, src.chain).slice(0, 24000);
+  if(src.scope === 'text') return src.text;
+  return pdxAiPageText(S, src.k);
+}
+async function pdxAiRun(S, kind, src, out){
+  if(kind === 'words'){ const t = await pdxAiSrcText(S, src); pdxWordsText(S, t, src.scope === 'art' ? src.chain[0].title : pdxPageLabel(S, src.k)); return; }
+  if(!pdxAiNeed(S)) return;
+  const text = await pdxAiSrcText(S, src);
+  if(text.replace(/\s+/g, '').length < 60){ out.innerHTML = `<div class="pdx-empty">Pas assez de texte ici${S.pages[src.k] && S.pages[src.k].scan ? ' : la page scannée n’a pas encore été lue (🔎)' : ''}.</div>`; return; }
+  const tok = out.dataset.tok = String(Date.now());
+  out.innerHTML = aiWait(kind === 'qcm' ? 'Claude prépare 5 questions…' : 'Claude lit le texte…');
+  try{
+    if(kind === 'qcm'){
+      const r = await aiCall({ system:PDX_AI_SYS, max:1800, temp:0.4, msgs:[{ role:'user', content:'Fais 5 questions à choix multiple (4 choix, une seule bonne réponse) pour vérifier qu’on a bien compris ce texte : les faits importants, pas les détails inutiles. Réponds seulement en JSON : [{"q":"la question","o":["choix 1","choix 2","choix 3","choix 4"],"a":0,"e":"une phrase d’explication"}] (a = le numéro du bon choix, de 0 à 3).\n\nLe texte :\n\n' + text }] });
+      if(out.dataset.tok !== tok) return;
+      const Q = (aiJson(r) || []).filter(q => q && q.q && Array.isArray(q.o) && q.o.length >= 2 && q.a >= 0 && q.a < q.o.length).slice(0, 8);
+      if(!Q.length) throw new Error('pas de questions dans la réponse');
+      pdxQcmPaint(S, out, Q, src);
+      return;
+    }
+    const ask = kind === 'sum'
+      ? 'Résume ce texte en 5 à 8 puces courtes : les faits essentiels (qui, quoi, où, quand, les chiffres). Pour une page de journal, regroupe par article (un petit titre par article). Termine par une ligne « **En bref :** … ».'
+      : 'Explique ce texte simplement, comme à quelqu’un qui découvre le sujet : le contexte, ce qui se passe, pourquoi c’est important. Mets entre parenthèses le sens des mots difficiles. 150 à 250 mots, en petits paragraphes.';
+    const r = await aiCall({ system:PDX_AI_SYS, max:1200, temp:0.3, msgs:[{ role:'user', content:ask + '\n\nLe texte :\n\n' + text }] });
+    if(out.dataset.tok !== tok) return;
+    out.innerHTML = `<div class="x-md">${aiMd(r)}</div><div class="pdx-ai-acts"><button type="button" class="pdx-b ghost" data-x="say">🔊 Écouter</button><button type="button" class="pdx-b ghost" data-x="copy">📋 Copier</button></div>`;
+    out.querySelector('[data-x="say"]').addEventListener('click', () => { pdxPlayStart(S, { src:'ess', sents:pdxSents(r.replace(/[*#•]/g, '').replace(/^\s*[-]\s+/gm, '')), title:kind === 'sum' ? '📝 Le résumé' : '🧒 L’explication' }); });
+    out.querySelector('[data-x="copy"]').addEventListener('click', () => pdxCopy(r).then(ok => pdxToast(S, ok ? '📋 Copié' : 'La copie n’a pas marché')));
+  }catch(e){ if(out.dataset.tok === tok) out.innerHTML = pdxAiErr(e); }
+}
+/* le QCM : on répond tout de suite, et on peut le garder dans QcmVISION */
+function pdxQcmPaint(S, out, Q, src){
+  const L = 'ABCD', st = { n:0, ok:0 };
+  out.innerHTML = `<ol class="pdx-qcm">${Q.map((q, i) => `<li class="pdx-q" data-i="${i}"><div class="pdx-q-t">${xEsc(q.q)}</div>${q.o.map((o, j) => `<button type="button" class="pdx-q-o" data-j="${j}"><b>${L[j] || j + 1}</b> ${xEsc(o)}</button>`).join('')}<div class="pdx-q-e" hidden>💡 ${xEsc(q.e || '')}</div></li>`).join('')}</ol>
+    <div class="pdx-q-score" hidden></div><div class="pdx-ai-acts"><button type="button" class="pdx-b ghost" data-x="keep">➕ Garder ce QCM dans QcmVISION</button></div>`;
+  out.addEventListener('click', (e) => {
+    const b = e.target.closest('.pdx-q-o');
+    if(b){
+      const li = b.closest('.pdx-q'), q = Q[+li.dataset.i]; if(li.classList.contains('done')) return;
+      li.classList.add('done'); const j = +b.dataset.j, good = j === q.a;
+      li.querySelectorAll('.pdx-q-o').forEach(x => { const jj = +x.dataset.j; x.classList.toggle('ok', jj === q.a); x.classList.toggle('ko', jj === j && !good); x.disabled = true; });
+      li.querySelector('.pdx-q-e').hidden = !q.e;
+      st.n++; if(good) st.ok++;
+      try{ good ? playCorrectSound() : playWrongSound(); }catch(err){}
+      if(st.n === Q.length){ const sc = out.querySelector('.pdx-q-score'); sc.hidden = false; sc.textContent = (st.ok === Q.length ? '🎉 ' : st.ok >= Q.length / 2 ? '👍 ' : '💪 ') + `${st.ok} / ${Q.length}`; }
+      return;
+    }
+    const k = e.target.closest('[data-x="keep"]');
+    if(k){ k.disabled = true; const ok = pdxQcmKeep(S, Q, src); k.textContent = ok ? '✓ Gardé dans QcmVISION (rubrique « Presse »)' : '⚠️ Pas pu le garder'; }
+  });
+}
+function pdxQcmKeep(S, Q, src){
+  try{
+    const title = '📰 ' + (src.scope === 'art' ? src.chain[0].title : S.m.title + ' · ' + pdxPageLabel(S, src.k)).slice(0, 90);
+    const rep = qvImportData({ deck:title, rubric:'Presse', category:'Presse', questions:Q.map(q => ({ question:q.q, options:q.o.slice(0, 6), answer:q.a, explanation:q.e || '' })) }, 'PDF', { rubric:'auto' });
+    return !!(rep && rep.decks && rep.decks.some(d => d.setId));
+  }catch(e){ console.warn('qcm', e); return false; }
+}
+/* ---------- 🤖 Explique-moi (la sélection) ---------- */
+async function pdxAiExplain(S, text, ctxSent){
+  if(!pdxAiNeed(S)) return;
+  const x = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 3000); if(!x) return;
+  xSheet(`<div class="crs-sh-h"><span class="crs-sh-ic" style="--c:#7C5CFF">🤖</span><div><b>Explique-moi</b><small>« ${xEsc(x.slice(0, 80))}${x.length > 80 ? '…' : ''} »</small></div></div><div class="x-md" id="pdxExOut">${aiWait()}</div>`);
+  try{
+    const r = await aiCall({ system:PDX_AI_SYS, max:900, temp:0.3, msgs:[{ role:'user', content:'Ce passage vient d’un texte en français' + (ctxSent && ctxSent !== x ? ' (la phrase autour : « ' + ctxSent.slice(0, 600) + ' »)' : '') + '. Explique-le simplement en 2 à 5 phrases (le sens, et les mots difficiles), puis donne sa traduction en arabe. Format :\n**Le sens :** …\n**En arabe :** …\n\nLe passage : « ' + x + ' »' }] });
+    const o = document.getElementById('pdxExOut'); if(!o) return;
+    o.innerHTML = aiMd(r).replace(/(<b>En arabe :<\/b>)([^<]*)/, '$1<span dir="rtl" lang="ar">$2</span>');
+  }catch(e){ const o = document.getElementById('pdxExOut'); if(o) o.innerHTML = pdxAiErr(e); }
+}
+/* ---------- les morceaux du journal (pour les questions et l'essentiel) ---------- */
+async function pdxChunks(S, onStep){
+  const D = await pdxArtsBuild(S, onStep), out = [];
+  (D.pages || []).forEach((P, k) => {
+    if(!P) return;
+    (P.arts || []).forEach(a => {
+      const head = a.untitled ? '' : a.title, body = [a.chapo].concat(a.paras.filter(x => !pdxSkipPara(x)).map(pdxCleanPara)).filter(Boolean).join(' ');
+      if((head + body).replace(/\s+/g, '').length < 40) return;
+      const parts = []; let cur = '';
+      pdxSents(body).forEach(s => { if(cur.length + s.length > 900 && cur){ parts.push(cur); cur = ''; } cur += (cur ? ' ' : '') + s; });
+      if(cur || !parts.length) parts.push(cur);
+      parts.forEach((t, j) => out.push({ k, p:S.pages[k].p, i:a.i, title:head, t:(j ? '(suite) ' : '') + t, R:a.R }));
+    });
+  });
+  return out;
+}
+function pdxTerms(q){ return [...new Set(pdxFold(q).split(/[^a-z0-9\u0600-\u06ff]+/).filter(w => w.length >= 3 && !PDX_STOP.has(w)))]; }
+function pdxRank(chunks, q){
+  const T = pdxTerms(q); if(!T.length) return chunks.slice(0, 8);
+  const F = chunks.map(c => pdxFold(c.title + ' ' + c.t)), N = chunks.length || 1;
+  const idf = T.map(w => { const st = w.slice(0, Math.max(4, Math.min(6, w.length - 1))); const n = F.filter(f => f.indexOf(st) >= 0).length; return { st, w:Math.log(1 + N / (1 + n)) }; });
+  return chunks.map((c, i) => {
+    let s = 0; idf.forEach(t => { const f = F[i]; let n = 0, j = f.indexOf(t.st); while(j >= 0 && n < 6){ n++; j = f.indexOf(t.st, j + 1); } if(n) s += t.w * (1 + Math.log(n)) * (pdxFold(c.title).indexOf(t.st) >= 0 ? 1.6 : 1); });
+    return { c, s };
+  }).filter(x => x.s > 0).sort((a, b) => b.s - a.s).map(x => x.c);
+}
+/* ---------- ❓ Demande au journal ---------- */
+function pdxAsk(S){
+  const hist = (xGet('pdxAsk.' + S.id, []) || []).slice(-6).reverse();
+  const body = pdxPanel(S, 'ask', '❓ Demande au journal', `<form class="pdx-ask-f" autocomplete="off"><input type="search" class="pdx-in" id="pdxAskQ" placeholder="Ta question : « Que s’est-il passé à Lyon ? »" aria-label="Ta question" enterkeyhint="send"><button type="submit" class="pdx-b">Demander</button></form>
+    <div class="pdx-ask-out" id="pdxAskOut">${hist.length ? `<div class="pdx-ask-h"><small>Tes dernières questions</small>${hist.map((h, i) => `<button type="button" class="pdx-ask-old" data-i="${i}">❓ ${xEsc(h.q)}</button>`).join('')}</div>` : `<div class="pdx-empty">🦊 Claude cherche la réponse dans tout le journal et te dit à quelle page c’est écrit.</div>`}</div>`);
+  pdxPrefWire(S, body);
+  const inp = body.querySelector('#pdxAskQ'), out = body.querySelector('#pdxAskOut');
+  setTimeout(() => inp.focus(), 60);
+  body.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); const q = inp.value.trim(); if(q) pdxAskRun(S, q, out); });
+  body.addEventListener('click', (e) => { const o = e.target.closest('.pdx-ask-old'); if(!o) return; const h = hist[+o.dataset.i]; if(h){ inp.value = h.q; pdxAskPaint(S, out, h.q, h.a); } });
+}
+async function pdxAskRun(S, q, out){
+  if(!pdxAiNeed(S)) return;
+  const tok = out.dataset.tok = String(Date.now());
+  out.innerHTML = aiWait('Je cherche dans le journal…');
+  try{
+    const C = await pdxChunks(S, (D, n) => { if(out.dataset.tok === tok) out.innerHTML = aiWait(`Je lis le journal… ${n} / ${S.pages.length}`); });
+    if(out.dataset.tok !== tok) return;
+    if(!C.length){ out.innerHTML = `<div class="pdx-empty">Pas de texte dans ce PDF (pages scannées pas encore lues : 🧰 › 🔎).</div>`; return; }
+    let L = pdxRank(C, q), used = 0; const pick = [];
+    if(!L.length) L = C.slice(0, 10);
+    for(const c of L){ if(used + c.t.length > 11000 || pick.length >= 14) break; pick.push(c); used += c.t.length + c.title.length; }
+    out.innerHTML = aiWait('Claude écrit la réponse…');
+    const ctx = pick.map(c => `[p. ${c.p}]${c.title ? ' ' + c.title + ' —' : ''} ${c.t}`).join('\n\n');
+    const r = await aiCall({ system:PDX_AI_SYS, max:900, temp:0.2, msgs:[{ role:'user', content:'Voici des extraits d’un journal, chacun avec sa page entre crochets.\n\n' + ctx + '\n\nRéponds à la question en t’appuyant seulement sur ces extraits, en quelques phrases simples. Après chaque information, mets sa page entre crochets, comme [p. 3]. Si la réponse n’est pas dans les extraits, dis-le simplement.\n\nLa question : ' + q }] });
+    if(out.dataset.tok !== tok) return;
+    const H = (xGet('pdxAsk.' + S.id, []) || []).filter(h => h.q !== q); H.push({ q, a:r, at:Date.now() }); xSet('pdxAsk.' + S.id, H.slice(-12));
+    pdxAskPaint(S, out, q, r);
+  }catch(e){ if(out.dataset.tok === tok) out.innerHTML = pdxAiErr(e); }
+}
+function pdxAskPaint(S, out, q, a){
+  out.innerHTML = `<div class="pdx-ask-q">❓ ${xEsc(q)}</div><div class="x-md pdx-ask-a">${pdxPageRefs(S, aiMd(a))}</div><div class="pdx-ai-acts"><button type="button" class="pdx-b ghost" data-x="say">🔊 Écouter</button><button type="button" class="pdx-b ghost" data-x="copy">📋 Copier</button></div>`;
+  out.querySelector('[data-x="say"]').addEventListener('click', () => pdxPlayStart(S, { src:'ess', sents:pdxSents(String(a).replace(/\[(?:p\.?|pages?)\s*[\d ,et–-]+\]/gi, '').replace(/[*#]/g, '')), title:'❓ ' + q }));
+  out.querySelector('[data-x="copy"]').addEventListener('click', () => pdxCopy(q + '\n\n' + a).then(ok => pdxToast(S, ok ? '📋 Copié' : 'La copie n’a pas marché')));
+}
+/* ---------- ⚡ L'essentiel du jour en 2 minutes ---------- */
+async function pdxEssential(S, redo){
+  if(!pdxAiNeed(S)) return;
+  const body = pdxPanel(S, 'ess', '⚡ L’essentiel en 2 minutes', `<div class="pdx-ess-top"><span class="pdx-ess-fox" aria-hidden="true"></span><div><b>${xEsc(S.m.title)}</b><small>Les informations à retenir, avec leur page</small></div></div><div class="pdx-ess-out" id="pdxEssOut">${aiWait('Je lis tout le journal…')}</div>`);
+  pdxPrefWire(S, body);
+  try{ const F = S.pdx.essFox = xFox('abdel', 'pdx-fox'); if(F){ body.querySelector('.pdx-ess-fox').appendChild(F.canvas); setTimeout(() => { try{ F.play('wave', { dur:1.6 }); }catch(e){} }, 250); } }catch(e){}
+  const out = body.querySelector('#pdxEssOut'), tok = out.dataset.tok = String(Date.now());
+  try{
+    let E = redo ? null : await pdxGet('ess|' + S.id);
+    if(!E || !Array.isArray(E.items) || !E.items.length){
+      const D = await pdxArtsBuild(S, (D0, n) => { if(out.dataset.tok === tok) out.innerHTML = aiWait(`Je lis le journal… ${n} / ${S.pages.length}`); });
+      if(out.dataset.tok !== tok || PDV !== S) return;
+      const L = pdxArtsList(D).filter(a => !a.prev && !a.untitled), lines = []; let used = 0;
+      for(const a of L){
+        const t = `[p. ${S.pages[a.k].p}] ${a.title} — ${(a.chapo || a.paras[0] || '').slice(0, 420)}`;
+        if(used + t.length > 15000) break; lines.push(t); used += t.length;
+      }
+      if(lines.length < 2){
+        for(const P of D.pages || []){ if(!P) continue; const loose = (P.arts || []).filter(a => a.untitled); loose.forEach(a => { const t = `[p. ${S.pages[a.k].p}] ${(a.paras || []).join(' ').slice(0, 600)}`; if(used + t.length < 15000){ lines.push(t); used += t.length; } }); }
+      }
+      if(!lines.length){ out.innerHTML = `<div class="pdx-empty">Pas de texte dans ce PDF (pages scannées pas encore lues : 🧰 › 🔎).</div>`; return; }
+      out.innerHTML = aiWait('Claude fait le tri…');
+      const r = await aiCall({ system:PDX_AI_SYS, max:1400, temp:0.3, msgs:[{ role:'user', content:'Voici les articles d’un journal (leur page, leur titre et leur début).\n\n' + lines.join('\n') + '\n\nFais « l’essentiel du jour » : les 6 à 9 informations les plus importantes, de la plus importante à la moins importante. Chacune en une ou deux phrases simples et complètes (lisibles à voix haute), avec sa page. Réponds seulement en JSON : [{"t":"l’information","p":3}]' }] });
+      if(out.dataset.tok !== tok) return;
+      const items = (aiJson(r) || []).filter(x => x && x.t).map(x => ({ t:String(x.t).trim(), p:+x.p || 0 })).slice(0, 10);
+      if(!items.length) throw new Error('réponse vide');
+      E = { items, at:Date.now() };
+      pdxPut('ess|' + S.id, E);
+    }
+    pdxEssPaint(S, out, E);
+  }catch(e){ if(out.dataset.tok === tok) out.innerHTML = pdxAiErr(e); }
+}
+function pdxEssPaint(S, out, E){
+  const d = new Date(E.at).toLocaleDateString('fr-FR', { day:'numeric', month:'long' });
+  out.innerHTML = `<button type="button" class="pdx-b pdx-ess-play" data-x="say">🔊 Écouter l'essentiel <small>(environ ${Math.max(1, Math.round(E.items.reduce((n, x) => n + x.t.split(' ').length, 0) / 150))} min)</small></button>
+    <ol class="pdx-ess">${E.items.map((x, i) => `<li data-i="${i}"><span>${xEsc(x.t)}</span>${x.p && S.pages.some(q => q.p === x.p) ? ` <button type="button" class="pdx-pref" data-pdxp-go="${x.p}">p. ${x.p}</button>` : ''}</li>`).join('')}</ol>
+    <div class="pdx-ai-acts"><small class="pdx-muted">Fait le ${xEsc(d)} par Claude</small><button type="button" class="pdx-b ghost" data-x="redo">🔄 Refaire</button><button type="button" class="pdx-b ghost" data-x="copy">📋 Copier</button></div>`;
+  out.querySelector('[data-x="say"]').addEventListener('click', () => pdxPlayStart(S, { src:'ess', sents:E.items.map(x => x.t), title:'⚡ L’essentiel du jour' }));
+  out.querySelector('[data-x="redo"]').addEventListener('click', () => pdxEssential(S, true));
+  out.querySelector('[data-x="copy"]').addEventListener('click', () => pdxCopy('⚡ ' + S.m.title + '\n\n' + E.items.map(x => '• ' + x.t + (x.p ? ' (p. ' + x.p + ')' : '')).join('\n')).then(ok => pdxToast(S, ok ? '📋 Copié' : 'La copie n’a pas marché')));
+}
+/* l'information lue en ce moment s'allume (et le renard parle) */
+function pdxEssMark(S, i){
+  const P = S.ov.querySelector('#pdxPanel'); if(!P) return;
+  P.querySelectorAll('.pdx-ess li, .pdx-ess-out .x-md > *').forEach(x => x.classList.remove('cur'));
+  const li = i >= 0 ? P.querySelector(`.pdx-ess li[data-i="${i}"]`) : null;
+  if(li){ li.classList.add('cur'); li.scrollIntoView({ block:'nearest', behavior:'smooth' }); }
+  const F = S.pdx.essFox, pl = S.pdx.play;
+  try{ if(F && F.canvas.isConnected){ if(i >= 0 && pl && pl.sents[i]) F.play('talk', { text:pl.sents[i], rate:pl.rate }); else if(F.still) F.still(); } }catch(e){}
+  try{ if(i >= 0) pdxPlayBar(S); }catch(e){}
+}
+
+/* ============ 🎓 1.0.68 : APPRENDRE AVEC LE PDF ============
+   🎯 Les mots difficiles d'une page ou d'un article (le sens, l'arabe) et un mini-quiz.
+   🧩 Les phrases à trous : une phrase du journal (sélectionnée, surlignée au fluo, ou d'un article) devient une carte
+   à réviser (1, 2, 4, 8… jours), sur tous tes appareils. */
+async function pdxWordsPage(S){
+  const t = await pdxAiPageText(S, S.cur);
+  pdxWordsText(S, t, pdxPageLabel(S, S.cur));
+}
+function pdxWordsText(S, text, title){
+  const L = xpCands(String(text || '').replace(/^##\s+/gm, ''), 12);
+  if(!L.length){ pdxToast(S, String(text || '').trim().length < 40 ? 'Pas de texte ici (page scannée pas encore lue ?).' : '🎉 Pas de mot difficile repéré : tu connais tout !', 3200); return; }
+  xpSheet(L);
+  setTimeout(() => {
+    const acts = document.querySelector('#crsSheet .crs-sh-acts'); if(!acts || acts.querySelector('[data-pdxq]')) return;
+    acts.insertAdjacentHTML('afterbegin', `<button type="button" class="crs-act" data-pdxq="1">🧠 <span class="crs-txt"><b>Mini-quiz sur ces mots</b><small>${xEsc(title || '')}</small></span></button>`);
+    acts.querySelector('[data-pdxq]').addEventListener('click', () => { xSheetClose(); setTimeout(() => pdxQuizWords(S, L), 80); });
+  }, 30);
+}
+function pdxQuizText(S, text){
+  const L = xpCands(String(text || ''), 14);
+  if(L.length < 2){ pdxToast(S, 'Pas assez de mots difficiles pour un quiz ici. 🎉', 3000); return; }
+  pdxQuizWords(S, L);
+}
+/* le sens d'un mot (ce que tu as déjà, sinon le dictionnaire en ligne) */
+function pdxWordSense(x){
+  const def = x.e ? x.e.def : (x.d && x.d.defs && x.d.defs[0]) || '', ar = x.e ? x.e.ar : (x.d && x.d.ar && x.d.ar[0]) || '';
+  return { def:String(def || '').trim(), ar:String(ar || '').trim() };
+}
+async function pdxQuizWords(S, L0){
+  xSheet(`<div class="crs-sh-h"><span class="crs-sh-ic" style="--c:#F59E0B">🧠</span><div><b>Mini-quiz</b><small>Les mots du texte</small></div></div><div id="pdxQz">${aiWait('Je prépare les questions…')}</div>`);
+  const L = L0.slice(0, 8).map(x => Object.assign({}, x, pdxWordSense(x)));
+  const need = L.filter(x => !x.def && !x.ar).slice(0, 6);
+  if(need.length && navigator.onLine !== false){
+    await Promise.all(need.map(x => Promise.race([tbLookup(x.w).then(r => { if(r){ x.def = (r.defs && r.defs[0]) || ''; x.ar = (r.ar && r.ar[0]) || ''; x.lemma = r.lemma; } }).catch(() => {}), new Promise(res => setTimeout(res, 6000))])));
+  }
+  const box = document.getElementById('pdxQz'); if(!box) return;
+  const Q = L.filter(x => x.def || x.ar).slice(0, 5);
+  let pool = []; try{ pool = [...tbIndex().values()].filter(e => e && e.known && (e.def || e.ar)); }catch(e){}
+  const items = Q.map(x => {
+    const useAr = !!x.ar && (!x.def || Math.random() < 0.5), right = useAr ? x.ar : x.def;
+    const others = L.filter(y => y !== x).map(y => useAr ? y.ar : y.def).filter(v => v && v !== right);
+    pool.slice().sort(() => Math.random() - 0.5).forEach(e => { const v = useAr ? e.ar : e.def; if(v && v !== right && others.length < 8 && dxFold(e.fr) !== x.f) others.push(v); });
+    const opts = [...new Set(others)].sort(() => Math.random() - 0.5).slice(0, 3).concat([right]).sort(() => Math.random() - 0.5);
+    return { x, useAr, right, opts };
+  }).filter(it => it.opts.length >= 2);
+  if(!items.length){ box.innerHTML = `<div class="x-p">Je n’ai pas trouvé le sens de ces mots (pas de connexion ?). Essaie « 🎯 Les mots difficiles ».</div>`; return; }
+  const st = { i:0, ok:0, miss:[] };
+  const paint = () => {
+    const it = items[st.i];
+    if(!it){
+      box.innerHTML = `<div class="pdx-qz-end"><b>${st.ok === items.length ? '🎉' : st.ok >= items.length / 2 ? '👍' : '💪'} ${st.ok} / ${items.length}</b>${st.miss.length ? `<p class="x-p">À revoir : ${st.miss.map(x => '<b>' + xEsc(x.w) + '</b>').join(', ')}</p><div class="crs-sh-acts"><button type="button" class="crs-act" data-q="add">➕ <span class="crs-txt"><b>Ajouter ces mots à mon lexique</b><small>Pour les réviser avec les autres</small></span></button></div>` : ''}</div>`;
+      const a = box.querySelector('[data-q="add"]');
+      if(a) a.addEventListener('click', () => { const n = tbAddWords(st.miss.map(x => ({ fr:x.lemma || x.w, ar:x.ar || '', def:x.def || '', ex:String(x.s || '').replace(new RegExp(x.w, 'i'), '~') }))); a.disabled = true; a.querySelector('b').textContent = n ? `✓ ${n} mot${n > 1 ? 's' : ''} ajouté${n > 1 ? 's' : ''}` : '✓ Déjà dans ton lexique'; });
+      return;
+    }
+    box.innerHTML = `<div class="pdx-qz"><small>${st.i + 1} / ${items.length}</small><div class="pdx-qz-q">Que veut dire <b>« ${xEsc(it.x.w)} »</b> ?</div><div class="pdx-qz-s">« ${xEsc(String(it.x.s || '').slice(0, 200))} »</div>
+      ${it.opts.map((o, j) => `<button type="button" class="pdx-q-o" data-j="${j}"${it.useAr ? ' dir="rtl" lang="ar"' : ''}>${xEsc(o)}</button>`).join('')}</div>`;
+  };
+  box.addEventListener('click', (e) => {
+    const b = e.target.closest('.pdx-q-o'); if(!b || b.disabled) return;
+    const it = items[st.i], good = it.opts[+b.dataset.j] === it.right;
+    box.querySelectorAll('.pdx-q-o').forEach(x => { x.disabled = true; x.classList.toggle('ok', it.opts[+x.dataset.j] === it.right); });
+    if(!good){ b.classList.add('ko'); st.miss.push(it.x); } else st.ok++;
+    try{ good ? playCorrectSound() : playWrongSound(); }catch(err){}
+    setTimeout(() => { st.i++; paint(); }, good ? 700 : 1500);
+  });
+  paint();
+}
+/* ---------- 🧩 les phrases à trous ---------- */
+var PDX_CZ_IV = [0, 1, 2, 4, 8, 16, 32];                                   // jours d'attente selon la boîte
+function pdxClozeAll(){ const L = xGet('pdxCloze', []); return Array.isArray(L) ? L.filter(c => c && c.id && c.s && c.w && !c.del) : []; }
+function pdxClozeSave(L){ xSet('pdxCloze', L.slice(-1500)); }
+function pdxClozeDue(){ const now = Date.now(); return pdxClozeAll().filter(c => (c.due || 0) <= now); }
+/* le mot à cacher : le plus difficile de la phrase */
+function pdxClozePick(sent, want){
+  const words = (sent.match(/[\p{L}][\p{L}'’-]*[\p{L}]/gu) || []).map(w => w.replace(/^(l|d|j|m|n|s|t|c|qu|jusqu|lorsqu|puisqu)['’]/i, '')).filter(w => w.length >= 4 && !PDX_STOP.has(pdxFold(w)));
+  if(want){ const f = pdxFold(want); const w = words.find(x => pdxFold(x) === f); if(w) return w; if(want.length >= 2 && sent.indexOf(want) >= 0) return want; }
+  try{ const c = xpCands(sent, 3); if(c.length){ const w = words.find(x => pdxFold(x) === c[0].f); if(w) return w; } }catch(e){}
+  return words.sort((a, b) => b.length - a.length)[0] || '';
+}
+function pdxClozeNew(S, sentence, k, want){
+  const s = String(sentence || '').replace(/\s+/g, ' ').trim().slice(0, 400);
+  if(s.length < 12){ pdxToast(S, 'Choisis une phrase un peu plus longue.'); return; }
+  let w = pdxClozePick(s, want);
+  const words = [...new Set((s.match(/[\p{L}][\p{L}'’-]*[\p{L}]/gu) || []).map(x => x.replace(/^(l|d|j|m|n|s|t|c|qu)['’]/i, '')).filter(x => x.length >= 3))];
+  if(!w){ pdxToast(S, 'Pas de mot à cacher dans cette phrase.'); return; }
+  const draw = (sh) => {
+    sh.querySelector('#pdxCzP').innerHTML = pdxClozeHtml(s, w, true);
+    sh.querySelectorAll('[data-czw]').forEach(b => b.classList.toggle('active', b.dataset.czw === w));
+  };
+  xSheet(`<div class="crs-sh-h"><span class="crs-sh-ic" style="--c:#7C5CFF">🧩</span><div><b>Une phrase à trous</b><small>Le mot en violet sera caché · touche un autre mot pour changer</small></div></div>
+    <p class="pdx-cz-s" id="pdxCzP"></p>
+    <div class="x-chips pdx-cz-ws">${words.slice(0, 24).map(x => `<button type="button" class="mode-chip" data-czw="${xEsc(x)}">${xEsc(x)}</button>`).join('')}</div>
+    <div class="crs-sh-acts"><button type="button" class="crs-act" data-cz="ok">🧩 <span class="crs-txt"><b>Garder pour réviser</b><small>Sur tous tes appareils · 🧰 › 🧩 Mes phrases à trous</small></span></button></div>`, (sh) => {
+    draw(sh);
+    sh.addEventListener('click', (e) => {
+      const c = e.target.closest('[data-czw]'); if(c){ w = c.dataset.czw; draw(sh); return; }
+      if(!e.target.closest('[data-cz="ok"]')) return;
+      const L = pdxClozeAll().filter(x => !(pdxFold(x.s) === pdxFold(s) && pdxFold(x.w) === pdxFold(w)));
+      L.push({ id:'cz' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), doc:S ? S.id : '', title:S ? S.m.title : '', p:S && S.pages[k] ? S.pages[k].p : 0, s, w, at:Date.now(), box:0, due:Date.now() + 6 * 3600e3 });
+      pdxClozeSave(L); xSheetClose();
+      try{ playCorrectSound(); }catch(err){}
+      pdxToast(S, '🧩 Phrase gardée : à réviser dans 🧰 › 🧩 Mes phrases à trous', 3200);
+    });
+  });
+}
+function pdxClozeHtml(s, w, show){
+  const i = s.indexOf(w); if(i < 0) return xEsc(s);
+  return xEsc(s.slice(0, i)) + (show ? `<mark class="pdx-cz-m">${xEsc(w)}</mark>` : `<span class="pdx-cz-gap" aria-label="mot caché">${'＿'.repeat(Math.min(8, Math.max(3, Math.round(w.length * 0.7))))}</span>`) + xEsc(s.slice(i + w.length));
+}
+/* tes phrases surlignées au fluo (sur ce PDF) → des cartes */
+function pdxClozeFromFluo(S){
+  let H = []; try{ H = lfList(S); }catch(e){}
+  const have = new Set(pdxClozeAll().map(c => pdxFold(c.s))), L = pdxClozeAll(); let n = 0;
+  H.forEach(h => {
+    pdxSents(String(h.x || '')).forEach(s => {
+      s = s.replace(/\s+/g, ' ').trim(); if(s.length < 20 || s.length > 400 || have.has(pdxFold(s))) return;
+      const w = pdxClozePick(s); if(!w) return;
+      const p = +(String(h.u || '').replace(/\D/g, '')) || 0;
+      L.push({ id:'cz' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), doc:S.id, title:S.m.title, p, s, w, at:Date.now(), box:0, due:Date.now() });
+      have.add(pdxFold(s)); n++;
+    });
+  });
+  if(n) pdxClozeSave(L);
+  return n;
+}
+/* la révision (dans le PDF, ou depuis ☰ › Mes outils) */
+function pdxClozeOpen(S, all){
+  document.querySelectorAll('.pdx-cz-ov').forEach(x => x.remove());
+  const nFluo = S ? (function(){ try{ return lfList(S).length; }catch(e){ return 0; } })() : 0;
+  const due = pdxClozeDue(), every = pdxClozeAll();
+  const Q = (all ? every.slice().sort(() => Math.random() - 0.5) : due.sort((a, b) => (a.due || 0) - (b.due || 0))).slice(0, 20);
+  const ov = document.createElement('div'); ov.className = 'pdx-cz-ov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Mes phrases à trous');
+  ov.innerHTML = `<div class="pdx-cz"><div class="pdx-cz-h"><b>🧩 Mes phrases à trous</b><small id="pdxCzN"></small><button type="button" class="pdx-cz-x" data-cz="x" aria-label="Fermer">✕</button></div><div class="pdx-cz-b" id="pdxCzB"></div></div>`;
+  document.body.appendChild(ov);
+  requestAnimationFrame(() => ov.classList.add('in'));
+  const B = ov.querySelector('#pdxCzB'), N = ov.querySelector('#pdxCzN');
+  const st = { i:0, ok:0, n:0, again:[] };
+  const close = () => { try{ bkPop('pdxcz'); }catch(e){} ov.remove(); document.removeEventListener('keydown', onKey, true); };
+  const onKey = (e) => { if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); close(); } };
+  document.addEventListener('keydown', onKey, true);
+  try{ bkPush('pdxcz', close); }catch(e){}
+  const empty = () => {
+    N.textContent = every.length ? `${every.length} carte${every.length > 1 ? 's' : ''}` : '';
+    B.innerHTML = `<div class="pdx-cz-empty">${every.length ? `<b>✓ Rien à réviser maintenant</b><p>Prochaine carte : ${xEsc(pdxWhen(Math.min(...every.map(c => c.due || 0))))}.</p><button type="button" class="pdx-b" data-cz="all">🔁 Réviser quand même (${every.length})</button>`
+      : `<b>Pas encore de phrase à trous</b><p>Sur un PDF : sélectionne une phrase (ou un mot) puis « 🧩 », ou fais un appui long sur une phrase d’un article.</p>`}
+      ${nFluo ? `<button type="button" class="pdx-b ghost" data-cz="fluo">🖍 Créer des cartes avec mon fluo de ce PDF (${nFluo})</button>` : ''}</div>`;
+  };
+  const card = () => {
+    const c = Q[st.i];
+    if(!c){
+      if(!st.n){ empty(); return; }
+      N.textContent = '';
+      B.innerHTML = `<div class="pdx-cz-empty"><b>${st.ok === st.n ? '🎉' : '👍'} ${st.ok} / ${st.n}</b><p>Les cartes ratées reviennent demain ; les autres dans quelques jours.</p><button type="button" class="pdx-b" data-cz="x">Terminé</button></div>`;
+      try{ playUnlockSound(); }catch(e){}
+      return;
+    }
+    N.textContent = `${st.i + 1} / ${Q.length}`;
+    B.innerHTML = `<div class="pdx-cz-card"><p class="pdx-cz-s">${pdxClozeHtml(c.s, c.w, false)}</p>
+      <div class="pdx-cz-src">${c.title ? '📰 ' + xEsc(c.title) + (c.p ? ' · p. ' + c.p : '') : ''}</div>
+      <form class="pdx-cz-f" autocomplete="off"><input type="text" class="pdx-in" id="pdxCzIn" placeholder="Le mot caché" aria-label="Le mot caché" autocapitalize="off" spellcheck="false" enterkeyhint="done"><button type="submit" class="pdx-b">Vérifier</button></form>
+      <div class="pdx-cz-row"><button type="button" class="pdx-b ghost" data-cz="hint">💡 Indice</button><button type="button" class="pdx-b ghost" data-cz="skip">Je ne sais pas</button></div><div class="pdx-cz-res" id="pdxCzR"></div></div>`;
+    const inp = B.querySelector('#pdxCzIn'); setTimeout(() => inp.focus(), 50);
+    let hint = 0;
+    B.querySelector('form').addEventListener('submit', (e) => { e.preventDefault(); answer(inp.value); });
+    B.querySelector('[data-cz="hint"]').addEventListener('click', () => { hint = Math.min(c.w.length - 1, hint + Math.max(1, Math.ceil(c.w.length / 4))); inp.placeholder = c.w.slice(0, hint) + '…'; inp.focus(); });
+    B.querySelector('[data-cz="skip"]').addEventListener('click', () => answer(''));
+    const answer = (v) => {
+      if(B.querySelector('.pdx-cz-card.done')) return;
+      const a = pdxFold(String(v || '').trim()), w = pdxFold(c.w), good = !!a && (a === w || (w.length >= 6 && pdxLev(a, w) <= 1));
+      B.querySelector('.pdx-cz-card').classList.add('done');
+      st.n++; if(good) st.ok++;
+      const L = pdxClozeAll(), x = L.find(y => y.id === c.id);
+      if(x){ if(good){ x.box = Math.min(PDX_CZ_IV.length - 1, (x.box || 0) + (hint ? 0 : 1)); x.due = Date.now() + PDX_CZ_IV[x.box] * 864e5 - 3600e3; } else { x.box = 0; x.due = Date.now() + 20 * 3600e3; } x.last = Date.now(); pdxClozeSave(L); }
+      try{ good ? playCorrectSound() : playWrongSound(); }catch(e){}
+      B.querySelector('.pdx-cz-s').innerHTML = pdxClozeHtml(c.s, c.w, true);
+      const can = c.doc && (pdvMeta(c.doc) || pdvCloudOf(c.doc));
+      B.querySelector('#pdxCzR').innerHTML = `<div class="${good ? 'ok' : 'ko'}">${good ? (a === w ? '✓ Bravo !' : '✓ Presque : « ' + xEsc(c.w) + ' »') : '✗ C’était « <b>' + xEsc(c.w) + '</b> »'}</div>
+        <div class="pdx-cz-row"><button type="button" class="pdx-b ghost" data-cz="say">🔊</button>${can ? `<button type="button" class="pdx-b ghost" data-cz="go">↗ Dans le journal</button>` : ''}<button type="button" class="pdx-b ghost" data-cz="del" title="Supprimer cette carte">🗑</button><button type="button" class="pdx-b" data-cz="next">Suivante ›</button></div>`;
+      B.querySelector('[data-cz="next"]').focus();
+    };
+  };
+  ov.addEventListener('click', (e) => {
+    if(e.target === ov){ close(); return; }
+    const b = e.target.closest('[data-cz]'); if(!b) return;
+    const a = b.dataset.cz, c = Q[st.i];
+    if(a === 'x') close();
+    else if(a === 'next'){ st.i++; card(); }
+    else if(a === 'all'){ close(); pdxClozeOpen(S, true); }
+    else if(a === 'fluo'){ const n = pdxClozeFromFluo(S); close(); pdxToast(S, n ? `🧩 ${n} carte${n > 1 ? 's' : ''} créée${n > 1 ? 's' : ''} avec ton fluo` : 'Ces phrases sont déjà des cartes.'); if(n) setTimeout(() => pdxClozeOpen(S), 300); }
+    else if(a === 'say' && c){ try{ speak(c.s, 'fr-FR'); }catch(err){} }
+    else if(a === 'del' && c){ pdxClozeSave(pdxClozeAll().filter(x => x.id !== c.id)); st.i++; card(); pdxToast(S, '🗑 Carte supprimée'); }
+    else if(a === 'go' && c){ close(); const k = c.p; if(PDV && PDV.id === c.doc){ const j = PDV.pages.findIndex(x => x.p === k); if(j >= 0) pdvGo(PDV, j); } else pdxOpenAt(c.doc, k, c.w); }
+  });
+  card();
+}
+function pdxLev(a, b){
+  if(Math.abs(a.length - b.length) > 1) return 2;
+  const m = a.length, n = b.length, d = Array.from({ length:m + 1 }, (_, i) => [i]);
+  for(let j = 1; j <= n; j++) d[0][j] = j;
+  for(let i = 1; i <= m; i++) for(let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[m][n];
+}
+function pdxWhen(t){
+  const d = t - Date.now(); if(d <= 0) return 'maintenant';
+  if(d < 3600e3) return 'dans moins d’une heure';
+  if(d < 864e5) return 'dans ' + Math.round(d / 3600e3) + ' h';
+  const n = Math.round(d / 864e5); return n === 1 ? 'demain' : 'dans ' + n + ' jours';
+}
+/* ☰ › Mes outils, et Ctrl K : 🧩 Mes phrases à trous */
+try{ XGO.trous = () => pdxClozeOpen(null); if(!XF_TOOLS.some(x => x[0] === 'trous')) XF_TOOLS.push(['trous', '🧩', 'Mes phrases à trous', 'phrases a trous cloze reviser journal pdf phrase mot cache']); }catch(e){}
+
+/* ============ ✏️ 1.0.68 : MES TRACES SUR LE PDF ============
+   Stylo, surligneur, flèche, gomme et post-it sur la page ; des marque-pages avec un nom ; des extraits en image
+   (à partager sur WhatsApp…). Les traces et les marque-pages vont sur tous tes appareils (une clé par PDF). */
+function pdxAnnGet(id){ const A = xGet('pdxAnn.' + id, null); return A && typeof A === 'object' ? { p:A.p && typeof A.p === 'object' ? A.p : {}, m:Array.isArray(A.m) ? A.m : [] } : { p:{}, m:[] }; }
+function pdxAnnPage(A, p){ const P = A.p[p] = A.p[p] || {}; P.s = Array.isArray(P.s) ? P.s : []; P.n = Array.isArray(P.n) ? P.n : []; return P; }
+function pdxAnnSave(S){
+  clearTimeout(S.pdx.annT);
+  S.pdx.annT = setTimeout(() => {
+    const A = S.pdx.ann; if(!A) return;
+    Object.keys(A.p).forEach(p => { const P = A.p[p]; if(P && !(P.s || []).length && !(P.n || []).length) delete A.p[p]; });
+    xSet('pdxAnn.' + S.id, A);
+  }, 400);
+}
+function pdxAnnOf(S){ if(!S.pdx.ann) S.pdx.ann = pdxAnnGet(S.id); return S.pdx.ann; }
+/* ---------- le calque d'une page : les traits (SVG) et les post-it ---------- */
+function pdxAnnPaint(S, pg){
+  const A = pdxAnnOf(S), P = A.p[pg.p], sh = pg.sh; if(!sh) return;
+  const ar = pg.ar || S.ar0 || 1.414, H = Math.round(1000 * ar);
+  let svg = sh.querySelector('svg.pdx-ann'), notes = sh.querySelector('.pdx-notes');
+  if(!P || (!(P.s || []).length && !(P.n || []).length)){ if(svg && !S.pdx.draw) svg.remove(); if(notes) notes.remove(); if(!S.pdx.draw) return; }
+  if(!svg){
+    svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('class', 'pdx-ann'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('preserveAspectRatio', 'none');
+    const tl = sh.querySelector('.pdv-tl'); sh.insertBefore(svg, tl || null);
+  }
+  svg.setAttribute('viewBox', `0 0 1000 ${H}`);
+  svg.innerHTML = ((P && P.s) || []).map(pdxStrokeSvg).join('');
+  if(P && (P.n || []).length){
+    if(!notes){ notes = document.createElement('div'); notes.className = 'pdx-notes'; sh.appendChild(notes); }
+    notes.innerHTML = P.n.map(n => `<button type="button" class="pdx-note" data-pdxn="${xEsc(n.id)}" style="left:${(n.x * 100).toFixed(2)}%;top:${(n.y / ar * 100).toFixed(2)}%;--c:${xEsc(n.c || '#FFD54F')}" title="${xEsc(n.t)}" aria-label="Note : ${xEsc(n.t)}"><span>📝</span><i>${xEsc(String(n.t || '').slice(0, 40))}</i></button>`).join('');
+    if(!notes.dataset.w){ notes.dataset.w = '1'; notes.addEventListener('click', (e) => { const b = e.target.closest('[data-pdxn]'); if(!b) return; e.stopPropagation(); e.preventDefault(); const A2 = pdxAnnOf(S), P2 = pdxAnnPage(A2, pg.p), n = P2.n.find(x => x.id === b.dataset.pdxn); if(n) pdxNoteEdit(S, pg, n); }); }
+  } else if(notes) notes.remove();
+}
+function pdxStrokeSvg(s){
+  const d = s.d || []; if(d.length < 2) return '';
+  const c = /^#[0-9a-f]{3,8}$/i.test(s.c || '') ? s.c : '#E53935', w = Math.max(1, Math.min(60, +s.w || 4));
+  if(s.k === 'arrow' && d.length >= 4){
+    const [x0, y0] = [d[0], d[1]], [x1, y1] = [d[d.length - 2], d[d.length - 1]], a = Math.atan2(y1 - y0, x1 - x0), L = Math.max(14, w * 4);
+    const h1 = [x1 - L * Math.cos(a - 0.45), y1 - L * Math.sin(a - 0.45)], h2 = [x1 - L * Math.cos(a + 0.45), y1 - L * Math.sin(a + 0.45)];
+    return `<path d="M${x0} ${y0}L${x1} ${y1}M${h1[0].toFixed(0)} ${h1[1].toFixed(0)}L${x1} ${y1}L${h2[0].toFixed(0)} ${h2[1].toFixed(0)}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  }
+  let p = `M${d[0]} ${d[1]}`;
+  for(let i = 2; i < d.length; i += 2) p += `L${d[i]} ${d[i + 1]}`;
+  if(d.length === 2 || (d.length === 4 && d[0] === d[2] && d[1] === d[3])) p += 'l0.1 0';
+  return s.k === 'hl' ? `<path d="${p}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="butt" stroke-linejoin="round" opacity=".38" class="hl"/>` : `<path d="${p}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+}
+/* ---------- ✏️ le mode dessin ---------- */
+var PDX_PENS = [['pen', '✏️', 'Stylo'], ['hl', '🖍', 'Surligneur'], ['arrow', '➜', 'Flèche'], ['erase', '🧽', 'Gomme'], ['note', '📝', 'Post-it']];
+var PDX_INKS = ['#E53935', '#1E63D6', '#16A34A', '#111827', '#FACC15', '#EC4899'];
+function pdxDrawStart(S){
+  if(S.pdx.draw) return;
+  try{ if(S.pdk && S.pdk.on) pdkClose(S); }catch(e){}
+  if(pdvNarrow()) pdxPanelClose(S, true);
+  if(S.pdx.rd && S.pdx.rd.el) pdxRdClose(S);
+  if(S.pdx.mode) pdxModeSet(S, '');
+  pdxAnnOf(S);
+  const D = S.pdx.draw = Object.assign({ k:'pen', c:'#E53935', w:4, pan:false, undo:[] }, xDev('pdx.pen', {}) || {}, { undo:[], pan:false });
+  S.ov.classList.add('pdx-drawing');
+  const bar = document.createElement('div'); bar.className = 'pdx-drawbar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Dessin');
+  S.ov.appendChild(bar); D.bar = bar;
+  pdxDrawBar(S);
+  bar.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-pd]'); if(!b) return; e.stopPropagation();
+    const a = b.dataset.pd;
+    if(a === 'k'){ D.k = b.dataset.v; if(D.k === 'hl' && !/^#FACC15$/i.test(D.c) && !D.hlC) D.c = '#FACC15'; D.pan = false; }
+    else if(a === 'c'){ D.c = b.dataset.v; if(D.k === 'erase' || D.k === 'note') D.k = 'pen'; }
+    else if(a === 'w'){ D.w = +b.dataset.v; }
+    else if(a === 'pan') D.pan = !D.pan;
+    else if(a === 'undo') pdxDrawUndo(S);
+    else if(a === 'ok'){ pdxDrawEnd(S); return; }
+    xDevSet('pdx.pen', { k:D.k === 'erase' || D.k === 'note' ? 'pen' : D.k, c:D.c, w:D.w });
+    pdxDrawBar(S);
+  });
+  const down = (e) => pdxDrawDown(S, e);
+  S.ov.addEventListener('pointerdown', down, true);
+  D.off = () => S.ov.removeEventListener('pointerdown', down, true);
+  S.pages.forEach(pg => { if(pg.sh && pg.laid) pdxAnnPaint(S, pg); });
+  pdxToast(S, '✏️ Dessine sur la page · ✋ pour faire défiler · ✓ quand tu as fini', 3200);
+}
+function pdxDrawBar(S){
+  const D = S.pdx.draw; if(!D || !D.bar) return;
+  D.bar.innerHTML = `${PDX_PENS.map(([k, ic, t]) => `<button type="button" class="pdv-ib${D.k === k && !D.pan ? ' on' : ''}" data-pd="k" data-v="${k}" aria-pressed="${D.k === k && !D.pan}" title="${t}" aria-label="${t}">${ic}</button>`).join('')}
+    <span class="pdx-db-sep"></span>${PDX_INKS.map(c => `<button type="button" class="pdx-ink${D.c === c ? ' on' : ''}" data-pd="c" data-v="${c}" style="--c:${c}" aria-label="Couleur" aria-pressed="${D.c === c}"></button>`).join('')}
+    <span class="pdx-db-sep"></span>${[[2, 'Fin'], [4, 'Moyen'], [8, 'Épais']].map(([w, t]) => `<button type="button" class="pdx-wd${D.w === w ? ' on' : ''}" data-pd="w" data-v="${w}" title="${t}" aria-label="Trait ${t.toLowerCase()}" aria-pressed="${D.w === w}"><i style="height:${Math.max(2, w / 1.4)}px"></i></button>`).join('')}
+    <span class="pdx-db-sep"></span><button type="button" class="pdv-ib${D.pan ? ' on' : ''}" data-pd="pan" aria-pressed="${D.pan}" title="Faire défiler (sans dessiner)" aria-label="Faire défiler">✋</button><button type="button" class="pdv-ib" data-pd="undo" title="Annuler le dernier trait" aria-label="Annuler" ${D.undo.length ? '' : 'disabled'}>↩</button><button type="button" class="pdv-ib pdx-db-ok" data-pd="ok" aria-label="Terminé">✓</button>`;
+  S.ov.classList.toggle('pdx-drawing', !D.pan);
+}
+function pdxDrawEnd(S){
+  const D = S.pdx.draw; if(!D) return;
+  if(D.off) D.off(); if(D.bar) D.bar.remove();
+  S.pdx.draw = null; S.ov.classList.remove('pdx-drawing');
+  S.pages.forEach(pg => { if(pg.sh && pg.laid) pdxAnnPaint(S, pg); });
+  pdxAnnSave(S);
+}
+function pdxDrawDown(S, e){
+  const D = S.pdx.draw; if(!D || D.pan || PDV !== S) return;
+  if(e.target.closest('.pdx-drawbar, .pdv-top, .pdx-panel, .pdx-rd, .pdx-play, .pdx-note, .pdx-float, .pdv-find, .pdv-side')) return;
+  const sh = e.target.closest('.pdv-sheet'); if(!sh) return;
+  const pg = S.pages.find(x => x.sh === sh); if(!pg) return;
+  if(e.button > 0 || D.cur) return;
+  e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+  const r = sh.getBoundingClientRect(), W = r.width || 1;
+  const pt = (ev) => [Math.round((ev.clientX - r.left) / W * 1000), Math.round((ev.clientY - r.top) / W * 1000)];
+  const A = pdxAnnOf(S), P = pdxAnnPage(A, pg.p);
+  if(D.k === 'note'){ const [x, y] = pt(e); pdxNoteNew(S, pg, x / 1000, y / 1000); return; }
+  let svg = sh.querySelector('svg.pdx-ann'); if(!svg){ pdxAnnPaint(S, pg); svg = sh.querySelector('svg.pdx-ann'); } if(!svg) return;
+  const st = { k:D.k, c:D.c, w:D.k === 'hl' ? D.w * 4 + 6 : D.w, d:pt(e) };
+  D.cur = { pg, st, id:e.pointerId };
+  const live = document.createElementNS('http://www.w3.org/2000/svg', 'g'); svg.appendChild(live);
+  const erase = (q) => {
+    const hit = P.s.filter(s => { const d = s.d || []; for(let i = 0; i < d.length; i += 2){ if(Math.hypot(d[i] - q[0], d[i + 1] - q[1]) < 14 + (s.w || 4) / 2) return true; } if(s.k === 'arrow' && d.length >= 4){ const t = pdxSegDist(q, [d[0], d[1]], [d[d.length - 2], d[d.length - 1]]); return t < 14; } return false; });
+    if(!hit.length) return;
+    hit.forEach(s => { const i = P.s.indexOf(s); P.s.splice(i, 1); D.undo.push({ p:pg.p, op:'del', s, i }); });
+    pdxAnnPaint(S, pg); svg = sh.querySelector('svg.pdx-ann'); if(svg) svg.appendChild(live); pdxDrawBar(S); pdxAnnSave(S);
+  };
+  if(D.k === 'erase') erase(st.d);
+  const move = (ev) => {
+    if(ev.pointerId !== D.cur.id) return;
+    ev.preventDefault();
+    const q = pt(ev);
+    if(D.k === 'erase'){ erase(q); return; }
+    const d = st.d, lx = d[d.length - 2], ly = d[d.length - 1];
+    if(st.k === 'arrow'){ st.d = [d[0], d[1], q[0], q[1]]; }
+    else { if(Math.hypot(q[0] - lx, q[1] - ly) < 2.5) return; if(d.length < 1600) d.push(q[0], q[1]); }
+    live.innerHTML = pdxStrokeSvg(st);
+  };
+  const up = (ev) => {
+    if(ev.pointerId !== D.cur.id) return;
+    window.removeEventListener('pointermove', move, true); window.removeEventListener('pointerup', up, true); window.removeEventListener('pointercancel', up, true);
+    D.cur = null; live.remove();
+    if(st.k === 'erase') return;
+    if(st.k === 'arrow' && st.d.length < 4) return;
+    P.s.push(st); D.undo.push({ p:pg.p, op:'add', s:st });
+    if(D.undo.length > 80) D.undo.shift();
+    pdxAnnPaint(S, pg); pdxDrawBar(S); pdxAnnSave(S);
+  };
+  window.addEventListener('pointermove', move, true); window.addEventListener('pointerup', up, true); window.addEventListener('pointercancel', up, true);
+}
+function pdxSegDist(p, a, b){ const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy; let t = L ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); }
+function pdxDrawUndo(S){
+  const D = S.pdx.draw, u = D && D.undo.pop(); if(!u) return;
+  const A = pdxAnnOf(S), P = pdxAnnPage(A, u.p);
+  if(u.op === 'add'){ const i = P.s.indexOf(u.s); if(i >= 0) P.s.splice(i, 1); }
+  else P.s.splice(Math.min(u.i, P.s.length), 0, u.s);
+  const pg = S.pages.find(x => x.p === u.p); if(pg) pdxAnnPaint(S, pg);
+  pdxAnnSave(S);
+}
+/* ---------- 📝 les post-it ---------- */
+function pdxNoteNew(S, pg, fx, fy){ pdxNoteEdit(S, pg, null, fx, fy); }
+function pdxNoteEdit(S, pg, n, fx, fy){
+  document.querySelectorAll('.pdx-note-ed').forEach(x => x.remove());
+  const r = pg.sh.getBoundingClientRect(), x = n ? n.x : fx, y = n ? n.y : fy, C = ['#FFD54F', '#F9A8D4', '#86EFAC', '#93C5FD'];
+  let col = n ? n.c || C[0] : (xDev('pdx.noteC', C[0]) || C[0]);
+  const ed = document.createElement('div'); ed.className = 'pdx-note-ed pdx-float'; ed.setAttribute('role', 'dialog'); ed.setAttribute('aria-label', 'Note');
+  ed.innerHTML = `<textarea rows="4" maxlength="1200" placeholder="Ta note sur cette page…" aria-label="Ta note">${xEsc(n ? n.t : '')}</textarea>
+    <div class="pdx-ne-b">${C.map(c => `<button type="button" class="pdx-ink${c === col ? ' on' : ''}" data-ne="c" data-v="${c}" style="--c:${c}" aria-label="Couleur"></button>`).join('')}<span style="flex:1"></span>${n ? '<button type="button" class="pdx-b ghost" data-ne="del" aria-label="Supprimer la note">🗑</button>' : ''}<button type="button" class="pdx-b ghost" data-ne="x">Annuler</button><button type="button" class="pdx-b" data-ne="ok">💾 Garder</button></div>`;
+  ed.style.setProperty('--c', col);
+  document.body.appendChild(ed);
+  const px = r.left + x * r.width, py = r.top + y * r.width, w = ed.offsetWidth, h = ed.offsetHeight;
+  ed.style.left = Math.round(Math.max(8, Math.min(window.innerWidth - w - 8, px - w / 2))) + 'px';
+  ed.style.top = Math.round(py + h + 24 < window.innerHeight ? py + 14 : Math.max(8, py - h - 14)) + 'px';
+  const ta = ed.querySelector('textarea'); setTimeout(() => ta.focus(), 30);
+  const close = () => { ed.remove(); };
+  const save = () => {
+    const t = ta.value.trim(), A = pdxAnnOf(S), P = pdxAnnPage(A, pg.p);
+    if(!t){ if(n){ P.n = P.n.filter(q => q.id !== n.id); } close(); pdxAnnPaint(S, pg); pdxAnnSave(S); return; }
+    if(n){ const q = P.n.find(z => z.id === n.id); if(q){ q.t = t; q.c = col; q.at = Date.now(); } }
+    else P.n.push({ id:'n' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), x:+x.toFixed(4), y:+y.toFixed(4), t, c:col, at:Date.now() });
+    xDevSet('pdx.noteC', col);
+    close(); pdxAnnPaint(S, pg); pdxAnnSave(S);
+    pdxToast(S, n ? '📝 Note modifiée' : '📝 Note gardée (sur tous tes appareils)');
+  };
+  ed.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ne]'); if(!b) return; e.stopPropagation();
+    const a = b.dataset.ne;
+    if(a === 'c'){ col = b.dataset.v; ed.style.setProperty('--c', col); ed.querySelectorAll('[data-ne="c"]').forEach(z => z.classList.toggle('on', z === b)); }
+    else if(a === 'ok') save();
+    else if(a === 'x') close();
+    else if(a === 'del'){ if(!b.classList.contains('warn')){ b.classList.add('warn'); b.textContent = '🗑 Sûr ?'; return; } const A = pdxAnnOf(S), P = pdxAnnPage(A, pg.p); P.n = P.n.filter(q => q.id !== n.id); close(); pdxAnnPaint(S, pg); pdxAnnSave(S); pdxToast(S, '🗑 Note supprimée'); }
+  });
+  ta.addEventListener('keydown', (e) => { if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); close(); } else if(e.key === 'Enter' && (e.ctrlKey || e.metaKey)){ e.preventDefault(); save(); } });
+  S.pdx.offs.push(close);
+}
+/* ---------- 🔖 les marque-pages (avec un nom), les notes, les dessins ---------- */
+function pdxMarksShow(S){
+  const A = pdxAnnOf(S), cur = S.pages[S.cur], pl = pdxPageLabel(S, S.cur);
+  let guess = ''; try{ const P = S.pdx.arts && S.pdx.arts.pages[S.cur]; const a = P && (P.arts || []).find(x => !x.untitled); guess = a ? a.title.slice(0, 60) : ''; }catch(e){}
+  const notes = [], draws = [];
+  Object.keys(A.p).map(Number).sort((a, b) => a - b).forEach(p => { const P = A.p[p]; (P.n || []).forEach(n => notes.push(Object.assign({ p }, n))); if((P.s || []).length) draws.push({ p, n:P.s.length }); });
+  const marks = A.m.slice().sort((a, b) => a.p - b.p || a.at - b.at);
+  const body = pdxPanel(S, 'marks', '🔖 Mes marque-pages et notes', `<form class="pdx-mk-f" autocomplete="off"><input type="text" class="pdx-in" id="pdxMkN" maxlength="80" placeholder="${xEsc(guess || 'Le nom du marque-page')}" aria-label="Le nom du marque-page"><button type="submit" class="pdx-b">🔖 Marquer la ${xEsc(pl)}</button></form>
+    <div class="pdx-mk-l">${S.m.mark ? `<div class="pdx-mk"><button type="button" class="pdx-mk-go" data-mk="go" data-p="${S.m.mark}">🔖 <b>Marque-page rapide</b><small>p. ${S.m.mark}</small></button></div>` : ''}
+      ${marks.map(m => `<div class="pdx-mk" data-id="${xEsc(m.id)}"><button type="button" class="pdx-mk-go" data-mk="go" data-p="${m.p}">🔖 <b>${xEsc(m.name)}</b><small>${S.m.kind === 'img' ? 'photo' : 'p.'} ${m.p}</small></button><button type="button" class="pdv-ib" data-mk="ren" aria-label="Renommer">✏️</button><button type="button" class="pdv-ib" data-mk="del" aria-label="Supprimer">🗑</button></div>`).join('') || (!S.m.mark ? '<div class="pdx-empty">Pas encore de marque-page : donne un nom à la page où tu es, puis « 🔖 Marquer ».</div>' : '')}</div>
+    <h4 class="pdx-h4">📝 Mes notes${notes.length ? ' (' + notes.length + ')' : ''}</h4>
+    <div class="pdx-mk-l">${notes.map(n => `<div class="pdx-mk"><button type="button" class="pdx-mk-go" data-mk="note" data-p="${n.p}" data-id="${xEsc(n.id)}"><span class="pdx-mk-dot" style="--c:${xEsc(n.c || '#FFD54F')}"></span><b>${xEsc(String(n.t).slice(0, 90))}</b><small>p. ${n.p}</small></button></div>`).join('') || '<div class="pdx-empty">Pour une note : 🧰 › ✏️ Notes et dessin › 📝, puis touche la page.</div>'}</div>
+    ${draws.length ? `<h4 class="pdx-h4">✏️ Pages avec des dessins</h4><div class="x-chips">${draws.map(d => `<button type="button" class="mode-chip" data-mk="go" data-p="${d.p}">p. ${d.p} · ${d.n} trait${d.n > 1 ? 's' : ''}</button>`).join('')}</div>${cur && A.p[cur.p] && (A.p[cur.p].s || []).length ? `<button type="button" class="pdx-b ghost" data-mk="wipe">🧽 Effacer les dessins de la ${xEsc(pl)}</button>` : ''}` : ''}
+    <button type="button" class="pdx-b ghost pdx-mk-draw" data-mk="draw">✏️ Dessiner ou mettre un post-it</button>`);
+  const go = (p, id) => { const k = S.pages.findIndex(x => x.p === p); if(k < 0) return; if(pdvNarrow()) pdxPanelClose(S); pdvGo(S, k); if(id) setTimeout(() => { const b = S.pages[k].sh && S.pages[k].sh.querySelector(`[data-pdxn="${id}"]`); if(b){ b.classList.remove('flash'); void b.offsetWidth; b.classList.add('flash'); } }, 500); };
+  body.querySelector('form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = (body.querySelector('#pdxMkN').value.trim() || guess || pl).slice(0, 80);
+    const A2 = pdxAnnOf(S); A2.m.push({ id:'m' + Date.now().toString(36), p:cur ? cur.p : S.cur + 1, name, at:Date.now() }); pdxAnnSave(S);
+    try{ playCorrectSound(); }catch(err){}
+    pdxToast(S, '🔖 « ' + name + ' » (sur tous tes appareils)'); pdxMarksShow(S);
+  });
+  body.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-mk]'); if(!b) return;
+    const a = b.dataset.mk, row = b.closest('.pdx-mk'), id = row && row.dataset.id, A2 = pdxAnnOf(S);
+    if(a === 'go') go(+b.dataset.p);
+    else if(a === 'note') go(+b.dataset.p, b.dataset.id);
+    else if(a === 'draw'){ pdxPanelClose(S); pdxDrawStart(S); }
+    else if(a === 'wipe' && cur){ if(!b.classList.contains('warn')){ b.classList.add('warn'); b.textContent = '🧽 Sûr ? Touche encore'; return; } const P = pdxAnnPage(A2, cur.p); P.s = []; pdxAnnPaint(S, cur); pdxAnnSave(S); pdxMarksShow(S); }
+    else if(a === 'del' && id){ A2.m = A2.m.filter(m => m.id !== id); pdxAnnSave(S); pdxMarksShow(S); }
+    else if(a === 'ren' && id){ const m = A2.m.find(x => x.id === id); if(!m) return; const v = await pdvAskName('✏️ Renommer le marque-page', m.name); if(v){ m.name = v.slice(0, 80); pdxAnnSave(S); pdxMarksShow(S); } }
+  });
+}
+/* ---------- ✂️ mes extraits : un passage gardé en image (avec son texte) ---------- */
+function pdxExtractsShow(S){
+  xSheet(`<div class="crs-sh-h"><span class="crs-sh-ic" style="--c:#0EA5A4">✂️</span><div><b>Mes extraits</b><small>Des passages gardés, à relire et à partager</small></div></div>
+    <div class="crs-sh-acts"><button type="button" class="crs-act" data-x="zone">▭ <span class="crs-txt"><b>Garder une zone de la page</b><small>Texte, photo, tableau : en image avec son texte</small></span></button>
+    <button type="button" class="crs-act" data-x="list">📌 <span class="crs-txt"><b>Voir mes extraits</b><small>Les relire, les écouter, les partager (WhatsApp…)</small></span></button></div>
+    <p class="x-p">Astuce : sélectionne du texte sur la page, puis « ✂️ Extrait ».</p>`, (sh) => {
+    sh.addEventListener('click', (e) => { const b = e.target.closest('[data-x]'); if(!b) return; xSheetClose(); if(b.dataset.x === 'zone') pdxExtractZone(S); else tbExtOpen(); });
+  });
+}
+function pdxExtractZone(S){
+  pdxZone(S, '✂️ Encadre le passage à garder', async (pg, z) => {
+    const E = await pdxItems(S, pg), I = pdxInZone(E, z).map(o => o.it);
+    let text = ''; if(I.length){ const segs = pdxSegs(I); text = pdxParas(segs, pdxBodyH(segs)).map(p => p.t).join('\n'); }
+    await pdxExtractKeep(S, pg, z, text);
+  });
+}
+async function pdxExtractKeep(S, pg, z, text){
+  const src = S.m.title + ' · ' + pdxPageLabel(S, pg.k);
+  let blob = null;
+  if(z){ try{ const cv = await pdxCropCanvas(S, pg.k, z, 1000); if(cv){ blob = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.86)); cv.width = cv.height = 0; } }catch(e){ console.warn('extrait', e); } }
+  const x = String(text || '').trim() || ('🖼️ Image · ' + src + ' · ' + new Date().toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' }));
+  const e = tbExtAdd({ x, src, aid:'pdv:' + S.id, s:pg.p * 10000 });
+  if(e && blob) await pdxPut('ext|' + e.id, blob);
+  tbExtKept(e);
+  return e;
+}
+/* dans « 📌 Mes extraits » : l'image, et 📤 Partager */
+function pdxExtDecorate(box){
+  box.querySelectorAll('.tbx-it[data-id]').forEach(it => {
+    if(it.dataset.pdx) return; it.dataset.pdx = '1';
+    const id = it.dataset.id, bar = it.querySelector('.tbx-b');
+    if(bar){
+      bar.insertAdjacentHTML('afterbegin', '<button type="button" class="pdx-ext-sh" aria-label="Partager cet extrait (image)" title="Partager (WhatsApp…)">📤 Partager</button>');
+      bar.querySelector('.pdx-ext-sh').addEventListener('click', (e) => { e.stopPropagation(); pdxExtShare(id, e.currentTarget); });
+    }
+    pdxGet('ext|' + id).then(b => {
+      if(!b || !it.isConnected || it.querySelector('.tbx-img')) return;
+      const u = URL.createObjectURL(b), img = document.createElement('img'); img.className = 'tbx-img'; img.alt = 'L’extrait sur la page'; img.loading = 'lazy';
+      img.onload = () => URL.revokeObjectURL(u); img.src = u; it.insertBefore(img, it.firstChild);
+    }).catch(() => {});
+  });
+}
+async function pdxExtShare(id, btn){
+  const e = tbExtMap()[id]; if(!e) return;
+  if(btn){ btn.disabled = true; btn.textContent = '⏳'; }
+  try{
+    const img = await pdxGet('ext|' + id), card = await pdxExtCard(e, img);
+    const text = e.x.replace(/^🖼️ Image · .*$/, '') + (e.src ? '\n— ' + e.src : '');
+    const file = card ? new File([card], 'extrait.png', { type:'image/png' }) : null;
+    if(file && navigator.canShare && navigator.canShare({ files:[file] })){ try{ await navigator.share({ files:[file], text:text.trim() }); }catch(err){ if(err && err.name !== 'AbortError') throw err; } }
+    else if(navigator.share && !file){ await navigator.share({ text:text.trim() }); }
+    else { if(card) pdxDownload(card, 'extrait-' + pdxSafeName(e.src || 'pdf') + '.png'); const ok = await pdxCopy(text.trim()); lexSnack(card ? '📥 Image enregistrée' + (ok ? ' · texte copié' : '') : (ok ? '📋 Texte copié' : '⚠️ Pas pu partager')); }
+  }catch(err){ console.warn('partage', err); lexSnack('⚠️ Pas pu partager cet extrait'); }
+  if(btn){ btn.disabled = false; btn.textContent = '📤 Partager'; }
+}
+/* la jolie carte de l'extrait (une image PNG) */
+async function pdxExtCard(e, imgBlob){
+  const W = 1080, pad = 64, inner = W - pad * 2, cv = document.createElement('canvas'), cx = cv.getContext('2d');
+  const wrap = (t, font, maxW, maxL, rtl) => {
+    cx.font = font; const out = []; let line = '';
+    String(t || '').split(/\s+/).filter(Boolean).forEach(w => { const s = line ? line + ' ' + w : w; if(cx.measureText(s).width > maxW && line){ out.push(line); line = w; } else line = s; });
+    if(line) out.push(line);
+    if(out.length > maxL){ out.length = maxL; out[maxL - 1] = out[maxL - 1].replace(/\s*\S*$/, '') + ' …'; }
+    return out;
+  };
+  let bm = null; if(imgBlob){ try{ bm = await createImageBitmap(imgBlob); }catch(err){} }
+  const txt = /^🖼️ Image · /.test(e.x) ? '' : e.x;
+  const fT = '500 44px Georgia, "Times New Roman", serif', fA = '42px "Noto Naskh Arabic", "Amiri", "Segoe UI", serif', fS = '600 28px system-ui, -apple-system, "Segoe UI", sans-serif';
+  const LT = wrap(txt, fT, inner, bm ? 8 : 16), LA = e.ar ? wrap(e.ar, fA, inner, 8) : [];
+  const ih = bm ? Math.min(1100, Math.round(bm.height * inner / bm.width)) : 0;
+  const H = pad + (bm ? ih + 40 : 0) + LT.length * 62 + (LA.length ? 24 + LA.length * 60 : 0) + 40 + 40 + 50 + pad;
+  cv.width = W; cv.height = Math.max(420, H);
+  cx.fillStyle = '#FFFDF7'; cx.fillRect(0, 0, W, cv.height);
+  cx.fillStyle = '#7C5CFF'; cx.fillRect(0, 0, 14, cv.height);
+  let y = pad;
+  if(bm){ const iw = Math.round(bm.width * ih / bm.height), ix = pad + (inner - Math.min(inner, iw)) / 2; cx.drawImage(bm, ix, y, Math.min(inner, iw), ih); cx.strokeStyle = '#E5E0D5'; cx.lineWidth = 2; cx.strokeRect(ix, y, Math.min(inner, iw), ih); y += ih + 40; try{ bm.close(); }catch(err){} }
+  cx.fillStyle = '#1F2937'; cx.font = fT; cx.textBaseline = 'top';
+  LT.forEach(l => { cx.fillText(l, pad, y); y += 62; });
+  if(LA.length){ y += 24; cx.font = fA; cx.fillStyle = '#374151'; cx.direction = 'rtl'; cx.textAlign = 'right'; LA.forEach(l => { cx.fillText(l, W - pad, y); y += 60; }); cx.direction = 'ltr'; cx.textAlign = 'left'; }
+  y += 40; cx.font = fS; cx.fillStyle = '#6B7280'; if(e.src) cx.fillText('— ' + e.src.slice(0, 70), pad, y);
+  y += 50; cx.font = '600 24px system-ui, sans-serif'; cx.fillStyle = '#7C5CFF'; cx.fillText('🦊 AllInOneVision', pad, y);
+  const b = await new Promise(r => cv.toBlob(r, 'image/png'));
+  cv.width = cv.height = 0;
+  return b;
+}
+/* ---------- la barre de la sélection sur un PDF : 🤖 Explique · ✂️ Extrait · 🧩 À trous · 📋 Copier ---------- */
+(function pdxSelHook(){
+  try{ if(typeof WT_SEL === 'string' && WT_SEL.indexOf('.pdx-rd-art') < 0) WT_SEL += ', .pdx-rd-art'; }catch(e){}   // la sélection dans l'article d'un seul tenant
+  try{
+    const c0 = wtSelCheck;
+    wtSelCheck = function(){ const r = c0.apply(this, arguments); try{ pdxSelBar(); }catch(e){} return r; };
+    document.addEventListener('pointerdown', (e) => { const b = document.getElementById('pdxSelBar'); if(b && !b.hidden && !b.contains(e.target) && !(e.target.closest && e.target.closest('#wtSelPill'))) pdxSelBarHide(); }, true);
+    const d0 = tbExtDel;
+    tbExtDel = function(id){ const r = d0.apply(this, arguments); try{ pdxDel('ext|' + id); }catch(e){} return r; };
+  }catch(e){ console.warn('pdx sélection', e); }
+})();
+function pdxSelBar(){
+  const S = PDV, I = (typeof WT !== 'undefined') ? WT.sel : null;
+  if(!S || !S.pdx || !I || !I.el || !I.el.closest || !I.el.closest('.pdv-ov') || I.el.closest('.pdx-float, .pdx-panel, input, textarea') || String(I.x || '').length < 2){ pdxSelBarHide(); return; }
+  let bar = document.getElementById('pdxSelBar');
+  if(!bar){
+    bar = document.createElement('div'); bar.id = 'pdxSelBar'; bar.className = 'pdx-selbar'; bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'La sélection');
+    bar.innerHTML = `<button type="button" data-ps="ai" title="Explique-moi (IA)">🤖 <span>Explique</span></button><button type="button" data-ps="ext" title="Garder l'extrait (image et texte)">✂️ <span>Extrait</span></button><button type="button" data-ps="cz" title="Une phrase à trous">🧩 <span>À trous</span></button><button type="button" data-ps="copy" title="Copier">📋 <span>Copier</span></button>`;
+    bar.addEventListener('pointerdown', (e) => e.preventDefault());
+    bar.addEventListener('click', (e) => { const b = e.target.closest('[data-ps]'); if(!b) return; e.stopPropagation(); e.preventDefault(); pdxSelAct(b.dataset.ps); });
+    document.body.appendChild(bar);
+  }
+  S.pdx.sel = { x:I.x, el:I.el, all:I.all, sent:(function(){ try{ return wtSentOf(I.el, I.x); }catch(e){ return ''; } })() };
+  bar.hidden = false;
+  const pill = document.getElementById('wtSelPill'), pr = pill && !pill.hidden ? pill.getBoundingClientRect() : I.all, w = bar.offsetWidth, h = bar.offsetHeight;
+  let top = pr.bottom + 6; if(top + h > window.innerHeight - 8) top = Math.max(8, (pill && !pill.hidden ? pr.top : I.all.top) - h - 6);
+  bar.style.left = Math.round(Math.max(8, Math.min(window.innerWidth - w - 8, (pr.left + pr.right) / 2 - w / 2))) + 'px';
+  bar.style.top = Math.round(top) + 'px';
+}
+function pdxSelBarHide(){ const b = document.getElementById('pdxSelBar'); if(b) b.hidden = true; if(PDV && PDV.pdx) PDV.pdx.sel = null; }
+async function pdxSelAct(a){
+  const S = PDV, Z = S && S.pdx && S.pdx.sel; if(!Z) return;
+  const x = String(Z.x || '').replace(/\s+/g, ' ').trim(), inRd = !!(Z.el.closest && Z.el.closest('.pdx-rd'));
+  let pg = null, z = null, sent = Z.sent;
+  try{
+    const s = window.getSelection(), rg = s && s.rangeCount ? s.getRangeAt(0) : null, n0 = rg ? (rg.startContainer.nodeType === 1 ? rg.startContainer : rg.startContainer.parentNode) : null;
+    pg = n0 ? S.pages.find(q => q.sh && q.sh.contains(n0)) : null;
+    if(pg && rg){
+      const q = pg.sh.getBoundingClientRect(), W = q.width; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      [...rg.getClientRects()].forEach(r => { if(r.width < 1 || r.height < 1) return; x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom); });
+      if(x1 > x0) z = { x0:Math.max(0, (x0 - q.left) / W - 0.008), y0:Math.max(0, (y0 - q.top) / W - 0.004), x1:Math.min(1, (x1 - q.left) / W + 0.008), y1:Math.min(q.height / W, (y1 - q.top) / W + 0.003) };
+      const sp0 = [...pg.sh.querySelectorAll('.pdv-tl span[data-j]')].find(sp => { try{ return rg.intersectsNode(sp); }catch(e){ return false; } });
+      if(sp0 && pg.tl){ const t = pdxSentAt(pg, +sp0.dataset.j); if(t) sent = t; }       // la phrase de cet endroit (pas la première de la page)
+    }
+  }catch(e){}
+  const k = pg ? pg.k : (inRd && S.pdx.rd ? S.pdx.rd.ref.k : S.cur);
+  pdxSelBarHide();
+  try{ window.getSelection().removeAllRanges(); }catch(e){}
+  if(a === 'ai') pdxAiExplain(S, x, sent);
+  else if(a === 'copy'){ const ok = await pdxCopy(x + '\n— ' + S.m.title + ', ' + pdxPageLabel(S, k)); pdxToast(S, ok ? '📋 Copié (avec la page)' : 'La copie n’a pas marché'); }
+  else if(a === 'cz'){ const one = !/\s/.test(x); pdxClozeNew(S, one ? (sent || x) : x, k, one ? x : ''); }
+  else if(a === 'ext') pdxExtractKeep(S, S.pages[k], z, x);
+}
+/* la phrase d'une page autour d'un mot (le texte de la page, dans l'ordre de lecture) */
+function pdxSentAt(pg, j){
+  try{
+    const P = pdvPageText(pg), o = P.at[j]; if(o == null) return '';
+    const re = /[^.!?…]*[.!?…]+["»”)]*\s*|[^.!?…]+$/g; let m;
+    while((m = re.exec(P.t))){ if(!m[0]){ re.lastIndex++; continue; } if(o >= m.index && o < m.index + m[0].length) return m[0].replace(/\s+/g, ' ').trim(); if(m.index > o) break; }
+  }catch(e){}
+  return '';
+}
+
+/* ============ 🗂️ 1.0.68 : L'ÉTAGÈRE DES PDF ET LES STATISTIQUES DE LECTURE ============
+   • Les journaux reconnus à leur nom de fichier : « leparis09122026.pdf » → « Le Parisien · 9 décembre 2026 ».
+   • La couverture (la première page en petit), ⭐ les favoris en haut, 🧹 le rangement automatique des vieux journaux
+     (désactivé tant que tu ne le choisis pas ; jamais les favoris, ni ceux avec tes notes).
+   • 📊 Mes statistiques de lecture : le temps, les pages, les mots cherchés, les articles (et dans « Mon bilan »). */
+var PDX_PRESS = [
+  [/^(le)?parisien|^leparis(?![a-z]{3})|^lp(?=\d)/, 'Le Parisien'], [/^(le)?mondediplo|^diplo(?=\d|$)/, 'Le Monde diplomatique'], [/^(le)?monde(?=\d|$|[^a-z])/, 'Le Monde'], [/^(le)?figaro/, 'Le Figaro'],
+  [/^liberation|^libe(?=\d|$)/, 'Libération'], [/^(l)?equipe/, 'L’Équipe'], [/^(les)?echos/, 'Les Échos'], [/^ouestfrance|^of(?=\d)/, 'Ouest-France'], [/^20minutes|^20mn|^vingtminutes/, '20 Minutes'],
+  [/^(l)?express(?!o)/, 'L’Express'], [/^(le)?point(?=\d|$)/, 'Le Point'], [/^courrier(international)?/, 'Courrier international'], [/^(le)?matin/, 'Le Matin'], [/^hespress/, 'Hespress'],
+  [/^(la)?croix/, 'La Croix'], [/^(l)?humanite|^huma(?=\d)/, 'L’Humanité'], [/^(le)?canard(enchaine)?/, 'Le Canard enchaîné'], [/^(le)?jdd|^journaldudimanche/, 'Le JDD'], [/^nouvelobs|^(l)?obs(?=\d|$)/, 'L’Obs'],
+  [/^marianne/, 'Marianne'], [/^(la)?depeche/, 'La Dépêche'], [/^(le)?progres/, 'Le Progrès'], [/^sudouest/, 'Sud Ouest'], [/^(la)?voixdunord/, 'La Voix du Nord'], [/^(le)?telegramme/, 'Le Télégramme'],
+  [/^(le)?dauphine/, 'Le Dauphiné libéré'], [/^(le)?soir(?=\d|$)/, 'Le Soir'], [/^(la)?libre(belgique)?(?=\d|$)/, 'La Libre Belgique'], [/^(le)?temps(?=\d|$)/, 'Le Temps'], [/^(l)?economiste/, 'L’Économiste'],
+  [/^telquel/, 'TelQuel'], [/^(la)?vieeco/, 'La Vie éco'], [/^aujourdhui(lemaroc)?/, 'Aujourd’hui le Maroc'], [/^le360/, 'Le360'], [/^assabah/, 'Assabah'], [/^(al)?massae/, 'Al Massae'],
+  [/^(le)?monde(?=[a-z]*\d)/, 'Le Monde'], [/^(les)?inrocks/, 'Les Inrocks'], [/^(le)?nouvelobservateur/, 'L’Obs'], [/^challenges/, 'Challenges'], [/^capital(?=\d|$)/, 'Capital'],
+];
+var PDX_MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+function pdxDateOk(y, m, d){ if(y < 1990 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return null; const t = new Date(y, m - 1, d); return t.getMonth() === m - 1 ? t : null; }
+/* « leparis09122026.pdf » → { press:'Le Parisien', day:'2026-12-09', title:'Le Parisien · 9 décembre 2026' } */
+function pdxNiceName(name){
+  const raw = String(name || '').replace(/\.(pdf|cbz|zip|jpe?g|png)$/i, '').trim(); if(!raw) return null;
+  const f = pdxFold(raw), flat = f.replace(/[^a-z0-9]/g, '');
+  let date = null, m;
+  const mois = PDX_MOIS.map(x => pdxFold(x)), mm = (s) => { s = pdxFold(s); const i = mois.findIndex(x => x.startsWith(s.slice(0, 3)) && (s.length >= 3)); return i >= 0 ? i + 1 : 0; };
+  if((m = f.match(/(\d{1,2})[\s._-]*(janv?|fevr?|mars|avr|mai|juin|juil|aout|sept?|oct|nov|dec)[a-z]*\.?[\s._-]*(\d{4})/))) date = pdxDateOk(+m[3], mm(m[2]), +m[1]);
+  if(!date && (m = f.match(/(\d{4})[\s._-](\d{1,2})[\s._-](\d{1,2})(?!\d)/))) date = pdxDateOk(+m[1], +m[2], +m[3]);
+  if(!date && (m = f.match(/(?:^|\D)(\d{1,2})[\s._-](\d{1,2})[\s._-](\d{4})(?!\d)/))) date = pdxDateOk(+m[3], +m[2], +m[1]);
+  if(!date && (m = flat.match(/(\d{8})(?!\d)/))){ const s = m[1]; date = pdxDateOk(+s.slice(4), +s.slice(2, 4), +s.slice(0, 2)) || pdxDateOk(+s.slice(0, 4), +s.slice(4, 6), +s.slice(6)); }
+  if(!date && (m = flat.match(/(?:^|\D)(\d{6})(?!\d)/))){ const s = m[1], y = 2000 + +s.slice(4); const t = pdxDateOk(y, +s.slice(2, 4), +s.slice(0, 2)); if(t && Math.abs(t - Date.now()) < 3 * 365 * 864e5) date = t; }
+  const P = PDX_PRESS.find(([re]) => re.test(flat)), press = P ? P[1] : '';
+  if(!press && !date) return null;
+  const dayTxt = date ? `${date.getDate()}${date.getDate() === 1 ? 'er' : ''} ${PDX_MOIS[date.getMonth()]} ${date.getFullYear()}` : '';
+  let head = press;
+  if(!head){
+    const letters = raw.replace(/[\d._-]+/g, ' ').replace(/\s+/g, ' ').trim();
+    if(!letters || letters.length > 28 || letters.split(' ').length > 3) return null;
+    head = letters.charAt(0).toUpperCase() + letters.slice(1);
+  }
+  return { press, day:date ? xDay(date) : '', title:head + (dayTxt ? ' · ' + dayTxt : '') };
+}
+/* le titre d'un fichier qu'on n'a jamais renommé (pareil que son nom de fichier) */
+function pdxTitleIsName(m){ const a = pdxFold(String(m.name || '').replace(/\.[a-z0-9]+$/i, '')).replace(/[^a-z0-9]/g, ''), b = pdxFold(m.title).replace(/[^a-z0-9]/g, ''); return !!a && a === b; }
+function pdxFavs(){ const F = xGet('pdxFav', {}); return F && typeof F === 'object' ? F : {}; }
+function pdxHasTraces(id){ try{ const A = pdxAnnGet(id); return A.m.length > 0 || Object.values(A.p).some(P => P && ((P.s || []).length || (P.n || []).length)); }catch(e){ return false; } }
+(function pdxShelfHooks(){
+  try{
+    const sv0 = pdvSave;
+    pdvSave = async function(P, v){
+      let N = null;
+      try{ const name = P.kind === 'img' ? String((P.files && P.files[0] || {}).name || '') : String((P.file || {}).name || ''); N = pdxNiceName(name); if(N && v && !v.titleSet) v = Object.assign({}, v, { title:N.title, autoTitle:false }); }catch(e){}
+      const id = await sv0.call(this, P, v);
+      try{ if(N) pdvPatch(id, { press:N.press || '', pday:N.day || '', pxn:1 }); }catch(e){}
+      return id;
+    };
+    const it0 = pdvShelfItem;
+    pdvShelfItem = function(m){
+      let h = it0.apply(this, arguments);
+      try{
+        const fav = !!pdxFavs()[m.id];
+        h = h.replace('<button type="button" class="pdv-sh-x pdv-sh-mv"', `<button type="button" class="pdv-sh-x pdx-fav${fav ? ' on' : ''}" data-pdx-fav="${tbAttr(m.id)}" aria-pressed="${fav}" aria-label="${fav ? 'Retirer des favoris' : 'Mettre en favori'} « ${tbAttr(m.title)} »" title="${fav ? 'Favori (jamais rangé automatiquement)' : 'Mettre en favori'}">${fav ? '⭐' : '☆'}</button><button type="button" class="pdv-sh-x pdv-sh-mv"`);
+        if((m.kind === 'pdf' || m.kind === 'img') && !m.remote) h = h.replace('<span class="pdv-sh-i" aria-hidden="true">', `<span class="pdv-sh-i" aria-hidden="true" data-pdx-cov="${tbAttr(m.id)}">`);
+        if(fav) h = h.replace('class="pdv-sh-it', 'class="pdv-sh-it pdx-is-fav');
+      }catch(e){}
+      return h;
+    };
+    const all0 = pdvShelfAll;
+    pdvShelfAll = function(){ const L = all0.apply(this, arguments), F = pdxFavs(); return L.map((m, i) => ({ m, i })).sort((a, b) => ((F[b.m.id] ? 1 : 0) - (F[a.m.id] ? 1 : 0)) || a.i - b.i).map(x => x.m); };
+    const h0 = pdvShelfHtml;
+    pdvShelfHtml = function(){
+      let h = h0.apply(this, arguments);
+      if(h){
+        try{ const c = xGet('pdxClean', null), on = c && c.days > 0; h = h.replace('<span class="pdv-sh-hb">', `<span class="pdv-sh-hb"><button type="button" class="pdv-sh-nd pdx-clean-b${on ? ' on' : ''}" data-pdx-clean="1" title="${on ? `🧹 Les journaux de plus de ${c.days} jours sont rangés tout seuls` : '🧹 Ranger automatiquement les vieux journaux'}" aria-label="Rangement automatique des journaux">🧹${on ? ' ' + c.days + ' j' : ''}</button>`); }catch(e){}
+        setTimeout(() => { try{ pdxShelfDecorate(); }catch(e){} }, 0);
+      }
+      return h;
+    };
+  }catch(e){ console.warn('pdx étagère', e); }
+  document.addEventListener('click', (e) => {
+    const t = e.target; if(!t || !t.closest) return;
+    const f = t.closest('[data-pdx-fav]');
+    if(f){ e.preventDefault(); e.stopPropagation(); const id = f.dataset.pdxFav, F = pdxFavs(); if(F[id]) delete F[id]; else F[id] = Date.now(); xSet('pdxFav', F); try{ haptic('tap'); }catch(err){} pdvShelfRefresh(); return; }
+    const c = t.closest('[data-pdx-clean]');
+    if(c){ e.preventDefault(); e.stopPropagation(); pdxCleanSheet(); }
+  }, true);
+  setTimeout(() => { try{ pdxRenameOld(); }catch(e){} try{ pdxCleanRun(false); }catch(e){} }, 9000);
+})();
+/* les PDF gardés avant : on reconnaît les journaux (seulement ceux qu'on n'a jamais renommés) */
+function pdxRenameOld(){
+  let n = 0;
+  pdvList().forEach(m => {
+    if(m.pxn) return;
+    const N = pdxNiceName(m.name);
+    if(N && (m.autoTitle || pdxTitleIsName(m))){ pdvPatch(m.id, { title:N.title, autoTitle:false, press:N.press || '', pday:N.day || '', pxn:1 }); n++; }
+    else pdvPatch(m.id, { pxn:1, press:N ? N.press || '' : '', pday:N ? N.day || '' : '' });
+  });
+  if(n) try{ pdvShelfRefresh(); }catch(e){}
+}
+/* ---------- 🖼️ les couvertures ---------- */
+var PDX_COVQ = { busy:false, n:0 };
+function pdxShelfDecorate(){
+  const els = [...document.querySelectorAll('#pdvShelf [data-pdx-cov]')].filter(el => !el.dataset.pdxDone);
+  els.forEach(el => {
+    el.dataset.pdxDone = '1';
+    const id = el.dataset.pdxCov;
+    pdxGet('cov|' + id).then(b => { if(b && el.isConnected) pdxCovShow(el, b); else if(!b) pdxCovQueue(id); }).catch(() => {});
+  });
+}
+function pdxCovShow(el, b){
+  const u = URL.createObjectURL(b), img = document.createElement('img'); img.className = 'pdx-cov'; img.alt = ''; img.draggable = false;
+  img.onload = () => URL.revokeObjectURL(u); img.src = u;
+  el.textContent = ''; el.appendChild(img); el.classList.add('pdx-has-cov');
+}
+var PDX_COVL = [];
+function pdxCovQueue(id){ if(PDX_COVL.indexOf(id) < 0) PDX_COVL.push(id); if(!PDX_COVQ.busy) setTimeout(pdxCovPump, 600); }
+async function pdxCovPump(){
+  if(PDX_COVQ.busy) return; PDX_COVQ.busy = true;
+  try{
+    while(PDX_COVL.length && PDX_COVQ.n < 12){
+      if(PDV){ break; }                                         // pas pendant la lecture
+      const id = PDX_COVL.shift(), m = pdvMeta(id); if(!m) continue;
+      let b = null;
+      try{
+        if(m.kind === 'img'){ const f = await pdvGetLocal(pdvBlobKey(id, (m.pages || [1])[0])); if(f) b = await pdxThumb(await createImageBitmap(f)); }
+        else if(m.kind === 'pdf'){
+          const f = await pdvGetLocal(pdvBlobKey(id)); if(!f || f.size > 40 * 1048576) continue;
+          const lib = await tbPdfLib(), doc = await lib.getDocument({ data:new Uint8Array(await f.arrayBuffer()), isEvalSupported:false, stopAtErrors:false }).promise;
+          const page = await doc.getPage((m.pages || [1])[0] || 1), v1 = page.getViewport({ scale:1 }), vp = page.getViewport({ scale:180 / v1.width });
+          const cv = document.createElement('canvas'); cv.width = Math.round(vp.width); cv.height = Math.round(vp.height);
+          await page.render({ canvasContext:cv.getContext('2d'), viewport:vp }).promise;
+          b = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.8)); cv.width = cv.height = 0;
+          try{ doc.destroy(); }catch(e){}
+        }
+      }catch(e){ console.warn('couverture', e); }
+      PDX_COVQ.n++;
+      if(!b) continue;
+      await pdxPut('cov|' + id, b);
+      const el = document.querySelector(`#pdvShelf [data-pdx-cov="${id}"]`); if(el) pdxCovShow(el, b);
+      await new Promise(r => setTimeout(r, 120));
+    }
+  } finally { PDX_COVQ.busy = false; }
+}
+async function pdxThumb(bm){
+  const w = 180, h = Math.round(bm.height * w / bm.width), cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+  cv.getContext('2d').drawImage(bm, 0, 0, w, h); try{ bm.close(); }catch(e){}
+  const b = await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.8)); cv.width = cv.height = 0; return b;
+}
+/* la page 1 vient d'être dessinée dans la vue : sa couverture, sans rien recharger */
+function pdxCovFromPage(S, pg){
+  if(pg.k !== 0 || S.pdx.covDone) return;
+  S.pdx.covDone = true;
+  pdxGet('cov|' + S.id).then(async b => {
+    if(b) return;
+    const cv = pg.sh && pg.sh.querySelector('canvas'); if(!cv || !cv.width) return;
+    const w = 180, h = Math.round(cv.height * w / cv.width), t = document.createElement('canvas'); t.width = w; t.height = h;
+    t.getContext('2d').drawImage(cv, 0, 0, w, h);
+    const out = await new Promise(r => t.toBlob(r, 'image/jpeg', 0.8)); t.width = t.height = 0;
+    if(out) pdxPut('cov|' + S.id, out);
+  }).catch(() => {});
+}
+/* ---------- 🧹 ranger les vieux journaux ---------- */
+function pdxCleanSheet(){
+  const c = xGet('pdxClean', null) || { days:0 }, L = pdvList().filter(m => m.press);
+  xSheet(`<div class="crs-sh-h"><span class="crs-sh-ic" style="--c:#0EA5A4">🧹</span><div><b>Ranger les vieux journaux</b><small>${L.length} journa${L.length > 1 ? 'ux reconnus' : 'l reconnu'} sur ton étagère</small></div></div>
+    <p class="x-p">Les journaux (reconnus par leur nom, comme « Le Parisien · 9 décembre 2026 ») sont supprimés tout seuls quelques jours après les avoir ajoutés — sur tous tes appareils. <b>Jamais tes ⭐ favoris</b>, ni ceux où tu as mis des notes ou des marque-pages, ni les autres PDF et livres.</p>
+    <div class="x-chips" role="radiogroup" aria-label="Après combien de jours">${[[0, 'Jamais'], [7, '7 jours'], [14, '14 jours'], [30, '30 jours'], [60, '60 jours']].map(([d, l]) => `<button type="button" class="mode-chip${(c.days || 0) === d ? ' active' : ''}" data-cd="${d}" role="radio" aria-checked="${(c.days || 0) === d}">${l}</button>`).join('')}</div>
+    <p class="x-p" id="pdxCleanN"></p>`, (sh) => {
+    const prev = (d) => { const n = d ? pdxCleanList(d).length : 0; sh.querySelector('#pdxCleanN').textContent = d ? (n ? `🗑 Maintenant : ${n} journa${n > 1 ? 'ux seraient supprimés' : 'l serait supprimé'}.` : '✓ Aucun journal à supprimer pour l’instant.') : ''; };
+    prev(c.days || 0);
+    sh.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-cd]'); if(!b) return;
+      const d = +b.dataset.cd;
+      sh.querySelectorAll('[data-cd]').forEach(x => { x.classList.toggle('active', x === b); x.setAttribute('aria-checked', String(x === b)); });
+      xSet('pdxClean', { days:d, at:Date.now() }); prev(d);
+      if(d){ const n = pdxCleanList(d).length; if(n) pdxCleanConfirm(n, d); else { try{ pdvShelfRefresh(); }catch(err){} } }
+      else { try{ pdvShelfRefresh(); }catch(err){} }
+    });
+  });
+}
+function pdxCleanConfirm(n, d){
+  setTimeout(() => {
+    xSheet(`<div class="crs-sh-h"><span class="crs-sh-ic" style="--c:#DC2626">🗑</span><div><b>Supprimer ${n} vieux journa${n > 1 ? 'ux' : 'l'} maintenant ?</b><small>Ajoutés il y a plus de ${d} jours</small></div></div>
+      <ul class="x-pre-list">${pdxCleanList(d).slice(0, 8).map(m => `<li>📰 ${xEsc(m.title)}</li>`).join('')}</ul>
+      <div class="crs-sh-acts"><button type="button" class="crs-act" data-x="go">🗑 <span class="crs-txt"><b>Oui, les supprimer</b><small>Sur tous tes appareils</small></span></button><button type="button" class="crs-act" data-x="no">↩ <span class="crs-txt"><b>Pas maintenant</b><small>Ce sera fait demain</small></span></button></div>`, (sh) => {
+      sh.addEventListener('click', (e) => { const b = e.target.closest('[data-x]'); if(!b) return; xSheetClose(); if(b.dataset.x === 'go') pdxCleanRun(true); else { xDevSet('pdx.cleanDay', xDay()); pdvShelfRefresh(); } });
+    });
+  }, 120);
+}
+function pdxCleanList(days){
+  const F = pdxFavs(), lim = Date.now() - days * 864e5;
+  return pdvList().filter(m => m.press && !F[m.id] && (m.at0 || m.at || Date.now()) < lim && !(PDV && PDV.id === m.id) && !pdxHasTraces(m.id));
+}
+async function pdxCleanRun(force){
+  const c = xGet('pdxClean', null); if(!c || !(c.days > 0)) return 0;
+  if(!force && xDev('pdx.cleanDay', '') === xDay()) return 0;
+  xDevSet('pdx.cleanDay', xDay());
+  const L = pdxCleanList(c.days); let n = 0;
+  for(const m of L){ try{ await pdvDelete(m.id); await pdxDel('cov|' + m.id); n++; }catch(e){} }
+  if(n){ try{ pdvShelfRefresh(); }catch(e){} lexSnack(`🧹 ${n} vieux journa${n > 1 ? 'ux rangés' : 'l rangé'} (plus de ${c.days} jours)`); }
+  return n;
+}
+/* ---------- 📊 mes statistiques de lecture ---------- */
+function pdxStatsWeek(){
+  const A = pdxStatsAll(), days = [];
+  for(let i = 6; i >= 0; i--){ const d = xDayShift(xDay(), -i), o = A[d] || { s:0, pg:0, w:0, a:0, d:[] }; days.push({ d, min:Math.round(o.s / 60), pg:o.pg, w:o.w, a:o.a, docs:(o.d || []).length }); }
+  return { A, days };
+}
+function pdxStatsSum(A, from){ const out = { min:0, pg:0, w:0, a:0, days:0 }; Object.keys(A).forEach(d => { if(from && d < from) return; const o = A[d]; out.min += o.s / 60; out.pg += o.pg; out.w += o.w; out.a += o.a; if(o.s >= 60) out.days++; }); out.min = Math.round(out.min); return out; }
+function pdxStatsStreak(A){ let n = 0, d = xDay(); if(!(A[d] && A[d].s >= 60)) d = xDayShift(d, -1); while(A[d] && A[d].s >= 60){ n++; d = xDayShift(d, -1); } return n; }
+function pdxStatsShow(S){
+  try{ pdxStatsTick(S); }catch(e){}
+  const { A, days } = pdxStatsWeek(), W = pdxStatsSum(A, days[0].d), T = pdxStatsSum(A, ''), today = days[6], streak = pdxStatsStreak(A);
+  const mx = Math.max(10, ...days.map(d => d.min)), J = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+  const tile = (ic, v, l) => `<div class="pdx-st"><span aria-hidden="true">${ic}</span><b>${v}</b><small>${l}</small></div>`;
+  let docDays = 0; Object.keys(A).forEach(d => { if((A[d].d || []).indexOf(S.id) >= 0) docDays++; });
+  pdxPanel(S, 'stats', '📊 Mes statistiques de lecture', `<h4 class="pdx-h4">Aujourd'hui</h4><div class="pdx-sts">${tile('⏱️', today.min, 'min de lecture')}${tile('📄', today.pg, 'pages lues')}${tile('🔎', today.w, 'mots cherchés')}${tile('📰', today.a, 'articles ouverts')}</div>
+    <h4 class="pdx-h4">Ces 7 jours</h4>
+    <div class="pdx-bars" role="img" aria-label="Minutes de lecture par jour, ces 7 derniers jours : ${days.map(d => d.min).join(', ')}">${days.map(d => `<div class="pdx-bar${d.d === xDay() ? ' today' : ''}" title="${xEsc(xDateFr(d.d, { weekday:'long', day:'numeric', month:'long' }))} : ${d.min} min, ${d.pg} pages"><i style="height:${Math.round(d.min / mx * 100)}%"></i><b>${d.min || ''}</b><span>${J[new Date(d.d + 'T12:00:00').getDay()]}</span></div>`).join('')}</div>
+    <div class="pdx-sts">${tile('⏱️', W.min, 'minutes')}${tile('📄', W.pg, 'pages')}${tile('🔎', W.w, 'mots cherchés')}${tile('🔥', streak, streak > 1 ? 'jours de suite' : 'jour de suite')}</div>
+    <h4 class="pdx-h4">Depuis le début</h4><div class="pdx-sts">${tile('⏱️', T.min >= 120 ? Math.round(T.min / 60) + ' h' : T.min, T.min >= 120 ? 'de lecture' : 'minutes')}${tile('📄', T.pg, 'pages')}${tile('📰', T.a, 'articles')}${tile('📅', T.days, 'jours de lecture')}</div>
+    <p class="x-p">📖 « ${xEsc(S.m.title)} » : lu ${docDays} jour${docDays > 1 ? 's' : ''}. Le temps compte quand tu lis vraiment (pas quand l'écran dort).</p>`);
+}
+/* ---------- 📊 dans « Mon bilan » : la lecture de la semaine ---------- */
+(function pdxBilanHook(){
+  try{
+    const p0 = xbPaint;
+    xbPaint = function(){
+      const r = p0.apply(this, arguments);
+      try{
+        const root = document.getElementById('xBilan'), tiles = root && root.querySelector('.x-tiles'); if(!tiles) return r;
+        const A = pdxStatsAll(), from = XB.mon, to = xDayShift(XB.mon, 6); let min = 0, pg = 0, w = 0;
+        Object.keys(A).forEach(d => { if(d >= from && d <= to){ min += A[d].s / 60; pg += A[d].pg; w += A[d].w; } });
+        if(min < 1 && !pg) return r;
+        tiles.insertAdjacentHTML('beforeend', `<div class="x-stat"><span class="x-stat-ic">📖</span><b>${Math.round(min)}</b><small>min de lecture</small><em>PDF et journaux</em></div><div class="x-stat"><span class="x-stat-ic">📄</span><b>${pg}</b><small>pages lues</small>${w ? `<em>${w} mot${w > 1 ? 's' : ''} cherché${w > 1 ? 's' : ''}</em>` : ''}</div>`);
+      }catch(e){}
+      return r;
+    };
+  }catch(e){}
+})();
+
+/* ============ 🔐 1.0.69 : LES COMPTES — connexion obligatoire, inscription validée, rôles ============
+   Les comptes vivent dans ton Google Apps Script (fichier Comptes.gs) : la même adresse que la synchro.
+   • Tant que Comptes.gs n'est pas installé (ou qu'aucun administrateur n'existe), l'appli marche comme avant.
+   • Ensuite : sans session valide sur cet appareil, l'écran « Se connecter / Créer un compte » cache l'appli.
+   • Un nouveau compte attend qu'un administrateur ou un approbateur le valide.
+   • Le mot de passe ne part jamais en clair : il est « étiré » ici (PBKDF2-SHA-256, 210 000 tours) ;
+     le jeton de session est gardé sur cet appareil seulement (vocabVision.auth), jamais synchronisé.
+   (Fonctions et « var » seulement : ce module est chargé tard.) */
+var AC = { me:null, pend:0, st:null, gate:'', boot:false, at:0, msg:'' };
+var AC_ITER = 210000, AC_SESS = 'vocabVision.auth', AC_ST = 'vocabVision.authSt', AC_REG = 'vocabVision.authReg';
+var AC_ROLES = { admin:['👑', 'Administrateur'], approver:['✅', 'Approbateur'], user:['👤', 'Utilisateur'] };
+function acCanon(u){ return String(u || '').trim().toLowerCase().replace(/[^a-z0-9]+/g, '_'); }
+function acUserOk(u){ u = String(u || '').trim(); return u.length >= 2 && u.length <= 32 && (u.toLowerCase().match(/[a-z0-9]/g) || []).length >= 2 && !/[<>"'`\\]/.test(u); }
+function acJ(k){ try{ return JSON.parse(localStorage.getItem(k) || 'null'); }catch(e){ return null; } }
+function acJSet(k, v){ try{ if(v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+/* la session de cet appareil (pour cette adresse de synchro) */
+function acSess(){ const v = acJ(AC_SESS); return v && v.token && v.srv === getSyncUrl() ? v : null; }
+function acSessSet(v){ acJSet(AC_SESS, v ? Object.assign({ srv:getSyncUrl(), at:Date.now() }, v) : null); }
+/* ce que l'on sait du serveur : v2 (Comptes.gs installé) ? sécurisé (un administrateur existe) ? */
+function acSt(){ const v = acJ(AC_ST); return v && v.srv === getSyncUrl() ? v : null; }
+function acV2(){ const s = acSt(); return !!(s && s.v >= 2); }
+function acSecure(){ const s = acSt(); return !!(s && s.v >= 2 && s.secure); }
+function acSign(o){ const s = acSess(); return s ? Object.assign({}, o, { token:s.token }) : o; }
+function acDevName(){
+  const ua = navigator.userAgent || '';
+  const os = /Android/i.test(ua) ? 'Android' : /iPhone|iPad|iPod/i.test(ua) ? 'iOS' : /Windows/i.test(ua) ? 'Windows' : /Mac OS/i.test(ua) ? 'Mac' : /Linux/i.test(ua) ? 'Linux' : 'Appareil';
+  const br = /Edg\//.test(ua) ? 'Edge' : /Chrome\//.test(ua) ? 'Chrome' : /Firefox\//.test(ua) ? 'Firefox' : /Safari\//.test(ua) ? 'Safari' : '';
+  return (os + (br ? ' · ' + br : '')).slice(0, 60);
+}
+/* ---------- le mot de passe étiré (ce qui part vers le serveur) ---------- */
+async function acKey(username, password){
+  if(!(window.crypto && crypto.subtle)) throw new Error('ce navigateur ne sait pas chiffrer (page non sécurisée ?)');
+  const enc = new TextEncoder();
+  const base = await crypto.subtle.importKey('raw', enc.encode(String(password)), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name:'PBKDF2', hash:'SHA-256', salt:enc.encode('aiov|v2|' + acCanon(username)), iterations:AC_ITER }, base, 256);
+  return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+/* un mot de passe solide (sans lettres ambiguës) : « Kx7p-Tqm4-Zw2e-H9rd » */
+function acGenPw(groups){
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', out = [], R = crypto.getRandomValues(new Uint32Array((groups || 4) * 4));
+  for(let g = 0; g < (groups || 4); g++){ let s = ''; for(let i = 0; i < 4; i++) s += A[R[g * 4 + i] % A.length]; out.push(s); }
+  return out.join('-');
+}
+/* ---------- parler au serveur des comptes (la même adresse que la synchro) ---------- */
+async function acCall(action, o, ms){
+  const url = getSyncUrl(); if(!url) throw new Error('la synchro n’est pas configurée');
+  if(navigator.onLine === false) throw new Error('pas de connexion Internet');
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const t = setTimeout(() => { try{ ctl && ctl.abort(); }catch(e){} }, ms || 25000);
+  let r;
+  try{ r = await fetch(url, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify(Object.assign({ action:'auth.' + action }, o || {})), signal:ctl ? ctl.signal : undefined }); }
+  catch(e){ throw new Error(e && e.name === 'AbortError' ? 'le serveur ne répond pas (réessaie)' : 'pas de connexion avec le serveur'); }
+  finally { clearTimeout(t); }
+  let j = null; try{ j = await r.json(); }catch(e){}
+  if(!j || typeof j !== 'object') throw new Error('réponse du serveur illisible');
+  return j;
+}
+async function acStatus(ms){
+  try{
+    const j = await acCall('status', {}, ms || 8000);
+    const st = j && j.ok && j.v >= 2 ? { v:j.v, secure:!!j.secure, admin:!!j.admin } : { v:1, secure:false };
+    acJSet(AC_ST, Object.assign({ srv:getSyncUrl(), at:Date.now() }, st));
+    return st;
+  }catch(e){ return null; }
+}
+/* ---------- au démarrage ---------- */
+async function acBoot(){
+  if(AC.boot) return; AC.boot = true;
+  try{ document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && Date.now() - AC.at > 10 * 60000) acRefresh(); }); }catch(e){}
+  setInterval(() => { if(acSess() && document.visibilityState === 'visible') acRefresh(); }, 30 * 60000);
+  if(!getSyncUrl()) return;
+  const s = acSess();
+  if(s){ acApplyLocal(s); acRefresh(); acStatus(); return; }                  // connecté : l'appli s'ouvre, on vérifie en arrière-plan
+  const st = acSt();
+  if(st && st.secure) acGateShow('login');
+  else if(!st) acGateShow('wait');                                           // jamais vu ce serveur : on demande avant d'ouvrir
+  const live = await acStatus(st ? 8000 : 6000);
+  if(acSess()) return;
+  if(live && live.secure){ if(!AC.gate || AC.gate === 'wait') acGateShow('login'); }
+  else if(AC.gate === 'wait' || (live && !live.secure && AC.gate)) acGateHide();
+}
+/* la session de cet appareil : le bon profil, le nom en haut */
+function acApplyLocal(s){
+  const id = 'acct_' + acCanon(s.n || s.u);
+  try{
+    if(getCurrentUserId() !== id) acActivate(s.n || s.u, s.name);
+    const L = getAuthSession(); if(!L || L.username !== (s.n || s.u)) saveAuthSession({ username:s.n || s.u });
+    AC.me = Object.assign({}, AC.me || {}, { u:s.u, n:s.n, name:s.name, role:s.role });
+    updateUserChip();
+  }catch(e){ console.warn('compte', e); }
+}
+function acActivate(username, name){
+  const id = 'acct_' + acCanon(username);
+  const users = loadUsers();
+  if(!users.some(u => u.id === id)){ users.push({ id, name:String(name || username).trim() || username, createdAt:Date.now() }); saveUsers(users); }
+  activateAccountProfile(String(username).trim());
+}
+/* vérifier la session (rôle, inscriptions à valider, mot de passe provisoire) */
+async function acRefresh(){
+  const s = acSess(); if(!s) return;
+  AC.at = Date.now();
+  let j = null; try{ j = await acCall('me', { token:s.token }, 15000); }catch(e){ return; }   // hors ligne : on garde la session
+  if(!j.ok){ if(j.auth === 'required') acSessionLost('Ta session est terminée : reconnecte-toi.'); return; }
+  const u = j.user || {};
+  acSessSet(Object.assign({}, s, { u:u.u, n:u.n, name:u.name, role:u.role }));
+  AC.me = u; AC.pend = +j.pending || 0;
+  acBadge();
+  if(u.mc) acGateShow('must');
+}
+/* la session ne vaut plus (bloqué, mot de passe réinitialisé, déconnecté partout…) */
+function acSessionLost(msg){
+  const had = !!acSess();
+  if(had){ acSessSet(null); AC.me = null; AC.pend = 0; try{ saveAuthSession(null); }catch(e){} acBadge(); }
+  else {                                                            // les comptes viennent d'être activés (la synchro le dit) : on le retient
+    const st = acSt() || {};
+    if(!(st.v >= 2 && st.secure)) acJSet(AC_ST, Object.assign({}, st, { srv:getSyncUrl(), at:Date.now(), v:2, secure:true, admin:true }));
+  }
+  if(had || !AC.gate || AC.gate === 'wait') acGateShow('login', had ? (msg || 'Ta session est terminée : reconnecte-toi.') : '🔐 Les comptes sont activés : connecte-toi, ou crée ton compte.');
+}
+/* ---------- se connecter, s'inscrire, créer l'administrateur ---------- */
+async function acLogin(username, password){
+  username = String(username || '').trim();
+  if(!username || !password) throw new Error('écris ton nom d’utilisateur et ton mot de passe');
+  const k = await acKey(username, password);
+  const j = await acCall('login', { username, k, device:acDevName() });
+  if(!j.ok){ const e = new Error(j.error || 'connexion impossible'); e.code = j.code || ''; throw e; }
+  await acOnSession(j, username, false);
+  return j;
+}
+async function acRegister(o){
+  const username = String(o.username || '').trim(), name = String(o.name || '').trim();
+  if(!name) throw new Error('écris ton prénom');
+  if(!acUserOk(username)) throw new Error('nom d’utilisateur : 2 à 32 caractères, avec au moins 2 lettres ou chiffres');
+  acPwCheck(o.password, username, o.password2);
+  const k = await acKey(username, o.password);
+  const j = await acCall('register', { username, name, k, note:String(o.note || '').slice(0, 200) });
+  if(!j.ok){ const e = new Error(j.error || 'inscription impossible'); e.code = j.code || ''; throw e; }
+  acJSet(AC_REG, { c:acCanon(username), from:getCurrentUserId(), at:Date.now() });   // à la 1re connexion ici : ta progression actuelle suit ton compte
+  return j;
+}
+async function acSetup(o){
+  const username = String(o.username || '').trim();
+  if(!acUserOk(username)) throw new Error('nom d’utilisateur : 2 à 32 caractères, avec au moins 2 lettres ou chiffres');
+  acPwCheck(o.password, username, o.password2);
+  const k = await acKey(username, o.password);
+  const j = await acCall('setup', { code:o.code, username, name:String(o.name || '').trim() || username, k, device:acDevName() });
+  if(!j.ok) throw new Error(j.error || 'impossible de créer le compte administrateur');
+  acJSet(AC_ST, { srv:getSyncUrl(), at:Date.now(), v:2, secure:true, admin:true });
+  await acOnSession(j, username, true);
+  return j;
+}
+function acPwCheck(pw, username, pw2){
+  pw = String(pw || '');
+  if(pw.length < 8) throw new Error('le mot de passe doit faire au moins 8 caractères');
+  if(acCanon(pw) === acCanon(username)) throw new Error('le mot de passe ne doit pas être ton nom d’utilisateur');
+  if(pw2 != null && pw2 !== pw) throw new Error('les deux mots de passe ne sont pas pareils');
+}
+/* une session vient d'arriver : le profil du compte (ta progression suit), la synchro, le renard dit bonjour */
+async function acOnSession(j, username, setup){
+  const u = j.user || {}, c = u.u || acCanon(username), id = 'acct_' + c, cur = getCurrentUserId();
+  const reg = acJ(AC_REG), had = loadUsers().some(x => x.id === id);
+  // ta progression actuelle devient celle du compte : quand tu crées l'administrateur, ou à la 1re connexion
+  // après une inscription faite sur cet appareil (jamais la progression d'un autre compte)
+  if(!had && cur && cur !== id && !/^acct_/.test(cur) && (setup || (reg && reg.c === c))) { try{ migrateCurrentProfileTo(id); }catch(e){} }
+  if(reg && reg.c === c) acJSet(AC_REG, null);
+  acSessSet({ token:j.token, u:c, n:u.n || username, name:u.name || username, role:u.role || 'user' });
+  AC.me = u; AC.pend = +j.pending || 0;
+  acActivate(u.n || username, u.name);
+  try{ saveAuthSession({ username:u.n || username }); }catch(e){}
+  try{ vaGreetLogin(u.name || username, false); }catch(e){}
+  acBadge();
+  try{ updateUserChip(); }catch(e){}
+  acPullAfter();
+}
+/* les données du compte depuis la synchro, puis l'écran où l'on est (la page Mon compte reste, sinon l'accueil) */
+async function acPullAfter(){
+  try{
+    await tbKvWait(4000);
+    await cloudPull(true);
+    reloadAllUserState(); rebuildBlocks();
+    if(document.getElementById('acGate')) return;
+    if(document.querySelector('.ac-page')){ if(!document.querySelector('.ac-page form[data-acf="pw"] input:focus')) acRenderAccount(); }
+    else if(typeof isHomeScreen !== 'undefined' && isHomeScreen) renderBlockSelect();
+  }catch(e){}                                  // hors ligne : le compte marche avec les données de l'appareil
+}
+async function acLogout(all){
+  const s = acSess();
+  if(s){ try{ await acCall(all ? 'logoutAll' : 'logout', { token:s.token }, 8000); }catch(e){} }
+  acSessSet(null); AC.me = null; AC.pend = 0;
+  try{ saveAuthSession(null); }catch(e){}
+  acBadge();
+  if(acSecure()) acGateShow('login', all ? '👋 Déconnecté·e de tous tes appareils.' : '👋 À bientôt ! Tes données restent sur cet appareil.');
+  else { try{ renderBlockSelect(); }catch(e){} }
+}
+async function acPassword(oldPw, newPw, newPw2){
+  const s = acSess(); if(!s) throw new Error('tu n’es pas connecté·e');
+  acPwCheck(newPw, s.n || s.u, newPw2);
+  if(oldPw === newPw) throw new Error('choisis un mot de passe différent de l’ancien');
+  const k0 = await acKey(s.n || s.u, oldPw), k1 = await acKey(s.n || s.u, newPw);
+  const j = await acCall('password', { token:s.token, k0, k1 });
+  if(!j.ok){ if(j.auth === 'required') acSessionLost(); throw new Error(j.error || 'changement impossible'); }
+  AC.me = Object.assign({}, AC.me || {}, j.user || {});
+  return j;
+}
+/* ---------- l'administration ---------- */
+async function acAdmin(action, o){
+  const s = acSess(); if(!s) throw new Error('tu n’es pas connecté·e');
+  const j = await acCall(action, Object.assign({ token:s.token }, o || {}));
+  if(!j.ok){ if(j.auth === 'required') acSessionLost(); throw new Error(j.error || 'action impossible'); }
+  return j;
+}
+function acIsAdmin(){ const s = acSess(); return !!(s && (AC.me ? AC.me.role : s.role) === 'admin'); }
+function acCanApprove(){ const s = acSess(); const r = s && (AC.me ? AC.me.role : s.role); return r === 'admin' || r === 'approver'; }
+/* la pastille « à valider » sur ☰ › Mon compte */
+function acBadge(){
+  try{
+    const b = document.getElementById('authAccountBtn'); if(!b) return;
+    let i = b.querySelector('.ac-badge');
+    const n = acCanApprove() ? AC.pend : 0;
+    if(!n){ if(i) i.remove(); return; }
+    if(!i){ i = document.createElement('span'); i.className = 'ac-badge'; b.appendChild(i); }
+    i.textContent = String(n); i.title = n + ' inscription' + (n > 1 ? 's' : '') + ' à valider';
+  }catch(e){}
+  finally { try{ document.body.classList.toggle('ac-approver', acCanApprove()); }catch(e){} }
+}
+
+/* ============ 🔐 1.0.69 : LES ÉCRANS DES COMPTES ============
+   L'écran d'accès (se connecter, créer un compte, en attente, nouveau mot de passe, administrateur),
+   la page « Mon compte », la console « Les comptes » (valider, refuser, rôles, bloquer, réinitialiser, supprimer). */
+function acEsc(s){ return xEsc(s); }
+function acLast(){ return String(xDev('authLast', '') || ''); }
+function acPwField(name, label, ac, gen){
+  return `<label class="ac-l"><span>${label}</span><span class="ac-pw"><input name="${name}" type="password" autocomplete="${ac}" minlength="8" required spellcheck="false" autocapitalize="none"><button type="button" class="ac-eye" data-ac="eye" aria-label="Afficher le mot de passe" title="Afficher">👁</button>${gen ? '<button type="button" class="ac-eye" data-ac="gen" aria-label="Proposer un mot de passe solide" title="Proposer un mot de passe solide">🎲</button>' : ''}</span></label>`;
+}
+function acUserField(val, auto){ return `<label class="ac-l"><span>Nom d’utilisateur</span><input name="u" autocomplete="${auto || 'username'}" autocapitalize="none" spellcheck="false" maxlength="32" required value="${acEsc(val || '')}"></label>`; }
+function acSetupForm(recover){
+  const L = getAuthSession(), pre = (L && L.username) || acLast() || (getCurrentUser() || {}).name || '';
+  return `<form class="ac-f" data-acf="setup" novalidate>
+    <label class="ac-l"><span>Code administrateur</span><input name="code" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" maxlength="14" placeholder="ABC-DEF-GHJ" required></label>
+    ${acUserField(pre, recover ? 'username' : 'username')}
+    <label class="ac-l"><span>Ton prénom</span><input name="name" autocomplete="given-name" maxlength="40" value="${acEsc((getCurrentUser() || {}).name || pre)}"></label>
+    ${acPwField('p', recover ? 'Nouveau mot de passe' : 'Mot de passe', 'new-password', true)}
+    ${acPwField('p2', 'Confirme le mot de passe', 'new-password', false)}
+    <p class="ac-err" role="alert" aria-live="assertive"></p>
+    <button class="ac-btn" type="submit">${recover ? '🔑 Changer et me connecter' : '👑 Créer et me connecter'}</button></form>`;
+}
+function acSetupHow(){ return `<ol class="ac-how"><li>Dans l’éditeur Apps Script de ta synchro, choisis la fonction <b>aiovCodeAdmin</b> (en haut), puis <b>▶ Exécuter</b>.</li><li>Recopie ici le code affiché dans le <b>Journal d’exécution</b> (valable 24 h).</li></ol>`; }
+
+/* ---------- l'écran d'accès ---------- */
+function acGateShow(mode, msg){
+  if(msg != null) AC.msg = msg;
+  let g = document.getElementById('acGate');
+  if(!g){
+    g = document.createElement('div'); g.id = 'acGate'; g.className = 'ac-gate';
+    g.setAttribute('role', 'dialog'); g.setAttribute('aria-modal', 'true'); g.setAttribute('aria-labelledby', 'acGateT');
+    g.innerHTML = `<div class="ac-g-in"><div class="ac-g-hero"><span class="ac-g-fox" aria-hidden="true"></span><div class="ac-g-t" id="acGateT">AllInOneVision</div><p class="ac-g-s">Apprendre, lire, réviser, avec Abdel &amp; Souky</p></div>
+      <div class="ac-g-card" id="acCard"></div><p class="ac-g-foot">🔒 Ton mot de passe ne quitte jamais cet appareil en clair.</p></div>`;
+    document.body.appendChild(g);
+    try{ const F = xFox(null, 'ac-fox'); if(F){ g.querySelector('.ac-g-fox').appendChild(F.canvas); setTimeout(() => { try{ F.play('wave', { dur:1.6 }); }catch(e){} }, 500); } }catch(e){}
+    g.addEventListener('submit', (e) => { e.preventDefault(); acSubmit(e.target); });
+    g.addEventListener('click', (e) => acClick(e));
+  }
+  document.body.classList.add('ac-locked');
+  AC.gate = mode;
+  acGatePaint(mode);
+}
+function acGateHide(){ const g = document.getElementById('acGate'); if(g) g.remove(); document.body.classList.remove('ac-locked'); AC.gate = ''; AC.msg = ''; }
+function acGatePaint(mode){
+  const box = document.getElementById('acCard'); if(!box) return;
+  const msg = AC.msg ? `<p class="ac-msg">${acEsc(AC.msg)}</p>` : '';
+  const pre = (getAuthSession() || {}).username || acLast();
+  let h = '';
+  if(mode === 'wait') h = `<div class="ac-wait"><span class="x-dots"><i></i><i></i><i></i></span> Connexion au serveur…</div>`;
+  else if(mode === 'login') h = `<h1 class="ac-h">Se connecter</h1>${msg}
+    <form class="ac-f" data-acf="login" novalidate>${acUserField(pre)}${acPwField('p', 'Mot de passe', 'current-password', false)}
+      <p class="ac-err" role="alert" aria-live="assertive"></p><button class="ac-btn" type="submit">Se connecter</button></form>
+    <div class="ac-links"><button type="button" data-ac="to-register">Pas encore de compte ? <b>Créer un compte</b></button><button type="button" data-ac="to-forgot">Mot de passe oublié ?</button></div>`;
+  else if(mode === 'register') h = `<h1 class="ac-h">Créer un compte</h1><p class="ac-p">Un administrateur validera ta demande ; ensuite, tu pourras te connecter.</p>
+    <form class="ac-f" data-acf="register" novalidate>
+      <label class="ac-l"><span>Ton prénom</span><input name="name" autocomplete="given-name" maxlength="40" required></label>
+      ${acUserField('', 'username')}<small class="ac-hint">2 à 32 caractères : lettres, chiffres, point, tiret.</small>
+      ${acPwField('p', 'Mot de passe (8 caractères ou plus)', 'new-password', true)}${acPwField('p2', 'Confirme le mot de passe', 'new-password', false)}
+      <label class="ac-l"><span>Un mot pour l’administrateur <i>(facultatif)</i></span><input name="note" maxlength="200" placeholder="Ex. : c’est Karim, ton cousin"></label>
+      <p class="ac-err" role="alert" aria-live="assertive"></p><button class="ac-btn" type="submit">Envoyer ma demande</button></form>
+    <div class="ac-links"><button type="button" data-ac="to-login">Déjà un compte ? <b>Se connecter</b></button></div>`;
+  else if(mode === 'sent') h = `<div class="ac-big">✅</div><h1 class="ac-h">Demande envoyée</h1><p class="ac-p">Un administrateur doit valider ton compte <b>${acEsc(acLast())}</b>. Dès que c’est fait, connecte-toi avec ton nom d’utilisateur et ton mot de passe.</p>
+    <button type="button" class="ac-btn" data-ac="to-login">Se connecter</button>`;
+  else if(mode === 'pending') h = `<div class="ac-big">⏳</div><h1 class="ac-h">Ton compte attend la validation</h1><p class="ac-p">Un administrateur ou un approbateur doit encore valider le compte <b>${acEsc(acLast())}</b>. Réessaie un peu plus tard.</p>
+    <button type="button" class="ac-btn" data-ac="to-login">Réessayer</button>`;
+  else if(mode === 'forgot') h = `<h1 class="ac-h">Mot de passe oublié</h1><p class="ac-p">Demande à un <b>administrateur</b> de réinitialiser ton mot de passe : il te donnera un mot de passe provisoire, que tu changeras à ta prochaine connexion.</p>
+    <div class="ac-links"><button type="button" data-ac="to-login">← Revenir à la connexion</button><button type="button" data-ac="to-recover">Tu es l’administrateur ? <b>J’ai un code administrateur</b></button></div>`;
+  else if(mode === 'recover' || mode === 'setup') h = `<h1 class="ac-h">${mode === 'setup' ? 'Créer le compte administrateur' : 'Retrouver mon compte administrateur'}</h1>${msg}${acSetupHow()}${acSetupForm(mode === 'recover')}
+    <div class="ac-links"><button type="button" data-ac="to-login">← Revenir à la connexion</button></div>`;
+  else if(mode === 'must') h = `<div class="ac-big">🔑</div><h1 class="ac-h">Choisis ton mot de passe</h1><p class="ac-p">Tu t’es connecté·e avec un mot de passe provisoire : choisis-en un nouveau, rien qu’à toi.</p>
+    <form class="ac-f" data-acf="must" novalidate>${acPwField('p0', 'Mot de passe provisoire', 'current-password', false)}${acPwField('p', 'Nouveau mot de passe', 'new-password', true)}${acPwField('p2', 'Confirme le nouveau mot de passe', 'new-password', false)}
+      <p class="ac-err" role="alert" aria-live="assertive"></p><button class="ac-btn" type="submit">Enregistrer</button></form>
+    <div class="ac-links"><button type="button" data-ac="logout">Se déconnecter</button></div>`;
+  box.innerHTML = h;
+  if(navigator.onLine === false && mode !== 'wait') box.insertAdjacentHTML('afterbegin', `<p class="ac-msg off">📴 Pas de connexion Internet : il en faut une pour te connecter.</p>`);
+  const first = box.querySelector('input:not([value]), input[value=""]') || box.querySelector('input, .ac-btn');
+  if(first) setTimeout(() => { try{ first.focus(); }catch(e){} }, 60);
+}
+/* les boutons de l'écran d'accès, de la page Mon compte et de la console */
+function acClick(e){
+  const b = e.target.closest('[data-ac]'); if(!b) return;
+  const a = b.dataset.ac;
+  if(a === 'eye'){ const i = b.parentNode.querySelector('input'); const show = i.type === 'password'; i.type = show ? 'text' : 'password'; b.setAttribute('aria-label', show ? 'Cacher le mot de passe' : 'Afficher le mot de passe'); b.textContent = show ? '🙈' : '👁'; return; }
+  if(a === 'gen'){
+    const f = b.closest('form'), pw = acGenPw(4);
+    f.querySelectorAll('input[name="p"], input[name="p2"]').forEach(i => { i.value = pw; i.type = 'text'; });
+    f.querySelectorAll('[data-ac="eye"]').forEach(x => { x.textContent = '🙈'; });
+    const er = f.querySelector('.ac-err'); if(er){ er.className = 'ac-err ok'; er.textContent = '🎲 Mot de passe proposé : note-le (ou garde-le dans ton gestionnaire de mots de passe).'; }
+    try{ navigator.clipboard.writeText(pw).catch(() => {}); }catch(x){}
+    return;
+  }
+  AC.msg = '';
+  if(a === 'to-login') acGateShow('login');
+  else if(a === 'to-register') acGateShow('register');
+  else if(a === 'to-forgot') acGateShow('forgot');
+  else if(a === 'to-recover') acGateShow('recover');
+  else if(a === 'logout') acLogout(false);
+}
+/* les formulaires */
+async function acSubmit(f){
+  const kind = f.dataset.acf; if(!kind || f.dataset.busy) return;
+  const v = (n) => { const i = f.querySelector(`[name="${n}"]`); return i ? i.value : ''; };
+  const err = f.querySelector('.ac-err'), btn = f.querySelector('button[type="submit"]'), t0 = btn ? btn.innerHTML : '';
+  const say = (m, ok) => { if(err){ err.className = 'ac-err' + (ok ? ' ok' : ''); err.textContent = m; } };
+  f.dataset.busy = '1'; if(btn){ btn.disabled = true; btn.innerHTML = '<span class="x-dots"><i></i><i></i><i></i></span>'; }
+  say('');
+  try{
+    if(kind === 'login'){
+      xDevSet('authLast', v('u').trim());
+      try{ await acLogin(v('u'), v('p')); }
+      catch(e){ if(e.code === 'pending'){ acGateShow('pending'); return; } throw e; }
+      if(AC.me && AC.me.mc){ acGateShow('must'); return; }
+      acDone();
+    } else if(kind === 'register'){
+      await acRegister({ username:v('u'), name:v('name'), password:v('p'), password2:v('p2'), note:v('note') });
+      xDevSet('authLast', v('u').trim());
+      acGateShow('sent');
+    } else if(kind === 'setup'){
+      await acSetup({ code:v('code'), username:v('u'), name:v('name'), password:v('p'), password2:v('p2') });
+      xDevSet('authLast', v('u').trim());
+      if(document.getElementById('acGate')) acDone(); else { acRenderAccount(); try{ xToast('👑 Tu es administrateur', 'Ton compte est connecté sur cet appareil.'); }catch(e){} }
+    } else if(kind === 'must'){
+      await acPassword(v('p0'), v('p'), v('p2'));
+      acDone();
+    } else if(kind === 'pw'){
+      await acPassword(v('p0'), v('p'), v('p2'));
+      f.reset(); say('✓ Mot de passe changé. Tes autres appareils devront se reconnecter.', true);
+    }
+  }catch(e){
+    say('⚠️ ' + String((e && e.message) || e).replace(/^./, (c) => c.toUpperCase()));
+  }finally{
+    delete f.dataset.busy; if(btn && btn.isConnected){ btn.disabled = false; btn.innerHTML = t0; }
+  }
+}
+/* connecté : l'appli s'ouvre */
+function acDone(){
+  acGateHide();
+  try{ renderBlockSelect(); }catch(e){}
+  try{ updateUserChip(); }catch(e){}
+}
+
+/* ---------- ☰ › 🔐 Mon compte ---------- */
+function acRenderAccount(){
+  const card = xScreen(), s = acSess(), st = acSt();
+  if(!s){
+    if(st && st.secure){ acGateShow('login'); return; }
+    card.innerHTML = `<div class="x-page ac-page"><div class="x-head"><div class="cat-tag">🔐 Mon compte</div><h2>Installer les comptes</h2></div>
+      <div class="x-card"><p class="x-p">Ton script Apps Script a bien les comptes (<b>Comptes.gs</b>). Il reste à créer <b>ton compte administrateur</b> : tu garderas ton nom d’utilisateur et toutes tes données.</p>${acSetupHow()}${acSetupForm(false)}</div>
+      <p class="x-p">Ensuite, sur chaque appareil, il faudra se connecter. Les nouveaux comptes attendront que toi (ou un approbateur) les valides.</p></div>`;
+    acWire(card);
+    return;
+  }
+  const me = AC.me || {}, role = me.role || s.role || 'user', R = AC_ROLES[role] || AC_ROLES.user, name = me.name || s.name || s.n;
+  card.innerHTML = `<div class="x-page ac-page"><div class="x-head"><div class="cat-tag">🔐 Mon compte</div><h2>${acEsc(name)}</h2></div>
+    <div class="x-card ac-me"><span class="ac-av" id="acAv">${renderAvatarHtml(64)}</span><div class="ac-me-t"><b>${acEsc(name)}</b><small>@${acEsc(me.n || s.n || s.u)} · connecté·e sur cet appareil</small><span class="ac-role r-${role}">${R[0]} ${R[1]}</span></div></div>
+    ${acCanApprove() ? `<button type="button" class="x-btn pri ac-go-adm" data-acp="admin">👥 Gérer les comptes${AC.pend ? ` <i class="ac-badge">${AC.pend}</i>` : ''}</button>` : ''}
+    <div class="x-card"><b>🖼️ Ma photo</b><div class="x-row"><button type="button" class="x-btn sm" data-acp="photo">📷 Importer une photo</button><button type="button" class="x-btn sm" data-acp="emoji">😀 Un emoji</button><button type="button" class="x-btn sm ghost" data-acp="noav">✕ Retirer</button></div>
+      <input type="file" accept="image/*" id="acAvFile" hidden><div class="ac-emo" id="acEmo" hidden>${AVATAR_PRESETS.map(e => `<button type="button" data-acp="emo" data-e="${e}">${e}</button>`).join('')}</div></div>
+    <details class="x-card ac-pwbox"><summary><b>🔑 Changer mon mot de passe</b></summary>
+      <form class="ac-f" data-acf="pw" novalidate>${acPwField('p0', 'Mot de passe actuel', 'current-password', false)}${acPwField('p', 'Nouveau mot de passe', 'new-password', true)}${acPwField('p2', 'Confirme le nouveau mot de passe', 'new-password', false)}
+      <p class="ac-err" role="alert" aria-live="assertive"></p><button class="ac-btn" type="submit">Enregistrer</button></form></details>
+    <div class="x-row"><button type="button" class="x-btn" data-acp="profile">📈 Mon profil et mes statistiques</button></div>
+    <div class="x-row"><button type="button" class="x-btn ghost ac-out" data-acp="logout">🚪 Se déconnecter</button><button type="button" class="x-btn ghost" data-acp="logout-all">Se déconnecter de tous mes appareils</button></div>
+    <p class="x-p ac-small">Ton mot de passe n’est jamais envoyé en clair. Les comptes sont gardés dans ton Google Apps Script.</p></div>`;
+  acWire(card);
+  acRefresh();
+}
+function acWire(card){
+  if(card.dataset.acw) return; card.dataset.acw = '1';
+  card.addEventListener('submit', (e) => { const f = e.target.closest('form[data-acf]'); if(!f) return; e.preventDefault(); acSubmit(f); });
+  card.addEventListener('click', async (e) => {
+    if(e.target.closest('[data-ac]')){ acClick(e); return; }
+    const b = e.target.closest('[data-acp]'); if(!b) return;
+    const a = b.dataset.acp;
+    if(a === 'admin') acRenderAdmin();
+    else if(a === 'profile'){ try{ renderProfileView(); }catch(x){} }
+    else if(a === 'logout') acLogout(false);
+    else if(a === 'logout-all'){ if(!b.classList.contains('warn')){ b.classList.add('warn'); b.textContent = 'Sûr ? Touche encore'; return; } acLogout(true); }
+    else if(a === 'photo') card.querySelector('#acAvFile').click();
+    else if(a === 'emoji'){ const g = card.querySelector('#acEmo'); g.hidden = !g.hidden; }
+    else if(a === 'emo'){ saveAvatarValue(b.dataset.e); const av = card.querySelector('#acAv'); if(av) av.innerHTML = renderAvatarHtml(64); }
+    else if(a === 'noav'){ saveAvatarValue(''); const av = card.querySelector('#acAv'); if(av) av.innerHTML = renderAvatarHtml(64); }
+  });
+  card.addEventListener('change', async (e) => {
+    if(e.target.id !== 'acAvFile') return;
+    const f = e.target.files[0]; if(!f) return;
+    try{ saveAvatarValue(await resizeImageFile(f, 160, 0.75)); const av = card.querySelector('#acAv'); if(av) av.innerHTML = renderAvatarHtml(64); }catch(x){ try{ xToast('⚠️ Image illisible', ''); }catch(y){} }
+    e.target.value = '';
+  });
+}
+
+/* ---------- 👥 la console des comptes ---------- */
+var ACA = { list:[], q:'', open:'' };
+async function acRenderAdmin(){
+  const card = xScreen();
+  if(!acCanApprove()){ acRenderAccount(); return; }
+  card.innerHTML = `<div class="x-page ac-page ac-adm" id="acAdm"><div class="x-head"><div class="cat-tag">👥 Les comptes</div><h2>Gérer les comptes</h2></div>
+    <div class="ac-adm-top"><input type="search" class="ac-q" id="acQ" placeholder="🔍 Chercher un nom" aria-label="Chercher un compte" autocomplete="off"><button type="button" class="x-btn sm" data-aca="reload" aria-label="Actualiser">↻</button>${acIsAdmin() ? '<button type="button" class="x-btn sm pri" data-aca="new">➕ Créer un compte</button>' : ''}</div>
+    <div id="acNew"></div>
+    <div id="acAdmBody">${aiWait('Je charge les comptes…')}</div></div>`;
+  const root = card.querySelector('#acAdm');
+  root.querySelector('#acQ').addEventListener('input', (e) => { ACA.q = e.target.value; acAdmPaint(); });
+  root.addEventListener('click', (e) => acAdmClick(e));
+  root.addEventListener('change', (e) => { const s = e.target.closest('select[data-aca="role"]'); if(s) acAdmDo('role', s.closest('[data-u]').dataset.u, { role:s.value }, s); });
+  await acAdmLoad();
+}
+async function acAdmLoad(){
+  const body = document.getElementById('acAdmBody'); if(!body) return;
+  try{
+    const j = await acAdmin('list');
+    ACA.list = j.users || []; AC.pend = ACA.list.filter(u => u.st === 'pending').length; acBadge();
+    if(j.me) AC.me = Object.assign({}, AC.me || {}, j.me);
+    acAdmPaint();
+  }catch(e){ body.innerHTML = `<div class="x-card">⚠️ ${acEsc(e.message || e)}</div>`; }
+}
+function acDate(t){ return t ? new Date(t).toLocaleDateString('fr-FR', { day:'numeric', month:'short', year:'numeric' }) : ''; }
+function acAdmPaint(){
+  const body = document.getElementById('acAdmBody'); if(!body) return;
+  const fold = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const q = fold(ACA.q).trim(), me = (AC.me || {}).u || (acSess() || {}).u, admin = acIsAdmin();
+  const F = (u) => !q || fold(u.name + ' ' + u.n).includes(q);
+  const L = ACA.list.filter(F), P = L.filter(u => u.st === 'pending'), A = L.filter(u => u.st === 'active'), O = L.filter(u => u.st !== 'pending' && u.st !== 'active');
+  const role = (u) => { const R = AC_ROLES[u.role] || AC_ROLES.user; return admin && u.u !== me && u.st === 'active'
+      ? `<select data-aca="role" aria-label="Rôle de ${acEsc(u.name)}">${Object.keys(AC_ROLES).map(k => `<option value="${k}"${u.role === k ? ' selected' : ''}>${AC_ROLES[k][0]} ${AC_ROLES[k][1]}</option>`).join('')}</select>`
+      : `<span class="ac-role r-${u.role}">${R[0]} ${R[1]}</span>`; };
+  const card = (u) => `<div class="ac-u st-${u.st}${u.u === me ? ' me' : ''}" data-u="${acEsc(u.u)}" data-n="${acEsc(u.n)}">
+      <span class="ac-u-av" aria-hidden="true">${acEsc((u.name || u.n || '?').charAt(0).toUpperCase())}</span>
+      <div class="ac-u-m"><b>${acEsc(u.name)}${u.u === me ? ' <i>(toi)</i>' : ''}</b><small>@${acEsc(u.n)} · ${u.st === 'pending' ? 'demande du ' + acDate(u.at) : u.last ? 'vu le ' + acDate(u.last) : 'jamais connecté·e'}${u.st === 'blocked' ? ' · 🔒 bloqué' : u.st === 'refused' ? ' · ✗ refusé' : ''}${u.mc ? ' · 🔑 mot de passe provisoire' : ''}</small>${u.note ? `<q>${acEsc(u.note)}</q>` : ''}</div>
+      <div class="ac-u-a">${u.st === 'pending' ? `<button type="button" class="x-btn sm pri" data-aca="approve">✓ Valider</button><button type="button" class="x-btn sm ghost" data-aca="refuse">✗ Refuser</button>`
+        : u.st === 'active' ? role(u) + (admin && u.u !== me ? `<button type="button" class="x-btn sm ghost" data-aca="reset" title="Mot de passe provisoire">🔑</button><button type="button" class="x-btn sm ghost" data-aca="block" title="Bloquer">🔒</button><button type="button" class="x-btn sm ghost danger" data-aca="delete" title="Supprimer le compte">🗑</button>` : '')
+        : admin ? `<button type="button" class="x-btn sm" data-aca="unblock">↩ Réactiver</button><button type="button" class="x-btn sm ghost danger" data-aca="delete" title="Supprimer le compte">🗑</button>` : ''}</div>
+      ${ACA.open === u.u ? acResetHtml(u) : ''}</div>`;
+  body.innerHTML = `${!admin ? '<p class="x-p">✅ Tu es <b>approbateur</b> : tu valides ou refuses les inscriptions.</p>' : ''}
+    <h3 class="x-h3">⏳ En attente de validation <span class="ac-n">${P.length}</span></h3>${P.length ? P.map(card).join('') : '<p class="x-p ac-none">Aucune demande en attente. 🎉</p>'}
+    <h3 class="x-h3">✅ Comptes actifs <span class="ac-n">${A.length}</span></h3>${A.map(card).join('') || '<p class="x-p ac-none">—</p>'}
+    ${O.length ? `<h3 class="x-h3">🚫 Refusés et bloqués <span class="ac-n">${O.length}</span></h3>${O.map(card).join('')}` : ''}
+    <p class="x-p ac-small">👑 Administrateur : tout · ✅ Approbateur : valide ou refuse les inscriptions · 👤 Utilisateur : utilise l’appli.</p>`;
+}
+function acResetHtml(u){
+  const pw = ACA.pw || (ACA.pw = acGenPw(3));
+  return `<div class="ac-reset"><p>Mot de passe provisoire pour <b>${acEsc(u.name)}</b> :</p><code class="ac-tmp">${acEsc(pw)}</code>
+    <div class="x-row"><button type="button" class="x-btn sm" data-aca="copy">📋 Copier</button><button type="button" class="x-btn sm pri" data-aca="reset-go">Appliquer</button><button type="button" class="x-btn sm ghost" data-aca="reset-x">Annuler</button></div>
+    <p class="x-p ac-small">Ses appareils seront déconnectés ; il ou elle choisira un nouveau mot de passe à la prochaine connexion.</p></div>`;
+}
+async function acAdmClick(e){
+  const b = e.target.closest('[data-aca]'); if(!b || b.tagName === 'SELECT') return;
+  const a = b.dataset.aca, row = b.closest('[data-u]'), u = row && row.dataset.u;
+  if(a === 'reload'){ acAdmLoad(); return; }
+  if(a === 'new'){ acNewForm(); return; }
+  if(a === 'new-x'){ const n = document.getElementById('acNew'); if(n) n.innerHTML = ''; return; }
+  if(a === 'new-go'){ acNewGo(b); return; }
+  if(a === 'new-copy'){ try{ await navigator.clipboard.writeText(ACA.npw); b.textContent = '✓ Copié'; }catch(x){ b.textContent = '⚠️'; } return; }
+  if(a === 'reset'){ ACA.open = ACA.open === u ? '' : u; ACA.pw = ''; acAdmPaint(); return; }
+  if(a === 'reset-x'){ ACA.open = ''; acAdmPaint(); return; }
+  if(a === 'copy'){ try{ await navigator.clipboard.writeText(ACA.pw); b.textContent = '✓ Copié'; }catch(x){ b.textContent = '⚠️'; } return; }
+  if(a === 'reset-go'){ b.disabled = true; b.innerHTML = '<span class="x-dots"><i></i><i></i><i></i></span>'; try{ const k = await acKey(row.dataset.n, ACA.pw); await acAdmin('reset', { u, k }); const pw = ACA.pw; ACA.open = ''; await acAdmLoad(); acAdmNote(u, `✓ Mot de passe provisoire appliqué : <code>${acEsc(pw)}</code> — donne-le-lui.`); }catch(x){ acAdmNote(u, '⚠️ ' + acEsc(x.message || x)); b.disabled = false; b.textContent = 'Appliquer'; } return; }
+  if((a === 'delete' || a === 'block' || a === 'refuse') && !b.classList.contains('warn')){ b.classList.add('warn'); b.dataset.t0 = b.textContent; b.textContent = a === 'delete' ? '🗑 Sûr ?' : a === 'block' ? '🔒 Sûr ?' : '✗ Sûr ?'; setTimeout(() => { if(b.isConnected){ b.classList.remove('warn'); b.textContent = b.dataset.t0; } }, 4000); return; }
+  acAdmDo(a, u, {}, b);
+}
+async function acAdmDo(a, u, o, el){
+  if(el){ el.disabled = true; }
+  try{
+    await acAdmin(a, Object.assign({ u }, o || {}));
+    const L = { approve:'✓ Compte validé', refuse:'✗ Demande refusée', block:'🔒 Compte bloqué (déconnecté partout)', unblock:'↩ Compte réactivé', role:'Rôle changé', delete:'🗑 Compte supprimé' };
+    await acAdmLoad();
+    try{ xToast(L[a] || 'C’est fait', ''); }catch(x){}
+    if(a === 'approve'){ try{ playCorrectSound(); }catch(x){} }
+  }catch(x){ if(el && el.isConnected) el.disabled = false; acAdmNote(u, '⚠️ ' + acEsc(x.message || x)); if(a === 'role') acAdmLoad(); }
+}
+function acAdmNote(u, html){
+  const row = document.querySelector(`#acAdm [data-u="${CSS.escape(u)}"]`); if(!row) return;
+  let n = row.querySelector('.ac-note'); if(!n){ n = document.createElement('p'); n.className = 'ac-note'; row.appendChild(n); }
+  n.innerHTML = html;
+}
+/* l'accueil : « 🔔 2 inscriptions à valider » (administrateurs et approbateurs) */
+function acHomeCard(){
+  if(!acCanApprove() || !AC.pend) return '';
+  return `<button type="button" class="x-home-card ac-hc" data-x-go="comptes"><span class="x-hc-ic">🔔</span><span class="x-hc-t"><b>${AC.pend} inscription${AC.pend > 1 ? 's' : ''} à valider</b><small>De nouveaux comptes attendent ta réponse</small></span><span class="x-hc-go">›</span></button>`;
+}
+/* on se branche : ☰ › Mon compte, l'accueil, Ctrl K, la voix */
+(function acHooks(){
+  try{
+    const r0 = renderAuthScreen;
+    window.__acLegacyAuth = r0;
+    renderAuthScreen = function(mode){ if(acV2() || acSess()) return acRenderAccount(); return r0.apply(this, arguments); };
+  }catch(e){ console.warn('comptes : écran', e); }
+  try{ const h0 = xHomeCards; xHomeCards = function(){ const h = h0.apply(this, arguments); const c = acHomeCard(); return c ? `<div class="x-home-cards">${c}</div>` + h : h; }; }catch(e){}
+  try{
+    XGO.compte = () => renderAuthScreen('login');
+    XGO.comptes = () => { if(acCanApprove()) acRenderAdmin(); else renderAuthScreen('login'); };
+    if(!XF_TOOLS.some(x => x[0] === 'compte')) XF_TOOLS.push(['compte', '🔐', 'Mon compte (mot de passe, déconnexion)', 'compte connexion mot de passe deconnecter photo profil'], ['comptes', '👥', 'Gérer les comptes (valider les inscriptions)', 'comptes inscriptions valider approuver utilisateurs roles administrateur approbateur bloquer']);
+  }catch(e){}
+})();
+/* ➕ l'administrateur crée un compte (pour quelqu'un qui n'a pas l'appli sous la main : actif tout de suite) */
+function acNewForm(){
+  const box = document.getElementById('acNew'); if(!box) return;
+  ACA.npw = acGenPw(3);
+  box.innerHTML = `<div class="x-card ac-newbox"><b>➕ Nouveau compte</b>
+    <div class="ac-f"><label class="ac-l"><span>Prénom</span><input name="nn" maxlength="40" autocomplete="off"></label>
+    <label class="ac-l"><span>Nom d’utilisateur</span><input name="nu" maxlength="32" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+    <label class="ac-l"><span>Rôle</span><select name="nr">${Object.keys(AC_ROLES).reverse().map(k => `<option value="${k}">${AC_ROLES[k][0]} ${AC_ROLES[k][1]}</option>`).join('')}</select></label>
+    <p class="x-p">Mot de passe provisoire : <code class="ac-tmp">${acEsc(ACA.npw)}</code> — il ou elle en choisira un nouveau à la première connexion.</p>
+    <p class="ac-err" role="alert" aria-live="assertive"></p>
+    <div class="x-row"><button type="button" class="x-btn sm" data-aca="new-copy">📋 Copier le mot de passe</button><button type="button" class="x-btn sm pri" data-aca="new-go">Créer le compte</button><button type="button" class="x-btn sm ghost" data-aca="new-x">Annuler</button></div></div></div>`;
+  const i = box.querySelector('[name="nn"]'); if(i) i.focus();
+}
+async function acNewGo(b){
+  const box = document.getElementById('acNew'); if(!box) return;
+  const v = (n) => (box.querySelector(`[name="${n}"]`) || {}).value || '', err = box.querySelector('.ac-err');
+  const u = v('nu').trim(), name = v('nn').trim(), role = v('nr') || 'user';
+  if(!name){ err.textContent = '⚠️ Écris son prénom.'; return; }
+  if(!acUserOk(u)){ err.textContent = '⚠️ Nom d’utilisateur : 2 à 32 caractères, avec au moins 2 lettres ou chiffres.'; return; }
+  b.disabled = true; err.textContent = '';
+  try{
+    const k = await acKey(u, ACA.npw);
+    await acAdmin('create', { u, name, role, k });
+    const pw = ACA.npw;
+    box.innerHTML = `<div class="x-card ac-newbox ok">✓ Compte créé pour <b>${acEsc(name)}</b>. Donne-lui son nom d’utilisateur <b>${acEsc(u)}</b> et ce mot de passe provisoire : <code class="ac-tmp">${acEsc(pw)}</code></div>`;
+    await acAdmLoad();
+  }catch(x){ err.textContent = '⚠️ ' + (x.message || x); b.disabled = false; }
+}
+
 /* 🧭 au rechargement : retour sur l'écran où l'on était (tout le script est chargé à ce stade) */
 try{ navInit(); }catch(e){ console.warn('navInit', e); }
 try{ if(window.__spReady) window.__spReady(); }catch(e){}   // 🌅 l'appli est prête : le splash peut s'effacer
 try{ xLaunch(); }catch(e){}   // 🧰 1.0.67 : raccourci de l'icône (?go=…) ou partage reçu (?shared=1)
+try{ acBoot(); }catch(e){ console.warn('comptes', e); }   // 🔐 1.0.69 : se connecter (si les comptes sont installés)
 
