@@ -206,7 +206,12 @@ function proApplyChromeIcons(){
    Alt+← / Alt+→, les boutons ‹ › de la barre du haut et le geste depuis le bord fonctionnent.
    Au rechargement, on revient sur l'écran où l'on était, pas sur l'accueil. */
 const NAV_TITLES = {
-  acRenderAccount:'Mon compte', acRenderAdmin:'Les comptes',
+  acRenderAccount:'Mon compte', acRenderAdmin:'Les comptes', acRenderMods:'Les modules',
+  renderFamDash:'La famille', renderFamHw:'Les devoirs', renderFamShares:'Les contenus partagés', renderAcDevices:'Les appareils',
+  renderDictee:'Les dictées', renderEcriture:'Écrire l’arabe', renderReadCfg:'Lecture confortable', renderCertPlan:'Mon plan',
+  renderFormation:'La Formation', renderFmCat:'La Formation', renderFmLesson:'Une leçon', renderFmQuiz:'Le quiz', renderFmQuizEdit:'Les questions du quiz',
+  renderLoupe:'La loupe', renderMediaView:'Vidéos & audios',
+  renderScHub:'Compétition', renderScDefi:'Défi du groupe', renderScDuels:'Duels', renderScPlay:'Défi', renderScMembers:'Les membres', renderScInbox:'Messages', renderScChat:'Conversation', renderScFeed:'Le fil du groupe', renderScSettings:'Confidentialité et notifications', renderScAdmin:'Règles de la compétition', renderScHof:'Palmarès',
   renderErrBook:'Carnet d’erreurs', renderBilan:'Mon bilan', renderWardrobe:'Garde-robe', renderCoach:'Coach de parole', renderRolePlay:'Jeu de rôle', aiRoleStart:'Jeu de rôle libre',
   renderFocus:'Concentration', renderReminders:'Rappels', renderBackups:'Sauvegardes', renderAiSettings:'Assistant IA', renderAiWriter:'Corriger un texte', renderQcmSynth:'Fiche de synthèse',
   renderSimpleSettings:'Mode simple', renderFetes:'Moments spéciaux',
@@ -257,6 +262,7 @@ const NAV_CFG = (() => {
   c.startQcmPractice = { ser: () => null, fb:'renderQcmHome' };                              // 🎓 1.0.62
   ['renderQcmRubric', 'renderQcmStats', 'renderQcmSearch', 'renderQcmSession'].forEach(n => { c[n].push = true; });       // 🎓 1.0.63
   c.renderGuideChapter.push = true;
+  ['renderAcDevices', 'renderCertPlan', 'renderFamShares'].forEach(n => { c[n].push = true; });   // 1.0.74
   ['renderQcmSynth', 'renderRolePlay', 'aiRoleStart'].forEach(n => { c[n].push = true; });   // 🧰 1.0.67
   c.renderFocus.ser = () => [];                                                          // 📘 1.0.64 : le guide
   c.startEntMission = { fb:'renderEntrepriseHub', ser: (a) => (!a[0] || a[0] instanceof Event || (typeof ENT_MISSION_CFG !== 'undefined' && a[0] === ENT_MISSION_CFG)) ? [] : null };
@@ -290,10 +296,16 @@ let navStack = [], navIdx = 0, navGen = '', navPending = null, navQueued = null,
    focus = exercices et jeux (centrés) · form = réglages et formulaires */
 function rspLayOf(n){
   n = String(n || '');
+  if(n === 'acRenderMods') return 'form';
+  if(n === 'renderReadCfg' || n === 'renderAcDevices' || n === 'renderFamShares' || n === 'renderFamHw') return 'form';
+  if(n === 'renderDictee' || n === 'renderEcriture') return 'focus';
+  if(n === 'renderCertPlan') return 'read';
+  if(n === 'renderFmLesson') return 'read';
+  if(n === 'renderFmQuizEdit') return 'form';
   if(n === '__quiz' || /^start/.test(n) || /(Intro|Game|Practice|Quiz)$/.test(n)
-     || /^render(MotsMeles|MotMystere|TexteATrous|QCMFinal|SoundTest|ConjPracticeSetup|ConjListenSetup|DailyChallenge|Focus|Coach|RolePlay)$/.test(n)) return 'focus';
-  if(/^render(PracticalSheetDetail|BouquinageDetail|OrthoLesson|DailyLesson|DailyReading|ConjRules|ConjTraps|WhatsNew|TrxView|RecapView|CustomBlockRecapView)$/.test(n)) return 'read';
-  if(/^render(SoundSettings|FoxSettings|VoiceSettings|ColorSettings|QuestSettings|RadioSetup|SyncView|ProfileView|AppSwitcher|AddWordsScreen|AddVerbScreen|CustomBlockBuilder|QcmSetBuilder|TimeBreakdown|AiSettings|Reminders|Backups|SimpleSettings|Fetes|Wardrobe)$/.test(n)) return 'form';
+     || /^render(MotsMeles|MotMystere|TexteATrous|QCMFinal|SoundTest|ConjPracticeSetup|ConjListenSetup|DailyChallenge|Focus|Coach|RolePlay|ScPlay)$/.test(n)) return 'focus';
+  if(/^render(PracticalSheetDetail|BouquinageDetail|OrthoLesson|DailyLesson|DailyReading|ConjRules|ConjTraps|WhatsNew|TrxView|RecapView|CustomBlockRecapView|ScChat)$/.test(n)) return 'read';
+  if(/^render(SoundSettings|FoxSettings|VoiceSettings|ColorSettings|QuestSettings|RadioSetup|SyncView|ProfileView|AppSwitcher|AddWordsScreen|AddVerbScreen|CustomBlockBuilder|QcmSetBuilder|TimeBreakdown|AiSettings|Reminders|Backups|SimpleSettings|Fetes|Wardrobe|ScSettings|ScAdmin)$/.test(n)) return 'form';
   return 'wide';
 }
 function rspLay(n){ try{ const v = rspLayOf(n), h = document.documentElement; if(h.getAttribute('data-lay') !== v) h.setAttribute('data-lay', v); }catch(e){} }
@@ -368,9 +380,14 @@ function navSaveScroll(){
 }
 function navReplaceCurrent(e){
   navStack[navIdx] = e;
-  try{ window.history.replaceState(navState(e, navIdx, 0), '', navUrl(e)); }catch(err){}
+  try{
+    const st0 = window.history.state;
+    if(st0 && st0.bk) BK.fix = { s:navState(e, navIdx, 0), u:navUrl(e) };   // une fenêtre par-dessus : la page dessous sera mise à jour en la refermant
+    else window.history.replaceState(navState(e, navIdx, 0), '', navUrl(e));
+  }catch(err){}
   navPersist(); navUpdateUI();
 }
+function bkFixApply(){ const f = BK.fix; if(!f) return; try{ const st = window.history.state; if(st && !st.bk){ BK.fix = null; if(st.vv === 1 && st.i === f.s.i && st.g === f.s.g) window.history.replaceState(f.s, '', f.u); } }catch(e){} }
 function navRecord(name, args){
   if(navRestoring) return;
   const e = navSer(name, args);
@@ -392,7 +409,7 @@ function navRecord(name, args){
   navIdx = navStack.length - 1;
   try{
     const st0 = window.history.state;
-    if(st0 && st0.bk){ BK.stack = []; window.history.replaceState(navState(e, navIdx, 0), '', navUrl(e)); }   // l'entrée « par-dessus » devient la nouvelle page
+    if(st0 && st0.bk){ BK.stack = []; BK.fix = null; window.history.replaceState(navState(e, navIdx, 0), '', navUrl(e)); }   // l'entrée « par-dessus » devient la nouvelle page
     else window.history.pushState(navState(e, navIdx, 0), '', navUrl(e));
   }catch(err){}
   navPersist(); navUpdateUI();
@@ -494,10 +511,11 @@ function bkPop(name){
 }
 function bkHas(name){ return BK.stack.some(x => x.name === name); }
 function bkOnPop(ev){
-  if(BK.skip > 0){ BK.skip--; return true; }
+  if(BK.skip > 0){ BK.skip--; bkFixApply(); return true; }
   if(BK.stack.length){
     const top = BK.stack.pop();
     if(BK.stack.length){ try{ window.history.pushState({ bk:1 }, '', location.href); }catch(e){} }   // il reste quelque chose d'ouvert
+    else bkFixApply();
     try{ top.close(); }catch(e){ console.warn('retour', e); }
     return true;
   }
@@ -17573,7 +17591,7 @@ function safeParse(s, fallback){
    pour le grand stockage de l'appareil (IndexedDB). Les noms des données ne changent pas : la synchro avec le Google Sheet
    reste la même. Une copie en mémoire garde la lecture instantanée ; l'écriture sur l'appareil suit juste après. */
 var TBKV = { map:new Map(), sess:new Set(), q:new Map(), t:0, p:null, ready:false, noDb:false, lsClean:false, err:0 };
-function tbKvOwns(k){ k = String(k || ''); return k.startsWith('lexiqueQuiz::tbDoc::') || k.startsWith('lexiqueQuiz::tbMeta::') || k.startsWith('lexiqueQuiz::tbImg::') || k.startsWith('vocabVision.tbOrig::'); }
+function tbKvOwns(k){ k = String(k || ''); return k.startsWith('lexiqueQuiz::tbDoc::') || k.startsWith('lexiqueQuiz::tbMeta::') || k.startsWith('lexiqueQuiz::tbImg::') || k.startsWith('vocabVision.tbOrig::') || k.startsWith('lexiqueQuiz::fmDoc::') || k.startsWith('lexiqueQuiz::fmQz::') || k.startsWith('lexiqueQuiz::fmImg::'); }
 function tbKvGet(k){
   if(TBKV.map.has(k)) return TBKV.map.get(k);
   if(TBKV.lsClean && !TBKV.noDb) return null;
@@ -18327,6 +18345,12 @@ function mergeRemoteData(remote){
       Object.keys(ro).forEach(id => { if((+ro[id] || 0) > (+lo[id] || 0)){ lo[id] = ro[id]; m = true; } });
       if(m){ putL(key, JSON.stringify(lo)); changed = true; }
 
+    } else if(/^lexiqueQuiz::fm(Cat|Doc|Qz|Img|Prog)::|^lexiqueQuiz::fm(Last|Gone)$/.test(baseKey)){
+      // 🎓 1.0.72 : la Formation — les catégories (chapitres et leçons des deux côtés), la progression, les morceaux (le plus récent)
+      const mv = fmMergeRemote(baseKey, lv, rv, dirty);
+      if(mv != null && mv !== lv){ if(putL(key, mv)) changed = true; }
+      FM.cats = null; FM.progs = {};
+
     } else if(rv.includes('finishedAt')){
       const remoteRes = safeParse(rv, null);
       const localRes = lv ? safeParse(lv, null) : null;
@@ -19007,6 +19031,34 @@ const COLOR_PRESETS = {
 /* ============ 🆕 NOUVEAUTÉS — pour que tout ce qui a été ajouté reste découvrable ============ */
 const WHATS_NEW_SECTIONS = [
   { icon:'🆕', title:'Nouveautés', items:[
+    { name:'👨‍👩‍👧 Le tableau de bord de la famille', desc:"Pour l’administrateur : qui a appris quoi ces 7 derniers jours (le temps par jour et par module, la série, la dernière connexion, les exercices, les QCM), et une alerte quand quelqu’un décroche (☰ › Tableau de bord de la famille)." },
+    { name:'📌 Les devoirs', desc:"Une mission avec une date : des blocs de mots, une leçon de la Formation, une série de QCM, un texte, des dictées, des lettres arabes, du temps… L’accueil de chacun la montre, l’appli voit toute seule quand c’est fait." },
+    { name:'📤 Les contenus partagés', desc:"Un cours de la Formation, une série de QCM ou un texte de la Tablette envoyé une fois aux comptes choisis : une copie en lecture seule, mise à jour quand tu envoies la nouvelle version." },
+    { name:'🧒 Les profils types', desc:"Enfant, Maman (mode simple imposé), Certification, Langues, Tout : les modules et les réglages d’un compte en un geste (Gérer les comptes › 🧩 Modules)." },
+    { name:'📱 Mes appareils · 👆 l’empreinte', desc:"Vois où ton compte est connecté et déconnecte un téléphone perdu. Et connecte-toi avec ton empreinte ou ton visage : une clé d’accès, vérifiée par ton Apps Script (☰ › Mon compte)." },
+    { name:'🧠 La révision espacée partout', desc:"Les questions ratées de la Formation reviennent à J+1, J+3, J+7 ; l’accueil réunit les révisions du jour : mots, Formation, QcmVISION." },
+    { name:'🎯 Mon plan de certification', desc:"Pour chaque objectif de QcmVISION : le compte à rebours, la séance du jour, la préparation domaine par domaine (le plus faible d’abord), le programme des 7 jours, la courbe « prêt à »." },
+    { name:'🎧 Les dictées · ✍️ l’arabe au doigt', desc:"Le renard lit, tu écris (français ou arabe, chaque mot en couleur). Et trace les 28 lettres arabes sur l’écran : le sens, les points, 1 à 3 étoiles." },
+    { name:'📴 Les audios hors ligne · 👓 la lecture confortable', desc:"« ⬇️ » sur une liste de l’Audiothèque : elle se lit sans Internet. Et une police pour la dyslexie, tout plus grand, plus de contraste (☰ › Lecture confortable)." },
+    { name:'🧩 Les modules de chaque compte', desc:"L’administrateur choisit ce que chaque compte voit : la Tablette, la Leçon du jour, QcmVISION, Ma journée, la Formation, les jeux… 40 modules en 6 groupes, un interrupteur chacun (☰ › 👥 Gérer les comptes › 🧩 Modules)." },
+    { name:'🆕 Les modules des nouveaux comptes', desc:"Un réglage pour tous les nouveaux comptes (et ceux restés « par défaut ») ; un compte en attente peut avoir ses modules avant d’être validé." },
+    { name:'🔒 Un module fermé disparaît', desc:"Du menu, de l’accueil, de l’accès rapide, de la recherche, du guide et du renard. Ouvert quand même (un lien, un raccourci), un écran dit qu’il n’est pas activé. Mon compte montre « 🧩 Mes modules »." },
+    { name:'🎓 La Formation : tes cours', desc:"Menu ☰ → 🎓 La Formation. Une catégorie par technologie (Docker, Next.js, Nginx…), ses chapitres (écris-les un par ligne : tous créés d'un coup) et leurs leçons. Ta progression et tes cours passent d'un appareil à l'autre." },
+    { name:'📄 Les leçons : glisse tes fichiers HTML', desc:"Glisse des pages .html (ou .md) sur un chapitre — ou un dossier entier, ou un .zip : les sous-dossiers deviennent des chapitres, les pages des leçons, avec leurs images et leurs styles. La page s'affiche telle quelle." },
+    { name:'👆 Un mot inconnu dans la leçon', desc:"Touche-le : sa définition, l'arabe, et « ➕ » pour le garder dans tes mots, avec sa phrase. Sélectionne une phrase : « 🌐 Traduire »." },
+    { name:'📝 Un quiz par leçon', desc:"Une ou plusieurs questions, avec une image (glisse-la ou colle-la). Sans mauvaises réponses écrites, l'appli les choisit parmi tes autres questions : le quiz se crée tout seul. « ⚡ Ajout rapide » en texte, import JSON, ou 🤖 Claude." },
+    { name:'🎯 Le quiz d’un chapitre, de tout un cours, de mes erreurs', desc:"Depuis la page de la catégorie. Les scores et la leçon où tu t'es arrêté (« ▶ Continuer ») sont gardés." },
+    { name:'🔍 La loupe : un mot sur une image', desc:"L'onglet 🔍 au bord de l'écran (Alt+L sur ordinateur) : touche un mot sur une image de l'appli (QCM, fiche, Tablette…) ou sur un texte. L'image est lue sur l'appareil, et la bulle donne le sens, l'arabe et « ➕ Ajouter à mes mots » avec la phrase." },
+    { name:'📷 Une photo, une capture, l’écran du PC', desc:"Dans la loupe : une photo, une image, une capture collée (Ctrl+V), une image partagée depuis le téléphone, ou une fenêtre du PC. Chaque mot devient touchable ; « 🖍️ Plusieurs mots » traduit un passage ; 📝 donne tout le texte (vers la Tablette)." },
+    { name:'🎬 Vidéos & audios : les sous-titres cliquables', desc:"Ouvre une vidéo ou un audio de ton appareil : les sous-titres s'écrivent sur l'appareil, en avance. Touche un mot (même en plein écran) : son sens et l'arabe, la vidéo s'arrête ; 🌐 traduit la phrase ; sélectionne plusieurs mots pour le passage." },
+    { name:'عربي Les sous-titres en arabe', desc:"Sous les sous-titres français, et dans le texte complet qui suit la lecture. Avec ta clé Claude : « Tout traduire » d'un coup, soigné." },
+    { name:'🔁 Apprendre phrase par phrase', desc:"Répéter une phrase, passer à la précédente ou à la suivante, ralentir ; chercher un mot dans le texte ; importer des sous-titres .srt ou .vtt ; garder le texte (.srt, .txt, la Tablette, « Mes transcriptions »)." },
+    { name:'🏆 La compétition entre membres', desc:"Classements du jour, de la semaine et du mois, par matière, avec un podium et ta place même hors du top 10. Les points sont comptés et plafonnés par le serveur : un faux score est refusé." },
+    { name:'🎯 Le défi du groupe et ⚔️ les duels', desc:"Les mêmes 10 questions pour tout le monde chaque jour, corrigées et chronométrées par le serveur. Et des duels à un contre un, en 24 h, avec revanche et face-à-face." },
+    { name:'🥇 Ligues, quête collective, équipes, palmarès', desc:"Bronze, Argent, Or, Diamant chaque lundi ; un objectif commun de la semaine qui récompense tout le monde ; des équipes ; les champions et les records du groupe." },
+    { name:'💬 Les messages', desc:"À deux et dans le salon du groupe, avec les autocollants d'Abdel et Souky, des encouragements en français et en arabe, et des messages vocaux de 30 secondes." },
+    { name:'👋 Se motiver entre membres', desc:"Le fil du groupe et ses réactions, le coup de pouce du soir, le gel de série offert, « Maman vient de te dépasser », le récap du lundi, des médailles et de nouveaux habits pour les renards." },
+    { name:'🔒 Confidentialité, notifications, règles', desc:"Chacun choisit ce qu'il partage et qui peut lui écrire ; les notifications du téléphone avec des heures calmes ; l'administrateur règle la compétition et modère." },
     { name:'🔐 Les comptes : se connecter pour entrer', desc:"Une fois les comptes installés dans ton Google Apps Script, l'appli s'ouvre sur « Se connecter » ou « Créer un compte ». Tu restes connecté·e durablement sur chaque appareil." },
     { name:'✅ Les nouveaux comptes sont validés', desc:"Une inscription attend qu'un administrateur ou un approbateur la valide : avant, impossible de se connecter. Une carte « 🔔 inscriptions à valider » prévient sur l'accueil." },
     { name:'👥 Administrateur, approbateur, utilisateur', desc:"La console « Gérer les comptes » : valider, refuser, changer le rôle, bloquer (déconnecté partout tout de suite), donner un mot de passe provisoire, supprimer." },
@@ -60967,6 +61019,10 @@ var GD_CH = [
 /* ───────────── 3. Réviser ───────────── */
 { id:'revise', icon:'🧠', c:'#1CB0F6', t:'Réviser sans oublier', s:'La révision du jour, le Centre d\'entraînement et le suivi de tes mots.',
   topics:[
+  { id:'rvj', t:'Mes révisions du jour (mots, Formation, QCM)', d:"Ce que tu as raté revient le lendemain (J+1), puis à J+3, puis à J+7 : sur l’accueil, la carte « 🧠 Mes révisions du jour ».",
+    steps:["L’accueil : « 🧠 Mes révisions du jour » dit combien de mots, de questions de la Formation et de questions de QcmVISION t’attendent.", "▶ sur une ligne : la séance commence.", "Dans un cours de la Formation : « 🧠 À revoir aujourd’hui (…) »."],
+    tips:["Une question réussie trois fois de suite, à la bonne date, est acquise : elle ne revient plus.", "Réussie trop tôt, elle garde sa date."],
+    go:["Voir l'accueil", () => GD_GO.home()], kw:'revision espacee j+1 j+3 j+7 revoir erreurs formation qcm mots jour' },
   { id:'srs', t:'La révision du jour', d:'La **répétition espacée** te repropose chaque mot juste avant que tu l\'oublies.',
     demo:{ s:[
       [['bar'], ['k', 'card', "🧠 60 mots à réviser aujourd'hui"], ['b', 'rv', '▶ Réviser', 'bl'], ['st', [['0', 'tests finis'], ['12', 'mots vus'], ['3', 'maîtrisés'], ['4', 'à revoir']]]],
@@ -61044,6 +61100,10 @@ var GD_CH = [
 /* ───────────── 6. Grammaire & orthographe ───────────── */
 { id:'gram', icon:'📐', c:'#FF4B4B', t:'Grammaire & orthographe', s:'Des exercices construits avec les phrases de ton propre lexique.',
   topics:[
+  { id:'dictees', t:'Les dictées (français, arabe)', d:"Le renard lit une phrase, tu l’écris : chaque mot se colore (juste, presque, faux, oublié, en trop).",
+    steps:["☰ › Mes outils › « 🎧 **Les dictées** ».", "Choisis la langue, le niveau, et les phrases : celles des mots, tes textes de la Tablette, les dialogues des leçons d’arabe, ou ton texte.", "🔊 pour réécouter, 🐢 plus lentement, 💡 le début de chaque mot.", "« ✓ Corriger » (ou Entrée) : vert = juste, orange = presque (un accent, une hamza), rouge = faux, pointillés = oublié.", "À la fin : ton score, et « 🔁 Refaire mes erreurs »."],
+    tips:["En arabe, les voyelles (harakât) ne comptent pas, sauf si tu le choisis.", "La ponctuation et les majuscules ne comptent pas."],
+    go:['Faire une dictée', () => renderDictee()], kw:'dictee dictees ecouter ecrire orthographe arabe phrase' },
   { id:'grammaire', t:'La grammaire', d:'Articles, prépositions, pronoms, accord sujet-verbe… avec tes propres phrases.',
     demo:{ s:[
       [['tag', '📐 Grammaire'], ['b', 'rg', '💡 Voir les règles avant de commencer', 'gh'], ['t', [['a1', '📐', 'Articles', '801 phrases'], ['a2', '🧭', 'Prépositions', '399 phrases'], ['a3', '👤', 'Pronoms', '76 phrases'], ['a4', '🧑‍🤝‍🧑', 'Accord sujet-verbe', '445 phrases']], 2]],
@@ -61132,8 +61192,33 @@ var GD_CH = [
   ] },
 
 /* ───────────── 9. Rendez-vous du jour ───────────── */
+{ id:'formation', icon:'🎓', c:'#0EA5E9', t:'La Formation', s:"Tes cours de technologie (Docker, Next.js, Nginx…) : des chapitres, tes leçons en HTML et un quiz par leçon.", open:['Ouvrir la Formation', () => renderFormation()],
+  topics:[
+  { id:'creer', t:'Une catégorie et ses chapitres', d:"Une catégorie par technologie ; dedans des chapitres ; dans chaque chapitre, des leçons.",
+    steps:["Menu ☰ → **🎓 La Formation** (ou dis « **la formation** » au renard).", "« ＋ Nouvelle catégorie » : un nom (Docker), une icône, une couleur. Ou touche une suggestion : 🐳 Docker, ⚛️ Next.js, 🟢 Nginx…", "Dans la catégorie, écris tes chapitres **un par ligne**, puis « ＋ Ajouter » : ils sont tous créés d'un coup.", "Le **⋯** d'un chapitre : le renommer, le monter ou le descendre, le supprimer."],
+    tips:["Tes cours passent sur ton autre appareil par la synchro ☁️ : le PC et le téléphone ont les mêmes.", "Le ⋯ de la catégorie : « ⬇️ Exporter » en un seul fichier (leçons, quiz, images), pour garder une copie ou la donner."],
+    voice:['la formation', 'mes cours techniques'], kw:'formation cours categorie chapitre docker nextjs nginx creer exporter' },
+  { id:'lecons', t:'Les leçons : tes fichiers HTML', d:"Une leçon, c'est une page .html (ou .md) : elle s'affiche telle quelle, avec ses images et ses styles.",
+    steps:["Sur ordinateur : **glisse** tes fichiers .html sur un chapitre. Sur téléphone : « 📂 Choisir des fichiers ».", "Un **dossier entier** (ou un .zip) : ses sous-dossiers deviennent des chapitres, ses pages des leçons, dans l'ordre de leurs noms (01-, 02-…).", "Les images, les styles et les scripts posés à côté de la page sont rangés dedans : la leçon s'ouvre même hors ligne.", "« ✍️ Écrire une leçon » : colle du HTML, ou écris en Markdown."],
+    tips:["Un quiz posé à côté de la page (« 01-intro.quiz.json » ou « 01-intro.quiz.txt ») va avec la leçon.", "Le ⋯ d'une leçon : la renommer, remplacer son fichier, la déplacer dans un autre chapitre. Une leçon lue jusqu'en bas est cochée ✓ toute seule."],
+    kw:'lecon lecons html fichier glisser dossier zip importer markdown images styles' },
+  { id:'mots', t:'Un mot inconnu dans une leçon', d:"Touche un mot : sa définition et l'arabe, et « ➕ » pour le garder dans tes mots.",
+    demo:{ s:[
+      [['x', 'tx', 'Un {w1:conteneur} isole une application avec ses {w2:dépendances}.'], ['pop', 'pp', 'conteneur', "Ce qui contient quelque chose ; ici, un environnement isolé.", 'حاوية']]],
+      t:[['tap', 'w1', 'Touche un mot de la leçon : sa définition, l\'arabe, et « ➕ » pour le garder dans tes mots.'], ['show', 'pp', ''], ['hide', 'pp', ''], ['tap', 'w2', 'Sélectionne une phrase : « 🌐 Traduire » donne l\'arabe de tout le passage.']] },
+    body:["**A− A+** : la taille du texte ; **🌙** : la leçon en sombre.", "**📰 Dans la Tablette** : une copie de la leçon, pour l'écouter, surligner et chasser les mots."],
+    kw:'mot definition arabe ajouter dictionnaire traduire phrase lecon' },
+  { id:'quiz', t:'Le quiz de chaque leçon', d:"Une ou plusieurs questions, une image si tu veux ; les mauvaises réponses peuvent se choisir toutes seules.",
+    steps:["Sous la leçon : « ➕ Ajouter des questions ». Écris la question et la bonne réponse ; si tu veux, les mauvaises et l'explication.", "Une image : touche la zone 🖼️, glisse une image ou colle-la (Ctrl+V) — une capture de commande, un schéma…", "« ⚡ Ajout rapide » : plusieurs questions d'un coup — **?** la question, **=** la bonne réponse, **-** une mauvaise, **>** l'explication.", "« 🤖 Créer avec Claude » (avec ta clé) : les questions écrites à partir de la leçon."],
+    tips:["Sans mauvaises réponses écrites, l'appli prend les bonnes réponses de tes autres questions (la leçon, le chapitre, le cours) : le quiz se crée tout seul.", "Sur la page de la catégorie : le quiz de tout le cours, celui d'un chapitre (son ⋯), et « 🎯 Mes erreurs »."],
+    kw:'quiz questions image reponses ajout rapide claude erreurs qcm' },
+  ] },
 { id:'jour', icon:'☀️', c:'#FFC800', t:'Rendez-vous du jour', s:'La lecture du jour et la leçon d\'arabe en dialogues.',
   topics:[
+  { id:'ecriture', t:'Écrire l’arabe au doigt', d:"Les 28 lettres (seules, au début, au milieu, à la fin) et des petits mots : tu traces par-dessus le modèle.",
+    steps:["☰ › Mes outils › « ✍️ **Écrire l’arabe au doigt** ».", "Choisis une lettre : « 👀 Montrer » la dessine de droite à gauche, « 🔊 » dit son nom.", "Trace avec le doigt (ou la souris, le stylet), puis « ✓ J’ai fini » : 1 à 3 étoiles.", "« Suivante › » passe à la lettre d’après."],
+    tips:["En arabe, on trace de droite à gauche, et les points se mettent à la fin : l’appli te le rappelle si besoin.", "« 🔗 Les 4 formes » : la lettre seule, au début, au milieu, à la fin d’un mot."],
+    go:['Écrire l’arabe', () => renderEcriture()], kw:'ecrire arabe lettres tracer doigt alphabet formes points' },
   { id:'lecture', t:'La lecture du jour', d:'Un texte original chaque jour. Les mots en violet se touchent pour leur définition, en français et en arabe.',
     demo:{ s:[
       [['tag', '📰 Lecture du jour · 🏙️ Société'], ['b', 'ec', '🔊 Écouter le texte', 'bl'], ['x', 'tx', 'De plus en plus de Français {w1:privilégient} le télétravail, un mode d\'organisation qui s\'est {w2:généralisé} ces dernières années.'],
@@ -61150,8 +61235,12 @@ var GD_CH = [
   ] },
 
 /* ───────────── 10. Écouter ───────────── */
-{ id:'ecoute', icon:'🎧', c:'#1CB0F6', t:'Écouter : Radio & Audiothèque', s:'Apprendre les mains libres, et écouter tes MP3.',
+{ id:'ecoute', icon:'🎧', c:'#1CB0F6', t:'Écouter : Radio, Audiothèque & vidéos', s:'Apprendre les mains libres, écouter tes MP3, et les sous-titres cliquables de tes vidéos.',
   topics:[
+  { id:'horsligne', t:'Les audios hors ligne', d:"Pour l’avion ou la voiture : une liste de l’Audiothèque gardée sur l’appareil, qui se lit sans Internet.",
+    steps:["L’Audiothèque : « ⬇️ » sur une liste de lecture. Le compteur avance (⏳ 3/12) ; touche-le pour arrêter.", "Une fois gardés, les audios ont le badge « 📴 » et se lisent depuis l’appareil, même sans réseau.", "« 📴 ✓ » sur la liste, ou « Gérer » en haut : retirer ces audios de l’appareil."],
+    tips:["Les audios rangés sur Cloudflare R2 se gardent seulement si R2 autorise l’appli (une règle CORS « GET »).", "Hors ligne, les audios pas gardés sont grisés."],
+    go:["L'Audiothèque", () => renderAudioLibrary()], kw:'hors ligne avion voiture telecharger garder audio mp3 sans internet offline' },
   { id:'radio', t:'La Radio des mots', d:'La radio lit chaque mot en français, sa traduction arabe, puis la phrase. Idéal en marchant ou en cuisinant.',
     demo:{ s:[
       [['tag', '🎧 Radio'], ['bb', [['all', '✓ Tout sélectionner'], ['none', '✕ Aucun']]], ['l', [['b1', '☐', 'Bloc 1', '30 mots', ''], ['b2', '☐', 'Bloc 2', '30 mots', ''], ['b3', '☐', 'Bloc 3', '30 mots', '']]], ['b', 'go', '▶ Lancer la radio', 'pri']],
@@ -61168,6 +61257,10 @@ var GD_CH = [
   { id:'trx', t:'Les transcriptions', d:'Pendant l\'écoute, le texte de l\'audio s\'écrit en direct ; garde-le pour le relire.',
     steps:["Dans l'Audiothèque, pendant l'écoute : touche « 📝 Transcription en direct ».", "Puis « 💾 Sauvegarder ».", "Retrouve-les dans « 📚 Mes transcriptions » : touche un mot pour sa définition, ▶ pour réentendre le moment."],
     go:['Mes transcriptions', () => renderTrxLibrary()], kw:'transcription texte audio' },
+  { id:'video', t:'Vidéos & audios : les sous-titres cliquables', d:"Une vidéo ou un audio de ton téléphone ou de ton PC : les sous-titres s'écrivent **sur l'appareil**. Touche un mot : son sens, l'**arabe**, « ➕ Ajouter à mes mots » avec la phrase. 🌐 = la traduction de la phrase.",
+    steps:["Menu ☰ → « 🎬 Vidéos & audios », puis « 📂 Choisir un fichier » (ou glisse-le sur la page ; sur le téléphone : « Partager » → AllInOneVision).", "La première fois : « ✍️ Écrire les sous-titres » (le modèle se télécharge une seule fois). Le texte s'écrit en avance, à partir de là où tu regardes.", "Touche un mot des sous-titres (sur la vidéo, même en plein écran ⛶, ou dans le texte à côté) : la vidéo s'arrête, la bulle donne le sens et l'arabe, ▶ réentend la phrase.", "Plusieurs mots : sélectionne-les (glisser, ou appui long sur le téléphone) → « 🌐 Traduire ». **عربي** ajoute les sous-titres en arabe ; ⋯ → « Tout traduire ».", "🔁 répète la phrase, ⏮ ⏭ passent d'une phrase à l'autre, 1× change la vitesse. Au clavier : Espace, ← →, R, A, F.", "Tu as déjà les sous-titres ? ⋯ → « 📄 Importer » un .srt ou un .vtt. Le texte est gardé : ⬇️ .srt, .txt, ou dans la Tablette."],
+    tips:["🔍 sur une vidéo : prends l'image en cours (un tableau, une diapo) et touche un mot écrit dessus.", "Un fichier très long (plus de 45 minutes sur ordinateur, 25 sur téléphone) : le texte s'écrit pendant la lecture.", "YouTube ne peut pas être lu ici : télécharge la vidéo, ou ses sous-titres .srt."],
+    go:['Ouvrir une vidéo', () => renderMediaView()], voice:['une vidéo', 'les sous-titres'], kw:'video audio sous titres soustitres srt vtt film serie mp4 mp3 cliquer mot traduire arabe definition whisper' },
   ] },
 
 /* ───────────── 11. Cours de langues ───────────── */
@@ -61193,6 +61286,10 @@ var GD_CH = [
 /* ───────────── 12. QcmVISION ───────────── */
 { id:'qcm', icon:'🎓', c:'#7C5CFF', t:'QcmVISION', s:'Prépare tes certifications : importe tes QCM, entraîne-toi, passe des examens blancs.', tour:'qcm', open:['Ouvrir QcmVISION', () => GD_GO.qcm()],
   topics:[
+  { id:'plan', t:'Mon plan de certification', d:"Une date d’examen : le compte à rebours, la séance du jour, la préparation domaine par domaine, le programme des 7 jours.",
+    steps:["QcmVISION › « 🎯 Nouvel objectif » : le nom, sur quoi, la date de l’examen.", "Sur l’objectif : « 📅 **Mon plan** ».", "« ▶ Séance du jour » : les questions à revoir et les nouvelles ; « 🎯 Séance ciblée » : ton domaine le plus faible ; « 🎓 Examen blanc ».", "« Prêt, domaine par domaine » : vert = acquis, orange = vu ; le plus faible en premier.", "La courbe « prêt à » se dessine jour après jour."],
+    tips:["L’accueil montre l’objectif le plus proche : J-12, prêt à 63 %, la séance du jour.", "Le programme prévoit un examen blanc le dimanche et à J-3, une révision légère la veille."],
+    go:['Ouvrir QcmVISION', () => XGO.qcm()], kw:'plan certification examen date compte a rebours domaine pret programme objectif uipath' },
   { id:'import', t:'Importer tes QCM', d:'Un fichier **.json**, **.csv** ou **Excel** (une feuille = un QCM). Tu choisis la rubrique où le ranger.',
     demo:{ s:[
       [['tag', '📝 QcmVISION'], ['h', 'Prépare tes certifications'], ['b', 'imp', '📥 Importer des QCM', 'pri'], ['i', 'rub', 'Ranger dans : la rubrique du fichier', '▾'],
@@ -61288,13 +61385,58 @@ var GD_CH = [
       t:[['hl', 's', 'Ta série : le nombre de jours d\'affilée où tu as appris.'], ['hl', 'd4', 'Un jour oublié ? Une vie ❄️ protège ta série.'], ['tap', 'd7', 'Aujourd\'hui : fais ton objectif pour cocher le jour !'], ['on', 'd7', ''], ['txt', 'd7', '', 'J ✓']] },
     tips:["Tu gagnes une vie ❄️ tous les 7 jours d'affilée."], kw:'serie jours vies flamme streak' },
   { id:'stats', t:'Historique, classement et temps passé', d:'Dans le menu ☰.',
-    steps:["🏆 **Historique** : tes tests terminés, du plus récent au plus ancien.", "🏆 **Classement du jour** : qui a le plus appris aujourd'hui (il faut un compte).", "📊 **Répartition du temps** : le temps par matière aujourd'hui, et les 7 derniers jours."],
+    steps:["🏆 **Historique** : tes tests terminés, du plus récent au plus ancien.", "🏆 **Compétition et classements** : le jour, la semaine, le mois, entre membres connectés (voir le chapitre « Ensemble »).", "📊 **Répartition du temps** : le temps par matière aujourd'hui, et les 7 derniers jours."],
     go:['Voir mon historique', () => renderHistoryView()], voice:['mes progrès', 'historique'], kw:'historique classement temps passe statistiques' },
+  ] },
+
+/* ───────────── 14 bis. Ensemble (1.0.70) ───────────── */
+{ id:'ensemble', icon:'🏆', c:'#E8457E', t:'Ensemble : compétition et messages', s:'Classements, défi du groupe, duels, ligues, quête collective, messages, encouragements : progresser à plusieurs.', open:['Ouvrir la compétition', () => renderScHub()],
+  topics:[
+  { id:'classements', t:'Les classements', d:"Entre membres connectés : qui a le plus appris aujourd'hui, cette semaine, ce mois-ci.",
+    steps:["Menu ☰ › « 🏆 **Compétition et classements** » (ou la carte de l'accueil).", "Choisis **Jour**, **Semaine**, **Mois** ou **Semaine passée** : un podium 🥇🥈🥉 avec les photos, puis la suite.", "Les puces **par matière** : vocabulaire, conjugaison, grammaire, QCM, cours de langues, lecture (pages de PDF), expression orale, défi du groupe.", "Ta place s'affiche même hors du top 10, avec les points qu'il te manque pour dépasser le suivant."],
+    tips:["Les points sont **comptés par le serveur**, avec un plafond par jour et par minute : un faux score est refusé.", "Lundi, la carte « 📊 Ta semaine » te dit ta place et l'écart avec le 1er : tout le monde repart de zéro.", "Tu préfères jouer sans apparaître ? « 🔒 Confidentialité » › « Apparaître dans les classements »."],
+    go:['Voir les classements', () => renderScHub('w')], voice:['la compétition', 'le classement'], kw:'classement competition podium jour semaine mois matiere points' },
+  { id:'defigroupe', t:'Le défi du groupe', d:'Les mêmes 10 questions pour tout le monde, chaque jour : un classement juste.',
+    steps:["Compétition › « 🎯 **Défi du groupe** » › « ▶ Relever le défi ».", "10 questions : sens d'un mot, mot français, définition, phrase à compléter, conjugaison.", "Pas de correction avant la fin : le serveur corrige et **chronomètre**.", "Le classement du défi : au score, puis au temps. Chaque bonne réponse rapporte des points."],
+    tips:["Une seule chance par jour : quitter ne remet pas le chrono à zéro.", "10/10 : la médaille 🎯 « Sans faute »."],
+    go:['Le défi du groupe', () => renderScDefi()], kw:'defi groupe questions chrono sans faute' },
+  { id:'duels', t:'Les duels', d:'Un contre un, sur les mêmes 10 questions, chacun quand il peut dans les 24 heures.',
+    steps:["Sur la fiche d'un membre : « ⚔️ **Défier** » — tu joues en premier.", "L'autre est prévenu ; il a 24 h pour jouer. Le meilleur score gagne, puis le plus rapide.", "« 🔁 **Revanche** » relance un duel ; le face-à-face compte vos victoires.", "Personne ne joue à temps ? Celui qui a joué gagne par forfait."],
+    tips:["Un duel gagné rapporte des points et compte pour la médaille ⚔️ « Duelliste » (le forfait ne compte pas)."],
+    go:['Mes duels', () => renderScDuels()], kw:'duel defier revanche face a face forfait' },
+  { id:'ligues', t:'Ligues, quête collective, équipes et palmarès', d:'Des objectifs à plusieurs, chaque semaine.',
+    steps:["🥉🥈🥇💎 **Les ligues** (dès 6 membres) : chaque lundi, les premiers de chaque ligue montent, les derniers descendent.", "🤝 **La quête collective** : un objectif commun de points ; s'il est atteint, chacun de ceux qui ont joué reçoit la récompense (un gel ❄️ ou 100 points ⭐).", "🏠🚀 **Les équipes** : l'administrateur les crée ; leurs points s'additionnent.", "🏛️ **Le palmarès** : les champions de chaque semaine et de chaque mois, et les records du groupe."],
+    tips:["Champion de la semaine : la couronne du champion arrive dans la garde-robe des renards 👗. Ligue Or, Diamant, champion du mois : d'autres habits."],
+    go:['Voir ma ligue', () => renderScHub('ligue')], kw:'ligue bronze argent or diamant quete collective equipe palmares champion record' },
+  { id:'membres', t:'Les membres : encourager, coup de pouce, gel offert', d:'Chaque membre a sa fiche : série, niveau, langues, médailles.',
+    steps:["Menu ☰ › « 👥 **Les membres** » : touche une carte pour voir la fiche.", "« 👏 **Encourager** » : une phrase toute prête en français ou en arabe (ما شاء الله, بالتوفيق…) ou un autocollant des renards.", "« 👋 **Coup de pouce** » : le soir, à quelqu'un qui n'a pas encore fait sa journée (un par jour et par personne).", "« 🧊 **Offrir un gel** » : un de tes gels de série, à quelqu'un dont la série est en danger (un par semaine)."],
+    tips:["« 😮 Maman vient de te dépasser » : l'appli te prévient, et propose de lui lancer un défi.", "« ⛔ Bloquer » sur une fiche : cette personne ne peut plus t'écrire, te défier ni te voir dans le fil."],
+    go:['Voir les membres', () => renderScMembers()], kw:'membres encourager coup de pouce gel offrir bloquer fiche' },
+  { id:'messagerie', t:'Les messages', d:'Des conversations à deux, et un salon pour tout le groupe.',
+    steps:["Menu ☰ › « 💬 **Messages** » : une pastille compte les messages non lus.", "🦊 les **autocollants** des renards, 👏 les **encouragements**, les émojis.", "🎤 un **message vocal** de 30 secondes au plus (s'entraîner à l'oral entre membres !).", "⋯ sur un message : l'effacer (le tien), ou le **signaler** aux modérateurs."],
+    tips:["Les messages restent sur le serveur du groupe (le Google Sheet de l'administrateur) : 300 par conversation, les vocaux 30 jours.", "« Qui peut m'écrire : personne » dans Confidentialité, si tu veux être tranquille."],
+    go:['Mes messages', () => renderScInbox()], voice:['mes messages'], kw:'messages salon ecrire vocal autocollant signaler' },
+  { id:'filgroupe', t:'Le fil du groupe et les médailles', d:'Les belles réussites de chacun, et un toucher pour applaudir.',
+    steps:["Menu ☰ › « 📣 **Le fil du groupe** » : « a fait sa journée », séries, duels gagnés, sans-faute, promotions, champions, records.", "Touche 👏 🔥 ❤️ 💪 😂 🎉 pour réagir.", "Les **médailles** (sur ta fiche) : Premier du jour, Champion, Encourageur, Duelliste, Sans faute, Ami en or, Esprit d'équipe… en bronze, argent et or."],
+    tips:["Tu ne veux pas que ton activité apparaisse ? « Publier mon activité dans le fil » dans Confidentialité."],
+    go:['Le fil du groupe', () => renderScFeed()], kw:'fil activite reactions medailles bravo' },
+  { id:'notifgroupe', t:'Confidentialité et notifications', d:'Tu choisis ce que tu partages, et quand ton téléphone te prévient.',
+    steps:["Menu ☰ › « 🔒 **Confidentialité et notifications** ».", "Ce que les autres voient : classements, série, fil, « en ligne » ; qui peut t'écrire.", "« Recevoir les notifications ici » sur chaque appareil : messages, duels, coups de pouce, « on te dépasse », récap du lundi — chacune se coupe à part.", "🌙 Les **heures calmes** : rien la nuit (22 h – 8 h par défaut)."],
+    tips:["Les notifications du téléphone passent par le service de rappels de l'administrateur : il doit d'abord le brancher (Règles › Notifications)."],
+    go:['Confidentialité et notifications', () => renderScSettings()], kw:'confidentialite notifications heures calmes bloquer partager' },
+  { id:'reglescomp', t:"Les règles de la compétition (administrateur)", d:'Installer, régler et garder le groupe agréable.',
+    steps:["Une fois : dans Apps Script, **Comptes.gs** (version 3) et **Social.gs**, puis la fonction « aiovSocialInstaller » et une nouvelle version du déploiement.", "Compétition › « 🛠️ **Règles** » : ce que vaut chaque matière, le plafond par jour, les points du défi et des duels, le jour de départ de la semaine, la quête et sa récompense, les ligues, le salon, les vocaux.", "« 🤝 Équipes » : crée-les et choisis qui va où.", "« 🔔 Notifications » : branche ton service de rappels (relance d'abord installer-rappels.cmd).", "« 🛡️ Modération » (aussi pour les approbateurs) : les signalements, effacer un message, mettre un membre en pause."],
+    tips:["Les questions du défi et des duels partent toutes seules de ton appli (le vocabulaire et les verbes de base).", "Tout est gardé dans un Google Sheet « AllInOneVision — Compétition » créé dans ton Drive."],
+    go:['Les règles', () => renderScAdmin()], kw:'regles administrateur social.gs installer moderation equipes notifications plafond' },
   ] },
 
 /* ───────────── 15. Réglages ───────────── */
 { id:'reglages', icon:'🎨', c:'#CE82FF', t:'Réglages', s:'Couleurs, sons, mascotte et voix : l\'appli à ton goût.',
   topics:[
+  { id:'lecturec', t:'Lecture confortable', d:"Une police très lisible ou faite pour la dyslexie, tout plus grand d’un réglage, plus de contraste, plus d’espace, moins d’animations.",
+    steps:["☰ › Mes outils › « 👓 **Lecture confortable** ».", "La police : Normale, **Atkinson Hyperlegible** (chaque lettre a sa forme) ou **OpenDyslexic** (pour la dyslexie).", "La taille de tout : 100, 115, 130 ou 150 %.", "Plus de contraste, plus d’espace entre les mots et les lignes, moins d’animations : un interrupteur chacun."],
+    tips:["L’arabe garde sa police : seules les lettres latines changent.", "Le réglage suit ton profil sur tous tes appareils."],
+    go:['Lecture confortable', () => renderReadCfg()], kw:'lecture confortable dyslexie police grand gros texte contraste espace animations lisible' },
   { id:'couleurs', t:'Couleurs et thème', d:'8 thèmes prêts en un toucher, ou un réglage couleur par couleur.',
     demo:{ s:[
       [['bar'], ['tag', '🎨 Couleurs'], ['ch', [['k1', '✨ Classique', 1], ['k2', '🌊 Océan'], ['k3', '🍬 Bonbon'], ['k4', '⚡ Néon']]], ['b', 'x', '▶ Commencer', 'pri'], ['g', 'gg', 60]]],
@@ -61324,6 +61466,10 @@ var GD_CH = [
     steps:["Une carte « 🔔 **inscriptions à valider** » apparaît sur l'accueil (et une pastille sur ☰ › Mon compte).", "« 👥 **Gérer les comptes** » : « ✓ Valider » ou « ✗ Refuser » chaque demande (avec le petit mot de la personne).", "Les rôles : 👑 **Administrateur** (tout), ✅ **Approbateur** (valide ou refuse les inscriptions), 👤 **Utilisateur**.", "Pour un compte : 🔑 mot de passe provisoire, 🔒 bloquer (déconnecté partout tout de suite), 🗑 supprimer, ↩ réactiver."],
     tips:["Il reste toujours au moins un administrateur.", "Administrateur ayant oublié son mot de passe : dans Apps Script, exécute « aiovCodeAdmin », puis « Mot de passe oublié ? » › « J'ai un code administrateur »."],
     go:['Gérer les comptes', () => XGO.comptes()], kw:'comptes administrateur approbateur valider refuser inscription role bloquer reinitialiser' },
+  { id:'modules', t:'Les modules de chaque compte (administrateur)', d:"Tu choisis ce que chaque compte voit : la Tablette, la Leçon du jour, QcmVISION, Ma journée…",
+    steps:["☰ › « 👥 **Gérer les comptes** » : chaque compte a sa pastille « 🧩 Modules ». Touche-la.", "Trois façons : « ↩ Comme les nouveaux comptes », « ✅ Tous les modules », ou « 🧩 Choisir » : un interrupteur par module, « Tout » ou « Rien » par groupe.", "« ✓ Enregistrer » : la personne voit ses modules à sa prochaine ouverture de l’appli (ou dans la demi-heure).", "En haut de la page des comptes : « 🧩 **Les modules des nouveaux comptes** », pour chaque nouveau compte et ceux restés « par défaut »."],
+    tips:["Un module désactivé disparaît du menu, de l’accueil, de l’accès rapide, de la recherche, du guide et du renard. L’accueil, Mon compte, les mots, les réglages et la synchro restent toujours.", "Un compte en attente peut déjà avoir ses modules : choisis-les avant de le valider.", "Un administrateur a toujours tout. Il faut Comptes.gs version 4 dans ton Apps Script."],
+    go:['Gérer les comptes', () => XGO.comptes()], kw:'modules activer desactiver compte administrateur choisir tablette lecon qcm todo parametrer droits acces' },
   { id:'synchro', t:'Synchro et sauvegarde', d:'Tes données restent sur l\'appareil, et peuvent être copiées dans le cloud.',
     demo:{ s:[
       [['tag', '☁️ Synchro'], ['bb', [['up', '⇡ Envoyer'], ['dn', '⇣ Récupérer']]], ['p', 'Dernière synchro : à l\'instant', 'last'], ['b', 'sv', '💾 Télécharger ma sauvegarde', 'gh'], ['b', 'rs', '📂 Restaurer une sauvegarde', 'gh'], ['f', 'Sauvegarde enregistrée ✅', 'fx', { hid:1 }]]],
@@ -61343,8 +61489,12 @@ var GD_CH = [
   ] },
 
 /* ───────────── 17. Mes outils (1.0.67) ───────────── */
-{ id:'outils', icon:'🧰', c:'#0EA5A4', t:'Mes outils', s:"Chercher partout, rappels, concentration, carnet d'erreurs, jeu de rôle, coach, assistant IA, bilan, garde-robe…", open:['Ouvrir le menu', () => GD_GO.menu()],
+{ id:'outils', icon:'🧰', c:'#0EA5A4', t:'Mes outils', s:"La loupe, chercher partout, rappels, concentration, carnet d'erreurs, jeu de rôle, coach, assistant IA, bilan, garde-robe…", open:['Ouvrir le menu', () => GD_GO.menu()],
   topics:[
+  { id:'loupe', t:'La loupe : un mot sur une image', d:"Sors la loupe, puis touche un mot **sur une image** (une question de QCM, une fiche, une photo, une capture d'écran) ou sur un texte : l'image est lue sur l'appareil, et la bulle donne le sens, l'**arabe** et « ➕ Ajouter à mes mots ».",
+    steps:["Touche l'onglet **🔍** au bord droit de l'écran (sur ordinateur : **Alt + L**) : la barre « Loupe sortie » apparaît.", "Touche un mot, n'importe où : sur une image, l'appli lit le texte (la première fois, le lecteur se télécharge), puis ouvre la bulle du mot.", "Dans la bulle : le sens, l'arabe, ➕ Ajouter à mes mots (avec la phrase), et « 🌐 Traduire la phrase ».", "Une photo, une image, une capture : 📷 · 🖼️ · 📋 Coller (Ctrl+V) · 🖥️ une fenêtre du PC. Sur le téléphone : « Partager » une image → AllInOneVision → « 🔍 Toucher un mot ».", "Dans l'image ouverte : « 🖍️ Plusieurs mots » pour traduire un passage (glisse le doigt, ou touche le premier puis le dernier mot), 📝 pour tout le texte, ⟳ si elle est de travers.", "✕ ou Échap range la loupe."],
+    tips:["Appui long sur l'onglet 🔍 : la page de la loupe (tes dernières images y sont gardées).", "Tu peux déplacer l'onglet 🔍 en le faisant glisser vers le haut ou le bas, ou le cacher dans la page de la loupe."],
+    go:['Ouvrir la loupe', () => renderLoupe()], voice:['la loupe', 'lire une image'], kw:'loupe image photo capture ecran ocr scanner mot definition arabe toucher partager coller' },
   { id:'partout', t:'Rechercher partout (Ctrl K)', d:"Une seule barre pour **tout** : mots, verbes, fiches, questions de QCM, textes de la Tablette, objectifs de Ma journée, outils et réglages.",
     steps:["Sur ordinateur : **Ctrl K** (ou la touche **/**). Sur téléphone : menu ☰ → Mes outils → « 🔎 Rechercher partout », ou « 🔎 Partout » sous la recherche de l'accueil.", "Tape quelques lettres : les résultats arrivent rangés par famille.", "↑ ↓ pour choisir, **Entrée** pour ouvrir.", "En **arabizi** : « 3a9d » trouve عقد, « ktab » trouve كتاب (et dans « Ajouter des mots », une barre te propose l'arabe pendant que tu tapes)."],
     tips:["Les chiffres de l'arabizi : 2 = ء, 3 = ع, 5 = خ, 7 = ح, 9 = ق."], go:['Rechercher partout', () => xFindOpen()], voice:['chercher partout'], kw:'recherche partout ctrl k palette arabizi 3a9d chercher tout' },
@@ -61389,6 +61539,35 @@ var GD_CH = [
     go:['Mes sauvegardes', () => renderBackups()], voice:['sauvegardes'], kw:'sauvegarde sauvegardes restaurer revenir historique backup' },
   ] },
 
+/* ───────────── 17 bis. La famille (1.0.74) ───────────── */
+{ id:'famille', icon:'👨‍👩‍👧', c:'#F59E0B', t:'La famille : suivi, devoirs, partages', s:"Le tableau de bord (qui a appris quoi), les devoirs, les contenus partagés, les profils types, les appareils et la connexion par empreinte.", open:['Mon compte', () => acRenderAccount()],
+  topics:[
+  { id:'tableau', t:'Le tableau de bord de la famille (administrateur)', d:"Qui a appris quoi ces 7 derniers jours : le temps par jour et par module, la série, la dernière connexion, et une alerte quand quelqu’un décroche.",
+    steps:["☰ › « 👨‍👩‍👧 **Tableau de bord de la famille** ».", "En haut : le temps de toute la famille, qui est actif aujourd’hui, les devoirs en cours, qui décroche.", "Une carte par personne : le temps des 7 jours (une barre par jour), ses modules préférés, ses exercices, ses QCM, ses dictées, ses devoirs faits.", "« 👋 Encourager » envoie un coup de pouce (avec « Ensemble ») ; « 📌 Un devoir » lui en donne un ; « 📱 Appareils » montre où son compte est connecté.", "En bas : après combien de jours sans rien l’alerte « ⚠️ décroche » s’allume (2, 3, 5 ou 7)."],
+    tips:["Le temps compte seulement quand l’appli est vraiment utilisée : à l’écran, avec un geste dans la minute et demie, ou un audio qui joue.", "Chaque appareil envoie ses chiffres de temps en temps (et quand on ferme l’appli) ; l’accueil de l’administrateur montre l’alerte.", "Il faut **Comptes.gs version 5** et le fichier **Famille.gs** dans ton Apps Script."],
+    go:['Le tableau de bord', () => renderFamDash()], kw:'famille tableau de bord suivi enfants temps semaine decroche alerte qui a appris' },
+  { id:'devoirs', t:'Les devoirs', d:"L’administrateur donne une mission avec une date ; l’appli de chacun voit toute seule quand c’est fait.",
+    steps:["☰ › « 📌 **Les devoirs** » › « ➕ Nouveau devoir ».", "Choisis quoi : des blocs de mots, une leçon de la Formation (et le score de son quiz), une série de QCM, un texte de la Tablette, des dictées, des lettres arabes à tracer, du temps dans un module, ou une tâche libre.", "Pour qui (une personne, plusieurs, tout le monde) et pour quand. « ✓ Donner le devoir ».", "Chez la personne : la carte « 📌 Mes devoirs » sur l’accueil, avec ▶ pour s’y mettre et une barre de progression.", "Ta liste montre qui a fini (✅, avec le score) et qui pas encore (⏳)."],
+    tips:["Un devoir sur un cours, une série de QCM ou un texte **partage** ce contenu avec les personnes choisies (une copie en lecture seule).", "Une tâche libre (« ranger sa chambre » 😉) se coche avec « ✓ C’est fait »."],
+    go:['Les devoirs', () => renderFamHw()], kw:'devoirs devoir mission tache donner date fait enfant' },
+  { id:'partages', t:'Les contenus partagés (administrateur)', d:"Un cours de la Formation, une série de QCM ou un texte de la Tablette, créé une fois, reçu par les comptes choisis.",
+    steps:["Dans un cours de la Formation ou une série de QCM : « 📤 Partager ». Ou ☰ › « 📤 **Les contenus partagés** » › « ➕ Partager un contenu ».", "Choisis les comptes (ou tout le monde).", "Chez eux, il arrive tout seul à l’ouverture de l’appli, avec le bandeau « 📥 Partagé par … · lecture seule ».", "Tu as changé ton cours ? « ↻ Envoyer la nouvelle version » : la leur se met à jour, leur progression reste.", "« 🗑 Arrêter » : les copies disparaissent (et les devoirs qui en parlaient)."],
+    tips:["Leurs scores et leurs statistiques restent à eux.", "Les images des textes de la Tablette ne partent pas (le texte et sa mise en page, oui).", "9 Mo au plus par contenu."],
+    go:['Les contenus partagés', () => renderFamShares()], kw:'partager partage cours formation qcm texte tablette envoyer lecture seule' },
+  { id:'profils', t:'Les profils types (administrateur)', d:"Des modules et des réglages en un geste : 🧒 Enfant, 👵 Maman (mode simple), 🎓 Certification, 🌍 Langues, ✨ Tout.",
+    steps:["☰ › « 👥 Gérer les comptes » › la pastille « 🧩 Modules » d’un compte.", "En haut : « ⚡ Les profils types ». Touche-en un : les interrupteurs se mettent tout seuls.", "Dessous : « 👵 Le mode simple, imposé » et « 👓 La lecture, au départ » (plus grand, contraste, police lisible).", "« ✓ Enregistrer »."],
+    tips:["Avec le mode simple imposé, la personne a l’accueil à 4 grandes tuiles et ne peut pas le quitter.", "La lecture choisie est un réglage de départ : la personne peut encore le changer."],
+    go:['Gérer les comptes', () => XGO.comptes()], kw:'profil profils types enfant maman mode simple certification langues modules un geste' },
+  { id:'appareils', t:'Mes appareils', d:"Là où ton compte est connecté : déconnecte un téléphone perdu.",
+    steps:["☰ › « 🔐 Mon compte » › « 📱 **Mes appareils** ».", "Chaque appareil : son nom (Android · Chrome…), quand il s’est connecté, quand on l’a vu.", "« Déconnecter » : cet appareil devra retrouver ton mot de passe. « Déconnecter tous les autres appareils » garde celui-ci."],
+    tips:["L’administrateur voit les appareils de chaque compte (« 📱 » dans Gérer les comptes) et peut le déconnecter de partout."],
+    go:['Mes appareils', () => renderAcDevices('')], kw:'appareils appareil telephone perdu vole deconnecter sessions connecte' },
+  { id:'passkey', t:'Se connecter avec son empreinte ou son visage', d:"Une clé d’accès (passkey) : plus besoin de taper ton mot de passe sur cet appareil.",
+    steps:["☰ › « 🔐 Mon compte » › « 👆 **Activer l’empreinte ici** » (ou « Mes appareils » › « ➕ Ajouter une clé d’accès »).", "Ton téléphone (ou Windows Hello, ou ton Mac) te demande ton empreinte, ton visage ou ton code.", "La prochaine fois, sur l’écran de connexion : « 👆 **Avec mon empreinte ou mon visage** »."],
+    tips:["La clé secrète ne quitte jamais l’appareil ; ton Apps Script garde seulement la clé publique et vérifie chaque connexion.", "Il faut l’adresse habituelle de l’appli (en https) et **Comptes.gs version 5**.", "Un appareil perdu ? Supprime sa clé dans « Mes appareils »."],
+    go:['Mon compte', () => acRenderAccount()], kw:'empreinte visage passkey cle d acces face id touch id windows hello sans mot de passe biometrie' },
+  ] },
+
 /* ───────────── 18. Questions fréquentes ───────────── */
 { id:'faq', icon:'❓', c:'#777777', t:'Questions fréquentes', s:'Les petits soucis, et comment les régler en 10 secondes.',
   topics:[
@@ -61403,17 +61582,20 @@ var GD_CH = [
 
 /* l'écran où l'on était → le chapitre qui en parle */
 var GD_SCREEN = {
+  renderFamDash:'famille', renderFamHw:'famille', renderFamShares:'famille', renderAcDevices:'famille', renderDictee:'gram', renderEcriture:'jour', renderReadCfg:'reglages', renderCertPlan:'qcm',
   renderBlockSelect:'start', renderAppSwitcher:'start', renderProfileView:'start', __quiz:'mots', renderRecapView:'mots', renderCustomBlockRecapView:'mots', renderCustomBlockManage:'mots', renderCustomBlockBuilder:'mots', renderAddWordsScreen:'mots', renderDictionaryView:'mots', renderWordListView:'revise', renderWordImages:'mots',
   renderTrainingCenter:'revise', renderTrainingChunkPicker:'revise',
   renderBlitzIntro:'jeux', renderSwipeIntro:'jeux', renderFlashcardsIntro:'jeux', renderAssociationIntro:'jeux', renderDailyChallenge:'jeux', renderBadgesScreen:'jeux', renderJeuxMotsHome:'jeux', renderMotsMeles:'jeux', renderAnagrammeGame:'jeux', renderCharadeGame:'jeux', renderIntrusGame:'jeux', renderMotMystere:'jeux', renderTexteATrous:'jeux', renderQCMFinal:'jeux', renderConjugueGame:'jeux', renderTCFQuiz:'jeux',
   renderGrammarHome:'gram', renderCodCoiIntro:'gram', renderSentenceTypeIntro:'gram', renderGenericRecoIntro:'gram', renderPluralPractice:'gram', renderAccordPractice:'gram', renderOrthoHome:'gram', renderOrthoLesson:'gram', startCodCoiQuiz:'gram', startSentenceTypeQuiz:'gram', startGenericRecoQuiz:'gram', startAccordQuiz:'gram',
   renderSheetsHomeBySection:'fiches', renderPracticalSheetDetail:'fiches', renderBouquinageHome:'fiches', renderBouquinageDetail:'fiches', renderEntrepriseHub:'fiches', renderRedactionHub:'fiches', renderBescherelleHub:'fiches', startSheetQuiz:'fiches', startEntMission:'fiches', startBesConj:'fiches',
   renderTabletteHome:'tablette', renderTabletteReader:'tablette',
+  renderFormation:'formation', renderFmCat:'formation', renderFmLesson:'formation', renderFmQuiz:'formation', renderFmQuizEdit:'formation',
   renderLessonList:'jour', renderDailyLesson:'jour', renderDailyReading:'jour', startShadowGame:'jour', startVocabMatchGame:'jour',
-  renderRadioSetup:'ecoute', renderAudioLibrary:'ecoute', renderTrxLibrary:'ecoute', renderTrxView:'ecoute', renderAudioManager:'ecoute',
-  renderQuestSettings:'progres', renderHistoryView:'progres', renderLeaderboard:'progres', renderTimeBreakdown:'progres',
+  renderRadioSetup:'ecoute', renderAudioLibrary:'ecoute', renderTrxLibrary:'ecoute', renderTrxView:'ecoute', renderAudioManager:'ecoute', renderMediaView:'ecoute', renderLoupe:'outils',
+  renderQuestSettings:'progres', renderHistoryView:'progres', renderLeaderboard:'ensemble', renderTimeBreakdown:'progres',
   renderSoundSettings:'reglages', renderFoxSettings:'reglages', renderVoiceSettings:'reglages', renderColorSettings:'reglages', renderSoundTest:'reglages',
   renderSyncView:'donnees', renderWhatsNew:'start', renderTodoView:'progres',
+  renderScHub:'ensemble', renderScDefi:'ensemble', renderScDuels:'ensemble', renderScPlay:'ensemble', renderScMembers:'ensemble', renderScInbox:'ensemble', renderScChat:'ensemble', renderScFeed:'ensemble', renderScSettings:'ensemble', renderScAdmin:'ensemble', renderScHof:'ensemble',
 };
 var GD_SCREEN_RE = { conj:/^(renderConj|renderVerbTable|renderAddVerb|renderTenseChoice|startConjugation|startTenseChoice)/, cours:/^(renderCourse|startCourse)/, qcm:/^(renderQcm|startQcm)/ };
 
@@ -63310,7 +63492,7 @@ function xShareWord(w){
 var XF = { idx:null, sig:'', sel:0, hits:[], more:{} };
 var XF_KINDS = [
   ['word', '🔤 Mots'], ['az', '🔤 En arabe (arabizi)'], ['tool', '🧰 Outils et réglages'], ['dest', '🧭 Rubriques'], ['sheet', '📄 Fiches'], ['verb', '📖 Verbes'],
-  ['gram', '📐 Grammaire'], ['gd', '📘 Guide'], ['qcm', '📝 Questions de QCM'], ['tb', '📰 Textes de la Tablette'], ['bq', '📚 Bouquinage'], ['td', '✅ Ma journée'],
+  ['gram', '📐 Grammaire'], ['gd', '📘 Guide'], ['qcm', '📝 Questions de QCM'], ['tb', '📰 Textes de la Tablette'], ['fm', '🎓 La Formation'], ['bq', '📚 Bouquinage'], ['td', '✅ Ma journée'],
 ];
 var XF_TOOLS = [
   ['recherche', '🔎', 'Rechercher partout', 'chercher trouver ctrl k'], ['carnet', '📕', "Carnet d'erreurs", 'erreurs fautes corriger revoir'],
@@ -63327,7 +63509,8 @@ function xFindSig(){
   try{ a = qcmSets.reduce((n, s) => n + (s.questions || []).length, 0); }catch(e){}
   try{ b = tbStoreIds().length; }catch(e){}
   try{ const s = tdLoad(); c = Object.keys(s.days || {}).length; }catch(e){}
-  return [a, b, c, (typeof WORDS !== 'undefined' ? WORDS.length : 0)].join('|');
+  let f = 0; try{ f = fmLoad().reduce((n, x) => n + (x.upd || 0) % 1e7, 0); }catch(e){}
+  return [a, b, c, (typeof WORDS !== 'undefined' ? WORDS.length : 0), f].join('|');
 }
 function xFindIndex(){
   const sig = xFindSig();
@@ -63354,6 +63537,11 @@ function xFindIndex(){
   try{
     tbLoad().forEach(a => { if(!a || !a.id) return; let tx = ''; try{ tx = String((tbGet(a.id) || a).text || '').slice(0, 4000); }catch(e){}
       out.push(ssEntry({ key:'tb:' + a.id, kind:'tb', icon:'📰', title:a.title || 'Sans titre', sub:'📰 Tablette' + (a.src ? ' · ' + a.src : ''), body:tx, open:() => renderTabletteReader(a.id) })); });
+  }catch(e){}
+  try{
+    fmLoad().forEach(c => { out.push(ssEntry({ key:'fm:' + c.id, kind:'fm', icon:c.icon || '🎓', title:c.name, sub:'🎓 La Formation', body:(c.desc || '') + ' ' + c.ch.map(h => h.t).join(' · '), open:() => renderFmCat(c.id) }));
+      fmAllLessons(c).forEach(x => { let tx = ''; try{ tx = fmPlain(fmDocGet(x.l.id) || '').slice(0, 3000); }catch(e){}
+        out.push(ssEntry({ key:'fm:' + x.l.id, kind:'fm', icon:'📄', title:x.l.t, sub:'🎓 ' + c.name + ' · ' + x.h.t, body:tx, open:() => renderFmLesson(c.id, x.l.id) })); }); });
   }catch(e){}
   try{
     const s = tdLoad();
@@ -63648,7 +63836,7 @@ setInterval(() => { try{ if(xrSvc() && xDev('pushOn', false) && document.visibil
 /* le service worker relaie une notification quand l'appli est à l'écran, ou un toucher sur une notification */
 if(navigator.serviceWorker) navigator.serviceWorker.addEventListener('message', (e) => {
   const d = e.data || {};
-  if(d.type === 'aiov-reminder') xToast(d.title || 'Rappel', d.body || '', '🔔');
+  if(d.type === 'aiov-reminder' && !(typeof scSwPush === 'function' && scSwPush(d))) xToast(d.title || 'Rappel', d.body || '', '🔔');
   if(d.type === 'aiov-go'){ const m = /[?&]go=([a-z]+)/.exec(String(d.url || '')); if(m) xGo(m[1]); }
 });
 
@@ -68206,7 +68394,7 @@ async function acCall(action, o, ms){
 async function acStatus(ms){
   try{
     const j = await acCall('status', {}, ms || 8000);
-    const st = j && j.ok && j.v >= 2 ? { v:j.v, secure:!!j.secure, admin:!!j.admin } : { v:1, secure:false };
+    const st = j && j.ok && j.v >= 2 ? { v:j.v, secure:!!j.secure, admin:!!j.admin, soc:+j.soc || 0, fam:+j.fam || 0, pk:+j.pk || 0 } : { v:1, secure:false };   // 👨‍👩‍👧 1.0.74 : fam, pk   // 🏆 1.0.70 : soc = Social.gs installé
     acJSet(AC_ST, Object.assign({ srv:getSyncUrl(), at:Date.now() }, st));
     return st;
   }catch(e){ return null; }
@@ -68250,15 +68438,16 @@ async function acRefresh(){
   let j = null; try{ j = await acCall('me', { token:s.token }, 15000); }catch(e){ return; }   // hors ligne : on garde la session
   if(!j.ok){ if(j.auth === 'required') acSessionLost('Ta session est terminée : reconnecte-toi.'); return; }
   const u = j.user || {};
-  acSessSet(Object.assign({}, s, { u:u.u, n:u.n, name:u.name, role:u.role }));
+  acSessSet(Object.assign({}, s, { u:u.u, n:u.n, name:u.name, role:u.role }, 'mods' in j ? { mods:j.mods || null } : {}));   // 🧩 1.0.73 : Comptes.gs v4 dit ses modules
   AC.me = u; AC.pend = +j.pending || 0;
+  try{ mdApply({ say:true }); }catch(e){}
   acBadge();
   if(u.mc) acGateShow('must');
 }
 /* la session ne vaut plus (bloqué, mot de passe réinitialisé, déconnecté partout…) */
 function acSessionLost(msg){
   const had = !!acSess();
-  if(had){ acSessSet(null); AC.me = null; AC.pend = 0; try{ saveAuthSession(null); }catch(e){} acBadge(); }
+  if(had){ acSessSet(null); AC.me = null; AC.pend = 0; try{ saveAuthSession(null); }catch(e){} try{ mdApply({ render:false }); }catch(e){} acBadge(); }
   else {                                                            // les comptes viennent d'être activés (la synchro le dit) : on le retient
     const st = acSt() || {};
     if(!(st.v >= 2 && st.secure)) acJSet(AC_ST, Object.assign({}, st, { srv:getSyncUrl(), at:Date.now(), v:2, secure:true, admin:true }));
@@ -68311,11 +68500,12 @@ async function acOnSession(j, username, setup){
   // après une inscription faite sur cet appareil (jamais la progression d'un autre compte)
   if(!had && cur && cur !== id && !/^acct_/.test(cur) && (setup || (reg && reg.c === c))) { try{ migrateCurrentProfileTo(id); }catch(e){} }
   if(reg && reg.c === c) acJSet(AC_REG, null);
-  acSessSet({ token:j.token, u:c, n:u.n || username, name:u.name || username, role:u.role || 'user' });
+  acSessSet({ token:j.token, u:c, n:u.n || username, name:u.name || username, role:u.role || 'user', mods:j.mods || null });   // 🧩 1.0.73 : ses modules
   AC.me = u; AC.pend = +j.pending || 0;
   acActivate(u.n || username, u.name);
   try{ saveAuthSession({ username:u.n || username }); }catch(e){}
   try{ vaGreetLogin(u.name || username, false); }catch(e){}
+  try{ mdApply({ render:false }); }catch(e){}
   acBadge();
   try{ updateUserChip(); }catch(e){}
   acPullAfter();
@@ -68336,6 +68526,7 @@ async function acLogout(all){
   if(s){ try{ await acCall(all ? 'logoutAll' : 'logout', { token:s.token }, 8000); }catch(e){} }
   acSessSet(null); AC.me = null; AC.pend = 0;
   try{ saveAuthSession(null); }catch(e){}
+  try{ mdApply({ render:false }); }catch(e){}
   acBadge();
   if(acSecure()) acGateShow('login', all ? '👋 Déconnecté·e de tous tes appareils.' : '👋 À bientôt ! Tes données restent sur cet appareil.');
   else { try{ renderBlockSelect(); }catch(e){} }
@@ -68369,7 +68560,7 @@ function acBadge(){
     if(!i){ i = document.createElement('span'); i.className = 'ac-badge'; b.appendChild(i); }
     i.textContent = String(n); i.title = n + ' inscription' + (n > 1 ? 's' : '') + ' à valider';
   }catch(e){}
-  finally { try{ document.body.classList.toggle('ac-approver', acCanApprove()); }catch(e){} }
+  finally { try{ document.body.classList.toggle('ac-approver', acCanApprove()); document.body.classList.toggle('ac-admin', acIsAdmin()); document.body.classList.toggle('ac-in', !!acSess()); }catch(e){} }
 }
 
 /* ============ 🔐 1.0.69 : LES ÉCRANS DES COMPTES ============
@@ -68525,6 +68716,7 @@ function acRenderAccount(){
   const me = AC.me || {}, role = me.role || s.role || 'user', R = AC_ROLES[role] || AC_ROLES.user, name = me.name || s.name || s.n;
   card.innerHTML = `<div class="x-page ac-page"><div class="x-head"><div class="cat-tag">🔐 Mon compte</div><h2>${acEsc(name)}</h2></div>
     <div class="x-card ac-me"><span class="ac-av" id="acAv">${renderAvatarHtml(64)}</span><div class="ac-me-t"><b>${acEsc(name)}</b><small>@${acEsc(me.n || s.n || s.u)} · connecté·e sur cet appareil</small><span class="ac-role r-${role}">${R[0]} ${R[1]}</span></div></div>
+    ${mdMineHtml()}
     ${acCanApprove() ? `<button type="button" class="x-btn pri ac-go-adm" data-acp="admin">👥 Gérer les comptes${AC.pend ? ` <i class="ac-badge">${AC.pend}</i>` : ''}</button>` : ''}
     <div class="x-card"><b>🖼️ Ma photo</b><div class="x-row"><button type="button" class="x-btn sm" data-acp="photo">📷 Importer une photo</button><button type="button" class="x-btn sm" data-acp="emoji">😀 Un emoji</button><button type="button" class="x-btn sm ghost" data-acp="noav">✕ Retirer</button></div>
       <input type="file" accept="image/*" id="acAvFile" hidden><div class="ac-emo" id="acEmo" hidden>${AVATAR_PRESETS.map(e => `<button type="button" data-acp="emo" data-e="${e}">${e}</button>`).join('')}</div></div>
@@ -68581,6 +68773,7 @@ async function acAdmLoad(){
   try{
     const j = await acAdmin('list');
     ACA.list = j.users || []; AC.pend = ACA.list.filter(u => u.st === 'pending').length; acBadge();
+    ACA.v4 = 'defmods' in j; ACA.def = j.defmods || null; ACA.mdAt = Date.now();   // 🧩 Comptes.gs version 4
     if(j.me) AC.me = Object.assign({}, AC.me || {}, j.me);
     acAdmPaint();
   }catch(e){ body.innerHTML = `<div class="x-card">⚠️ ${acEsc(e.message || e)}</div>`; }
@@ -68598,15 +68791,15 @@ function acAdmPaint(){
   const card = (u) => `<div class="ac-u st-${u.st}${u.u === me ? ' me' : ''}" data-u="${acEsc(u.u)}" data-n="${acEsc(u.n)}">
       <span class="ac-u-av" aria-hidden="true">${acEsc((u.name || u.n || '?').charAt(0).toUpperCase())}</span>
       <div class="ac-u-m"><b>${acEsc(u.name)}${u.u === me ? ' <i>(toi)</i>' : ''}</b><small>@${acEsc(u.n)} · ${u.st === 'pending' ? 'demande du ' + acDate(u.at) : u.last ? 'vu le ' + acDate(u.last) : 'jamais connecté·e'}${u.st === 'blocked' ? ' · 🔒 bloqué' : u.st === 'refused' ? ' · ✗ refusé' : ''}${u.mc ? ' · 🔑 mot de passe provisoire' : ''}</small>${u.note ? `<q>${acEsc(u.note)}</q>` : ''}</div>
-      <div class="ac-u-a">${u.st === 'pending' ? `<button type="button" class="x-btn sm pri" data-aca="approve">✓ Valider</button><button type="button" class="x-btn sm ghost" data-aca="refuse">✗ Refuser</button>`
+      <div class="ac-u-a">${(u.st === 'pending' || u.st === 'active') && u.u !== me ? mdChipHtml(u) : ''}${u.st === 'pending' ? `<button type="button" class="x-btn sm pri" data-aca="approve">✓ Valider</button><button type="button" class="x-btn sm ghost" data-aca="refuse">✗ Refuser</button>`
         : u.st === 'active' ? role(u) + (admin && u.u !== me ? `<button type="button" class="x-btn sm ghost" data-aca="reset" title="Mot de passe provisoire">🔑</button><button type="button" class="x-btn sm ghost" data-aca="block" title="Bloquer">🔒</button><button type="button" class="x-btn sm ghost danger" data-aca="delete" title="Supprimer le compte">🗑</button>` : '')
         : admin ? `<button type="button" class="x-btn sm" data-aca="unblock">↩ Réactiver</button><button type="button" class="x-btn sm ghost danger" data-aca="delete" title="Supprimer le compte">🗑</button>` : ''}</div>
       ${ACA.open === u.u ? acResetHtml(u) : ''}</div>`;
-  body.innerHTML = `${!admin ? '<p class="x-p">✅ Tu es <b>approbateur</b> : tu valides ou refuses les inscriptions.</p>' : ''}
+  body.innerHTML = `${!admin ? '<p class="x-p">✅ Tu es <b>approbateur</b> : tu valides ou refuses les inscriptions.</p>' : mdDefCardHtml()}
     <h3 class="x-h3">⏳ En attente de validation <span class="ac-n">${P.length}</span></h3>${P.length ? P.map(card).join('') : '<p class="x-p ac-none">Aucune demande en attente. 🎉</p>'}
     <h3 class="x-h3">✅ Comptes actifs <span class="ac-n">${A.length}</span></h3>${A.map(card).join('') || '<p class="x-p ac-none">—</p>'}
     ${O.length ? `<h3 class="x-h3">🚫 Refusés et bloqués <span class="ac-n">${O.length}</span></h3>${O.map(card).join('')}` : ''}
-    <p class="x-p ac-small">👑 Administrateur : tout · ✅ Approbateur : valide ou refuse les inscriptions · 👤 Utilisateur : utilise l’appli.</p>`;
+    <p class="x-p ac-small">👑 Administrateur : tout · ✅ Approbateur : valide ou refuse les inscriptions · 👤 Utilisateur : utilise l’appli.${ACA.v4 && admin ? ' · 🧩 Les modules : ce que chaque compte voit (un administrateur voit tout).' : ''}</p>`;
 }
 function acResetHtml(u){
   const pw = ACA.pw || (ACA.pw = acGenPw(3));
@@ -68618,6 +68811,8 @@ async function acAdmClick(e){
   const b = e.target.closest('[data-aca]'); if(!b || b.tagName === 'SELECT') return;
   const a = b.dataset.aca, row = b.closest('[data-u]'), u = row && row.dataset.u;
   if(a === 'reload'){ acAdmLoad(); return; }
+  if(a === 'mods'){ acRenderMods(u); return; }                       // 🧩 les modules de ce compte
+  if(a === 'defmods'){ acRenderMods(''); return; }                   // 🧩 ceux des nouveaux comptes
   if(a === 'new'){ acNewForm(); return; }
   if(a === 'new-x'){ const n = document.getElementById('acNew'); if(n) n.innerHTML = ''; return; }
   if(a === 'new-go'){ acNewGo(b); return; }
@@ -68692,9 +68887,6574 @@ async function acNewGo(b){
   }catch(x){ err.textContent = '⚠️ ' + (x.message || x); b.disabled = false; }
 }
 
+/* ============ 🏆 1.0.70 : LA COMPÉTITION ET LA MOTIVATION ENTRE MEMBRES — le cœur ============
+   Le serveur (Social.gs, dans ton Apps Script, à côté de Comptes.gs) compte les points, corrige le défi du
+   groupe et les duels, garde les messages et le fil. Ici : les appels, le « du nouveau ? » de chaque minute,
+   les points du jour par matière, les récompenses reçues, les notifications du téléphone.
+   Rien ne part sans compte connecté ; la session reste sur cet appareil (vocabVision.auth).
+   (fonctions et « var » seulement : ce module est chargé tard) */
+var SC = { on:null, me:null, n:0, busy:false, t:0, fullT:0, mem:null, memT:0, conv:'', av:{}, avWant:{}, avT:0, bankUp:false, bankV:'', claim:{}, ui:{ per:'w', cat:'all' }, play:null, rec:null, skew:0, profT:0, toastN:0, toastT:0 };
+var SC_CATS = [['vocab', '📚', 'Vocabulaire'], ['conj', '📖', 'Conjugaison'], ['gram', '📐', 'Grammaire'], ['qcm', '🎓', 'QCM'], ['langues', '🌍', 'Cours de langues'], ['lecture', '📄', 'Lecture'], ['oral', '🎤', 'Expression orale']];
+var SC_TIERS = [['🥉', 'Bronze', '#C27C3A'], ['🥈', 'Argent', '#8E99A8'], ['🥇', 'Or', '#D9A400'], ['💎', 'Diamant', '#22B8D8']];
+var SC_RX = ['👏', '🔥', '❤️', '💪', '😂', '🎉'];
+var SC_MEDALS = [
+  ['d1', '🥇', 'Premier du jour', [1, 5, 20], 'Être 1er du classement d’une journée'],
+  ['w1', '🏆', 'Champion de la semaine', [1, 3, 10], 'Finir 1er de la semaine'],
+  ['m1', '👑', 'Champion du mois', [1, 3, 6], 'Finir 1er du mois'],
+  ['enc', '📣', 'Encourageur', [10, 50, 200], 'Encourager les autres (réactions, encouragements, coups de pouce)'],
+  ['dw', '⚔️', 'Duelliste', [1, 10, 50], 'Gagner des duels'],
+  ['d10', '🎯', 'Sans faute', [1, 5, 20], 'Faire 10/10 au défi du groupe'],
+  ['gift', '🧊', 'Ami en or', [1, 3, 10], 'Offrir des gels de série'],
+  ['quest', '🤝', 'Esprit d’équipe', [1, 4, 12], 'Réussir la quête collective'],
+  ['up', '🚀', 'Promotion', [1, 3, 8], 'Monter de ligue'],
+  ['dia', '💎', 'Ligue Diamant', [1], 'Atteindre la ligue Diamant'],
+];
+var SC_ENC = ['Bravo ! 👏', 'Continue comme ça ! 💪', 'Tu gères ! 🔥', 'Quelle série ! 🔥', 'Fier de toi ! ❤️', 'On lâche rien ! 💪', 'Encore un petit effort ! 🌟',
+  'ما شاء الله 🌟', 'بالتوفيق 🤲', 'أحسنت 👏', 'واصل 💪', 'برافو عليك 🎉', 'الله يعطيك الصحة ❤️'];
+
+/* ---------- qui, et est-ce possible ici ? ---------- */
+function scU(){ try{ const s = acSess(); return s && s.u ? s.u : ''; }catch(e){ return ''; } }
+function scOk(){ try{ return !!(acSess() && acSecure()); }catch(e){ return false; } }
+function scIsAdmin(){ return !!(SC.me && SC.me.role === 'admin') || (function(){ try{ return acIsAdmin(); }catch(e){ return false; } })(); }
+function scIsMod(){ const r = SC.me ? SC.me.role : (function(){ try{ return acSess().role; }catch(e){ return ''; } })(); return r === 'admin' || r === 'approver'; }
+function scSetOn(v){
+  if(SC.on === v) return;
+  SC.on = v;
+  try{ document.body.classList.toggle('sc-on', v === 1); }catch(e){}
+  try{ xDevSet('scOn', { srv:getSyncUrl(), v }); }catch(e){}
+}
+function scEsc(s){ return xEsc(s); }
+
+/* ---------- parler au serveur (la même adresse que la synchro) ---------- */
+async function scCall(action, o, ms){
+  const s = acSess();
+  if(!s){ const e = new Error('connecte-toi d’abord'); e.code = 'nosess'; throw e; }
+  const url = getSyncUrl(); if(!url) throw new Error('la synchro n’est pas configurée');
+  if(navigator.onLine === false){ const e = new Error('pas de connexion Internet'); e.code = 'offline'; throw e; }
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const t = setTimeout(() => { try{ ctl && ctl.abort(); }catch(e){} }, ms || 25000);
+  let r;
+  try{ r = await fetch(url, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify(Object.assign({ action:'soc.' + action }, o || {}, { token:s.token })), signal:ctl ? ctl.signal : undefined }); }
+  catch(e){ const x = new Error(e && e.name === 'AbortError' ? 'le serveur ne répond pas (réessaie)' : 'pas de connexion avec le serveur'); x.code = 'net'; throw x; }
+  finally { clearTimeout(t); }
+  let j = null; try{ j = await r.json(); }catch(e){}
+  if(!j || typeof j !== 'object'){ const e = new Error('réponse du serveur illisible'); e.code = 'net'; throw e; }
+  if(j.auth === 'required'){ try{ acSessionLost(); }catch(e){} const e = new Error(j.error || 'connexion nécessaire'); e.code = 'auth'; throw e; }
+  if(j.soc == null || j.soc === 0){ scSetOn(0); const e = new Error('la compétition n’est pas encore installée sur le serveur (Social.gs)'); e.code = 'nosocial'; throw e; }
+  scSetOn(1);
+  if(j.now) SC.skew = j.now - Date.now();
+  return j;
+}
+/* une action qui doit réussir : l'erreur du serveur devient une exception lisible */
+async function scDo(action, o, ms){
+  const j = await scCall(action, o, ms);
+  if(!j.ok){ const e = new Error(j.error || 'action impossible'); e.code = j.code || ''; e.j = j; throw e; }
+  return j;
+}
+function scNow(){ return Date.now() + (SC.skew || 0); }
+
+/* ---------- 📈 les points du jour, par matière (sur cet appareil) ---------- */
+function scDayKey(){ return 'scDay.' + (scU() || 'x'); }
+function scDayGet(){ const d = todayKey(), S = xDev(scDayKey(), null); return S && S.d === d ? S : { d, c:{}, sent:{} }; }
+function scAdd(cat, n){
+  n = Math.round(+n || 0); if(n <= 0 || !scOk()) return;
+  if(!SC_CATS.some(c => c[0] === cat)) cat = 'vocab';
+  const S = scDayGet(); S.c[cat] = (S.c[cat] || 0) + n; xDevSet(scDayKey(), S);
+  clearTimeout(scAdd.t); scAdd.t = setTimeout(() => scPoll(), document.body.classList.contains('quiz-active') ? 15000 : 3000);
+}
+/* la matière de l'exercice qui vient de se terminer */
+function scCatOf(mode){
+  try{ if(typeof CRS_S !== 'undefined' && CRS_S && CRS_S.C && CRS_S.C.learn && CRS_S.C.learn !== 'fr' && document.getElementById('crsLs')) return 'langues'; }catch(e){}
+  mode = String(mode || '');
+  if(mode === 'conjugaison') return 'conj';
+  if(mode === 'grammaire' || mode === 'orthographe') return 'gram';
+  if(mode === 'qcm') return 'qcm';
+  if(mode === 'speak' || mode === 'repeat') return 'oral';
+  return 'vocab';
+}
+function scRep(){
+  const S = scDayGet(), out = {}; let ch = false;
+  SC_CATS.forEach(([k]) => { const v = S.c[k] || 0; if(v) out[k] = v; if(v !== (S.sent[k] || 0)) ch = true; });
+  return ch ? { d:S.d, dev:(function(){ try{ return xsDevId(); }catch(e){ return 'x'; } })(), c:out } : null;
+}
+function scRepSent(rep){ const S = scDayGet(); if(S.d !== rep.d) return; S.sent = Object.assign({}, rep.c); xDevSet(scDayKey(), S); }
+
+/* ---------- 🔄 « du nouveau ? » ---------- */
+async function scPoll(o){
+  o = o || {};
+  if(!scOk() || SC.busy) return null;
+  if(SC.u !== scU()){ SC.u = scU(); SC.n = 0; SC.me = null; SC.mem = null; SC.memT = 0; SC.claim = {}; SC.on = SC.on === 1 ? 1 : null; }   // un autre compte sur cet appareil : on repart de zéro
+  if(SC.on === 0 && !o.force && Date.now() - SC.t < 10 * 60000) return null;
+  SC.busy = true; SC.t = Date.now();
+  try{
+    try{ await scProfileSync(); }catch(e){}
+    const body = { n:SC.n || 0 }, rep = scRep();
+    if(rep) body.rep = rep;
+    if(o.full || !SC.me || Date.now() - SC.fullT > 5 * 60000) body.full = 1;
+    const j = await scCall('poll', body, 20000);
+    if(!j.ok) return j;
+    if(rep) scRepSent(rep);
+    const first = !SC.n;
+    if(j.me){ SC.fullT = Date.now(); scSetMe(j.me); }
+    if(!first && j.ev && j.ev.length) scEvents(j.ev);
+    if(j.reset) scRefreshViews({ msg:1, feed:1, duel:1 });
+    SC.n = j.n || SC.n;
+    return j;
+  }catch(e){ return null; }
+  finally { SC.busy = false; }
+}
+function scBoot(){
+  if(scBoot.done) return; scBoot.done = true;
+  try{ const o = xDev('scOn', null); if(o && o.srv === getSyncUrl() && o.v === 1) document.body.classList.add('sc-on'); }catch(e){}
+  setInterval(() => {
+    try{
+      document.body.classList.toggle('sc-acct', scOk());
+      if(!scOk() || document.visibilityState !== 'visible') return;
+      const chat = !!document.getElementById('scChat'), every = chat ? 8000 : SC.on === 0 ? 10 * 60000 : 60000;
+      if(Date.now() - SC.t >= every) scPoll();
+    }catch(e){}
+  }, 4000);
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && scOk() && Date.now() - SC.t > 15000) scPoll(); });
+  window.addEventListener('online', () => { if(scOk()) setTimeout(() => scPoll(), 1500); });
+  setTimeout(() => { document.body.classList.toggle('sc-acct', scOk()); if(scOk()) scPoll({ force:true }); }, 2500);
+}
+/* l'état de chacun : classement, messages non lus, duels, défi, médailles, cadeaux à recevoir… */
+function scSetMe(me){
+  if(!me || me.u !== scU()) return;
+  const prev = SC.me; SC.me = me;
+  try{ xDevSet('scMe.' + me.u, me); }catch(e){}
+  scBadges();
+  try{
+    const loc = xGet('scMed', null) || {};
+    if(JSON.stringify(loc.med || {}) !== JSON.stringify(me.med || {}) || (loc.lgb || 0) !== (me.lgb || 0)){ xSet('scMed', { med:me.med || {}, lgb:me.lgb || 0 }); try{ XW_STATS = null; xwCheckNew(); }catch(e){} }
+  }catch(e){}
+  (me.gifts || []).forEach(g => scClaim('gift', g));
+  (me.rw || []).forEach(x => scClaim('rw', x));
+  if(me.role === 'admin' && !SC.bankUp && me.bv !== scBankV()) scBankUpload();
+  if(me.lg != null && prev && prev.lg != null && prev.lg !== me.lg) {}            // (l'événement « lg » s'en charge)
+  try{ if(typeof isHomeScreen !== 'undefined' && isHomeScreen && !document.querySelector('.sc-hc')) scHomeRepaint(); }catch(e){}
+}
+/* ce qui est arrivé depuis la dernière fois */
+function scEvents(L){
+  const me = scU(), ref = {};
+  let msgs = [];
+  L.forEach(e => {
+    const by = e.by || e.f || '';
+    try{
+      switch(e.k){
+        case 'msg': ref.msg = 1; if(e.f !== me && e.mk !== 'n' && e.mk !== 'g' && !(SC.conv === e.c && document.getElementById('scChat'))) msgs.push(e); break;
+        case 'mdel': ref.msg = 1; break;
+        case 'feed': ref.feed = 1; break;
+        case 'react': ref.feed = 1; if(by !== me) scToast(e.e + ' ' + scName(by) + ' a réagi', 'à ton activité dans le fil', e.e, () => renderScFeed()); break;
+        case 'duel': ref.duel = 1; scToast('⚔️ ' + scName(by) + ' te lance un duel !', '10 questions, les mêmes pour vous deux : 24 h pour jouer', '⚔️', () => renderScDuels()); scFox('wave', scName(by) + ' te lance un duel ! ⚔️'); break;
+        case 'duelp': ref.duel = 1; scToast('⚔️ ' + scName(by) + ' a joué votre duel', 'À toi de jouer !', '⚔️', () => renderScDuels()); break;
+        case 'dueln': ref.duel = 1; scToast(scName(by) + ' ne peut pas jouer ce duel', 'Tu peux en lancer un autre plus tard.', '⚔️', () => renderScDuels()); break;
+        case 'duelr': ref.duel = 1;
+          if(e.w === me){ scToast('🏆 Tu as gagné ton duel contre ' + scName(by) + ' !', e.ff ? 'Par forfait : ' + scName(by) + ' n’a pas joué à temps.' : 'Bravo ! Touche pour voir le détail.', '🏆', () => renderScDuels()); if(!e.ff) try{ launchConfetti(); }catch(x){} }
+          else if(e.w){ scToast('⚔️ ' + scName(by) + ' a gagné votre duel', 'Une revanche ?', '⚔️', () => renderScDuels()); }
+          else scToast('🤝 Duel avec ' + scName(by) + ' : égalité', 'Touche pour voir le détail.', '⚔️', () => renderScDuels());
+          break;
+        case 'nudge': scToast('👋 Un coup de pouce de ' + scName(by), e.p || '', '👋', () => xGo('revise')); scFox('wave', e.p || (scName(by) + ' t’encourage !')); break;
+        case 'gift': scToast('🧊 ' + scName(by) + ' t’offre un gel de série !', 'Il protège ta série un jour où tu ne peux pas apprendre.', '🧊'); break;
+        case 'over': scToast('😮 ' + scName(by) + ' vient de te dépasser', 'Cette semaine : ' + e.p + ' points contre ' + e.mine + '. Lance-lui un défi !', '😮', () => scDuelWith(by)); scFox('think', scName(by) + ' vient de te dépasser 😮 On réplique ?'); break;
+        case 'recap': scRecapShow(e); break;
+        case 'lg': if(e.lg > e.from){ scToast('🚀 Tu montes en ligue ' + SC_TIERS[e.lg][1] + ' ' + SC_TIERS[e.lg][0], 'Bravo pour ta semaine !', SC_TIERS[e.lg][0], () => renderScHub('ligue')); try{ launchConfetti(); }catch(x){} } else scToast('Tu redescends en ligue ' + SC_TIERS[e.lg][1], 'Cette semaine, on remonte ! 💪', SC_TIERS[e.lg][0], () => renderScHub('ligue')); break;
+        case 'med': { const M = SC_MEDALS.find(x => x[0] === e.m); if(M) scToast('🏅 Nouvelle médaille : ' + M[2] + ' ' + ['🥉', '🥈', '🥇'][e.tier || 0], M[4], M[1], () => renderScMembers(me)); break; }
+        case 'd1': { let when = 'hier'; try{ if(e.d !== xDayShift(xDay(), -1)) when = 'le ' + xDateFr(e.d, { day:'numeric', month:'long' }); }catch(x){} scToast('🥇 Tu as été 1er ' + when + ' !', e.p + ' points : bravo !', '🥇', () => renderScHub('d')); break; }
+        case 'quest': scToast('🤝 Quête collective réussie !', 'Le groupe a atteint ' + scNum(e.g) + ' points' + (e.rw === 'xp' ? ' : 100 points bonus pour chacun' : ' : un gel de série pour chacun'), '🤝', () => renderScHub('w')); try{ launchConfetti(); }catch(x){} break;
+        case 'champ': if(e.u === me){ scToast(e.per === 'm' ? '👑 Tu es champion du mois !' : '👑 Tu es champion de la semaine !', 'Une nouvelle récompense t’attend dans la garde-robe des renards.', '👑', () => renderWardrobe()); try{ launchConfetti(); }catch(x){} } else scToast('👑 ' + (e.per === 'm' ? 'Champion du mois' : 'Champion de la semaine') + ' : ' + scName(e.u), 'Bravo !', '👑', () => renderScHof()); break;
+        case 'defi1': if(by !== me) scToast('🎯 ' + scName(by) + ' prend la tête du défi du groupe', e.s + '/10 en ' + scMs(e.ms), '🎯', () => renderScDefi()); break;
+        case 'rules': SC.memT = 0; break;
+        case 'mute': if(e.until) scToast('🔇 Tes messages sont en pause', 'Un modérateur les a mis en pause jusqu’à ' + new Date(e.until).toLocaleString('fr-FR', { weekday:'short', hour:'2-digit', minute:'2-digit' }) + '.', '🔇'); else scToast('🔈 Tu peux de nouveau écrire', '', '🔈'); break;
+        case 'rep': ref.rep = 1; break;
+      }
+    }catch(x){}
+  });
+  if(msgs.length === 1){ const e = msgs[0]; scToast('💬 ' + scName(e.f) + (e.c === 'g:all' ? ' (salon)' : ''), e.p || '', '💬', () => renderScChat(e.c)); try{ haptic('tap'); }catch(x){} }
+  else if(msgs.length > 1) scToast('💬 ' + msgs.length + ' nouveaux messages', [...new Set(msgs.map(e => scName(e.f)))].join(', '), '💬', () => renderScInbox());
+  scRefreshViews(ref);
+}
+function scRefreshViews(ref){
+  try{
+    if(ref.msg){ if(document.getElementById('scChat')) scChatPull(); else if(document.getElementById('scInbox')) renderScInbox(); }
+    if(ref.feed && document.getElementById('scFeed')) scFeedPull();
+    if(ref.duel && document.getElementById('scDuels')) renderScDuels();
+    if(ref.rep && document.getElementById('scAdm')) {}
+  }catch(e){}
+}
+/* une petite bulle qu'on peut toucher */
+function scToast(title, sub, ic, go){
+  const now = Date.now(), at = Math.max(now, (SC.toastT || 0) + 2600);
+  if(at - now > 3 * 2600) return;                                        // trop d'un coup : les suivantes attendront la page
+  SC.toastT = at;
+  const show = () => {
+    xToast(title, sub || ' ', ic || '🏆');
+    if(go){ const ts = document.querySelectorAll('.goal-toast'), t = ts[ts.length - 1]; if(t){ t.style.cursor = 'pointer'; t.style.pointerEvents = 'auto'; t.addEventListener('click', () => { try{ go(); }catch(e){} }, { once:true }); } }
+  };
+  if(at <= now) show(); else setTimeout(show, at - now);
+}
+function scFox(kind, msg){ try{ if(document.visibilityState !== 'visible') return; cameoLast = 0; foxCameo(kind, msg, { force:true, edge:'bottom', hold:3600 }); }catch(e){} }
+/* une notification du téléphone arrive alors que l'appli est à l'écran : on va chercher le détail tout de suite */
+function scSwPush(d){
+  const m = /[?&]go=(messages|duels|competition|fil)\b/.exec(String((d && d.url) || ''));
+  if(!m || !scOk()) return false;
+  setTimeout(() => scPoll(), 200);
+  return true;
+}
+
+/* ---------- 🎁 recevoir un gel offert, une récompense de quête ---------- */
+async function scClaim(k, x){
+  if(!x || !x.i || SC.claim[x.i]) return;
+  SC.claim[x.i] = 1;
+  try{
+    const j = await scCall('claim', { k, i:x.i });
+    if(!j.ok) return;
+    if(k === 'gift' || (k === 'rw' && x.k !== 'xp')){
+      try{ streakFreezes++; saveStreakFreezes(); }catch(e){}
+      if(k === 'gift') scToast('🧊 Gel de série reçu de ' + (x.fn || scName(x.f)), 'Tu as maintenant ' + (function(){ try{ return streakFreezes; }catch(e){ return 1; } })() + ' gel(s) ❄️ pour protéger ta série.', '🧊');
+      else scToast('🤝 Ta récompense de la quête collective', '1 gel de série ❄️ de plus', '🧊');
+    } else if(k === 'rw' && x.k === 'xp'){
+      try{ xpTotal += 100; saveXpTotal(); }catch(e){}
+      scToast('🤝 Ta récompense de la quête collective', '+100 points ⭐', '⭐');
+    }
+    try{ cloudAutoPush(); }catch(e){}
+    try{ if(typeof isHomeScreen !== 'undefined' && isHomeScreen) renderBlockSelect(); }catch(e){}
+  }catch(e){ delete SC.claim[x.i]; }
+}
+
+/* ---------- 🙋 mon profil pour les autres : série, niveau, langues, photo (seulement quand ça change) ---------- */
+function scStats(){
+  const o = { stk:0, best:0, xpt:0, frz:0, dn:'' };
+  try{ o.stk = computeStreak(); }catch(e){}
+  try{ o.best = Math.max(o.stk, computeBestStreak()); }catch(e){}
+  try{ o.xpt = loadXpTotal(); }catch(e){}
+  try{ o.frz = streakFreezes; }catch(e){}
+  try{ if(dayWasActive(todayKey())) o.dn = todayKey(); }catch(e){}
+  return o;
+}
+function scLangs(){ try{ return crsGet().list.slice(0, 6); }catch(e){ return []; } }
+function scHash(s){ let h = 0; s = String(s || ''); for(let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36) + '.' + s.length; }
+async function scProfileSync(force){
+  if(!scOk()) return;
+  const u = scU(), st = scStats(), langs = scLangs(), av = (function(){ try{ return loadAvatar() || ''; }catch(e){ return ''; } })();
+  const sig = JSON.stringify({ st, langs, av:scHash(av), tz:scTzName() }), last = xDev('scProf.' + u, null);
+  if(!force && last && last.sig === sig && Date.now() - last.t < 6 * 3600e3) return;
+  const body = { st, langs, nt:{ tz:scTzName() } };
+  if(!last || last.av !== scHash(av) || force){
+    if(av && av.startsWith('data:image')){ try{ body.av = { img:await scThumb(av) }; }catch(e){} }
+    else body.av = { e:av || '🦊' };
+  }
+  const j = await scCall('profile', body, 20000);
+  if(j.ok){ xDevSet('scProf.' + u, { sig, t:Date.now(), av:scHash(av) }); if(j.me) scSetMe(j.me); }
+}
+function scTzName(){ try{ return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; }catch(e){ return ''; } }
+/* une petite photo (96 px) pour les autres membres */
+function scThumb(src){
+  return new Promise((ok, ko) => {
+    const img = new Image();
+    img.onload = () => {
+      const make = (n, q) => { const c = document.createElement('canvas'); c.width = n; c.height = n; const x = c.getContext('2d'), s = Math.min(img.width, img.height); x.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, n, n); return c.toDataURL('image/jpeg', q); };
+      let d = make(96, 0.78); if(d.length > 22000) d = make(72, 0.6); if(d.length > 22000) d = make(56, 0.5);
+      ok(d);
+    };
+    img.onerror = () => ko(new Error('image'));
+    img.src = src;
+  });
+}
+
+/* ---------- 👥 les membres (en mémoire une minute) ---------- */
+async function scMembers(force){
+  if(!force && SC.mem && Date.now() - SC.memT < 60000) return SC.mem;
+  const j = await scDo('members');
+  SC.mem = j; SC.memT = Date.now();
+  scAvNeed(j.L);
+  return j;
+}
+function scMember(u){ return SC.mem && SC.mem.L ? SC.mem.L.find(x => x.u === u) || null : null; }
+function scName(u){ if(!u) return ''; if(SC.me && SC.me.u === u) return SC.me.n || u; const m = scMember(u); if(m) return m.n; const c = xDev('scNames', {}) || {}; return c[u] || String(u).replace(/_/g, ' ').replace(/^./, (x) => x.toUpperCase()); }
+function scRemember(L){ try{ const c = xDev('scNames', {}) || {}; (L || []).forEach(x => { if(x && x.u && x.n) c[x.u] = x.n; }); xDevSet('scNames', c); }catch(e){} }
+/* ---------- les photos (gardées sur cet appareil) ---------- */
+function scAvLoad(){ if(!SC.avL){ SC.av = xDev('scAv', {}) || {}; SC.avL = 1; } return SC.av; }
+function scAvNeed(L){
+  scAvLoad(); scRemember(L);
+  const want = (L || []).filter(x => x && x.av && x.av.v && (!SC.av[x.u] || SC.av[x.u].v !== x.av.v)).map(x => x.u);
+  if(!want.length) return;
+  scDo('avatars', { us:want.slice(0, 40) }).then(j => {
+    Object.keys(j.av || {}).forEach(u => { SC.av[u] = { v:j.av[u].v, img:j.av[u].img }; });
+    const keys = Object.keys(SC.av); if(keys.length > 60) keys.slice(0, keys.length - 60).forEach(k => delete SC.av[k]);
+    xDevSet('scAv', SC.av);
+    document.querySelectorAll('[data-sc-av]').forEach(el => { const u = el.dataset.scAv, a = SC.av[u]; if(a && a.img && !el.querySelector('img')) el.innerHTML = `<img src="${a.img}" alt="">`; });
+  }).catch(() => {});
+}
+function scAvHtml(u, av, size, cls){
+  scAvLoad(); size = size || 40; av = av || {};
+  const a = SC.av[u], st = `style="--s:${size}px"`;
+  if(av.v && a && a.img) return `<span class="sc-av ${cls || ''}" ${st} data-sc-av="${scEsc(u)}"><img src="${a.img}" alt=""></span>`;
+  if(av.v) return `<span class="sc-av ${cls || ''}" ${st} data-sc-av="${scEsc(u)}">${scEsc(scName(u).slice(0, 1).toUpperCase())}</span>`;
+  return `<span class="sc-av emo ${cls || ''}" ${st}>${scEsc(av.e || '🦊')}</span>`;
+}
+function scMyAvHtml(size){ const me = SC.me || {}; return scAvHtml(scU(), me.av || { e:'🦊' }, size); }
+
+/* ---------- les petits outils d'affichage ---------- */
+function scNum(n){ try{ return Math.round(+n || 0).toLocaleString('fr-FR'); }catch(e){ return String(n); } }
+function scMs(ms){ const s = Math.round((+ms || 0) / 1000); return s < 60 ? s + ' s' : Math.floor(s / 60) + ' min ' + String(s % 60).padStart(2, '0') + ' s'; }
+function scAgo(t){
+  if(!t) return '';
+  const d = Math.max(0, scNow() - t), m = Math.round(d / 60000);
+  if(m < 1) return 'à l’instant'; if(m < 60) return 'il y a ' + m + ' min';
+  const h = Math.round(m / 60); if(h < 24) return 'il y a ' + h + ' h';
+  const j = Math.round(h / 24); return j === 1 ? 'hier' : j < 30 ? 'il y a ' + j + ' jours' : 'il y a longtemps';
+}
+function scRankTxt(r){ return r === 1 ? '1er' : r + 'e'; }
+function scLevel(xp){ return Math.floor(Math.sqrt(Math.max(0, +xp || 0) / 50)) + 1; }
+function scCat(k){ return SC_CATS.find(c => c[0] === k) || ['all', '⭐', 'Tout']; }
+function scFlag(id){ try{ return crsFlagPair(id, 'sc-flag'); }catch(e){ return ''; } }
+function scWeekTxt(key){ try{ const d = new Date(key + 'T12:00:00'); return 'semaine du ' + d.toLocaleDateString('fr-FR', { day:'numeric', month:'long' }); }catch(e){ return key; } }
+function scCap(s){ s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); }
+function scMonthTxt(key){ try{ const d = new Date(key + '-15T12:00:00'); return d.toLocaleDateString('fr-FR', { month:'long', year:'numeric' }); }catch(e){ return key; } }
+
+/* ---------- 🔴 les pastilles (menu, accueil) ---------- */
+function scBadges(){
+  try{
+    const me = SC.me, n = me && me.un ? me.un.n : 0, b = document.getElementById('scMsgBadge');
+    if(b){ b.hidden = !n; b.textContent = n > 99 ? '99+' : String(n); }
+    const d = document.getElementById('scDuelBadge'), t = me && me.dl ? me.dl.todo : 0;
+    if(d){ d.hidden = !t; d.textContent = String(t); }
+    const r = document.getElementById('scRepBadge'), rp = me && me.reps ? me.reps : 0;
+    if(r){ r.hidden = !rp; r.textContent = String(rp); }
+    document.body.classList.toggle('sc-unread', !!n);
+  }catch(e){}
+}
+
+/* ---------- ❓ la banque de questions (envoyée par l'appli de l'administrateur) ---------- */
+function scBankData(){
+  const w = (typeof DEFAULT_WORDS !== 'undefined' ? DEFAULT_WORDS : []).filter(x => x && x.fr && x.ar).map(x => [x.fr, x.ar, x.def || '', x.ex || '', x.cat || '']);
+  const vb = (typeof DEFAULT_VERBS !== 'undefined' ? DEFAULT_VERBS : []).filter(v => v && v.inf && v.tenses && v.tenses.present).map(v => [v.inf, v.ar || '', { p:v.tenses.present, f:v.tenses.futur, i:v.tenses.imparfait, c:v.tenses.passeCompose }]);
+  return { w, vb };
+}
+function scBankV(){ if(!SC.bankV) SC.bankV = 'b' + scHash(JSON.stringify(scBankData())); return SC.bankV; }
+async function scBankUpload(force){
+  if(SC.bankUp && !force) return;
+  SC.bankUp = true;
+  try{ const B = scBankData(); B.v = scBankV(); await scDo('admin', { op:'bank', bank:B }, 90000); return true; }
+  catch(e){ SC.bankUp = false; throw e; }
+}
+
+/* ---------- 🔔 les notifications du téléphone (par ton service de rappels, via le serveur) ---------- */
+function scPushOn(){ return !!xDev('scPush.' + scU(), false); }
+async function scPushEnable(){
+  if(!('serviceWorker' in navigator) || !('PushManager' in window)) throw new Error('ce navigateur ne sait pas recevoir de notifications (sur iPhone : ajoute d’abord l’appli à l’écran d’accueil)');
+  const perm = await Notification.requestPermission();
+  if(perm !== 'granted') throw new Error('les notifications sont refusées pour cette appli (réglages du navigateur)');
+  const reg = await navigator.serviceWorker.ready;
+  const { key } = await scDo('push', { op:'key' });
+  let sub = await reg.pushManager.getSubscription();
+  if(sub){ const k = sub.options && sub.options.applicationServerKey ? xrB64u(sub.options.applicationServerKey) : ''; if(k && k !== key){ await sub.unsubscribe(); sub = null; } }
+  if(!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey:xrB64uDec(key) });
+  await scDo('push', { op:'sub', sub:sub.toJSON(), dev:(function(){ try{ return acDevName(); }catch(e){ return ''; } })(), tz:scTzName() });
+  xDevSet('scPush.' + scU(), true);
+  return true;
+}
+async function scPushDisable(){
+  try{ const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription(); if(sub) await scDo('push', { op:'unsub', endpoint:sub.endpoint }); }catch(e){}
+  xDevSet('scPush.' + scU(), false);
+}
+
+/* ---------- les crochets : chaque point gagné compte (par matière) ---------- */
+(function scHooks(){
+  try{ const r0 = recordDailyStats; recordDailyStats = function(seconds, passed90, xpEarned, mode){ const r = r0.apply(this, arguments); try{ if(+xpEarned > 0) scAdd(scCatOf(mode), xpEarned); }catch(e){} return r; }; }catch(e){}
+  try{ const p0 = pdxStatsAdd; pdxStatsAdd = function(f, n){ const r = p0.apply(this, arguments); try{ if(f === 'pg') scAdd('lecture', 2 * (n || 1)); }catch(e){} return r; }; }catch(e){}
+  try{ const c0 = xcoResult; xcoResult = function(){ const r = c0.apply(this, arguments); try{ const L = xcoLog(), x = L[L.length - 1]; if(x && Date.now() - x.at < 5000 && !x.sc){ x.sc = 1; scAdd('oral', Math.min(30, Math.round((x.words || 0) / 10))); } }catch(e){} return r; }; }catch(e){}
+  try{ const e0 = xrpEnd; xrpEnd = function(){ const S = typeof XRP !== 'undefined' ? XRP : null, r = e0.apply(this, arguments); try{ if(S && S.res && S.res.length && !S.sc){ S.sc = 1; const avg = S.res.reduce((a, x) => a + x.j.sc, 0) / S.res.length; scAdd('oral', Math.min(20, Math.round(avg / 5))); } }catch(e){} return r; }; }catch(e){}
+  try{ const L0 = renderLeaderboard; renderLeaderboard = function(){ if(scOk() && SC.on !== 0) return renderScHub('d'); return L0.apply(this, arguments); }; renderLeaderboard.__navWrapped = L0.__navWrapped; }catch(e){}
+})();
+
+/* ============ 🦊 1.0.70 : les autocollants des renards et les habits gagnés en compétition ============
+   (fonctions et « var » seulement) */
+var SC_STK = [
+  ['a-bravo', 'abdel', 'cheer', 'happy', '👏', 'Bravo !'],
+  ['s-bravo', 'souky', 'cheer', 'happy', '🎉', 'Félicitations !'],
+  ['a-salut', 'abdel', 'wave', 'happy', '👋', 'Salut !'],
+  ['s-coucou', 'souky', 'wave', 'wink', '💜', 'Coucou !'],
+  ['a-feu', 'abdel', 'cheer', 'wow', '🔥', 'En feu !'],
+  ['s-merci', 'souky', 'idle', 'happy', '❤️', 'Merci !'],
+  ['a-force', 'abdel', 'point', 'open', '💪', 'Courage !'],
+  ['s-revise', 'souky', 'read', 'open', '📚', 'Je révise'],
+  ['a-hmm', 'abdel', 'think', 'think', '🤔', 'Hmm…'],
+  ['s-oups', 'souky', 'oops', 'oops', '😅', 'Oups !'],
+  ['a-duel', 'abdel', 'point', 'wink', '⚔️', 'Un duel ?'],
+  ['s-wow', 'souky', 'cheer', 'wow', '😮', 'Waouh !'],
+  ['a-masha', 'abdel', 'cheer', 'happy', '🌟', 'ما شاء الله'],
+  ['s-tawfiq', 'souky', 'wave', 'happy', '🤲', 'بالتوفيق'],
+];
+var SC_STK_C = {};
+function scStkHtml(id, cls){
+  const S = SC_STK.find(x => x[0] === id);
+  if(!S) return `<span class="sc-stk ${cls || ''}"><span class="sc-stk-e">🦊</span></span>`;
+  if(!SC_STK_C[id]){ try{ SC_STK_C[id] = vfSvg({ who:S[1], pose:S[2], face:S[3], shadow:false, anim:false, wear:false }); }catch(e){ SC_STK_C[id] = '🦊'; } }
+  const ar = /[\u0600-\u06FF]/.test(S[5]);
+  return `<span class="sc-stk ${cls || ''}" title="${scEsc(S[5])}"><span class="sc-stk-f" aria-hidden="true">${SC_STK_C[id]}</span><span class="sc-stk-e" aria-hidden="true">${S[4]}</span><b ${ar ? 'dir="rtl" lang="ar"' : ''}>${scEsc(S[5])}</b></span>`;
+}
+
+/* ---------- 👗 la garde-robe : ce que la compétition fait gagner ---------- */
+(function scWear(){
+  try{
+    if(typeof XW_ITEMS === 'undefined' || XW_ITEMS.some(i => i.id === 'crown-champ')) return;
+    const scarf = (fill, stroke, deco) => () => `<g><path d="M108 160 L115 188 L102 190 L97 162 Z" fill="${fill}" stroke="${stroke}" stroke-width="1.6" stroke-linejoin="round"/><path d="M103 189.5 L102 195 M107 189 L107 195 M111.5 188.5 L112.5 194" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round"/><path d="M72 143 Q100 160 128 143 L128 152 Q100 170 72 152 Z" fill="${fill}" stroke="${stroke}" stroke-width="1.6" stroke-linejoin="round"/>${deco}</g>`;
+    XW_ITEMS.push(
+      { id:'crown-champ', slot:'hat', n:'La couronne du champion', vb:'62 0 76 48', need:{ k:'champ', v:1 }, svg:() => `<g><path d="M72 40 L69 13 L84 25 L92 6 L100 22 L108 6 L116 25 L131 13 L128 40 Q100 46 72 40 Z" fill="#FFCF33" stroke="#C78F00" stroke-width="2" stroke-linejoin="round"/><path d="M73 34 Q100 40 127 34" fill="none" stroke="#C78F00" stroke-width="1.8"/><path d="M100 26 L104.5 31 L100 36 L95.5 31 Z" fill="#E8344E" stroke="#9E1530" stroke-width="1.2" stroke-linejoin="round"/><circle cx="85" cy="33" r="3" fill="#3D7BFF"/><circle cx="115" cy="33" r="3" fill="#20B39E"/><circle cx="69" cy="12" r="2.8" fill="#FFF1B3" stroke="#C78F00"/><circle cx="92" cy="5" r="2.8" fill="#FFF1B3" stroke="#C78F00"/><circle cx="108" cy="5" r="2.8" fill="#FFF1B3" stroke="#C78F00"/><circle cx="131" cy="12" r="2.8" fill="#FFF1B3" stroke="#C78F00"/></g>` },
+      { id:'scarf-or', slot:'neck', n:'L’écharpe de la ligue Or', vb:'66 138 68 60', need:{ k:'lgb', v:2 }, svg:scarf('#F2B925', '#B07F00', '<path d="M84 150 L84 160 M96 155 L96 165 M108 155 L108 164 M120 150 L120 158" stroke="#FFF3C4" stroke-width="3" stroke-opacity=".9"/><circle cx="105.5" cy="176" r="3" fill="#FFF3C4" stroke="#B07F00" stroke-width="1"/>') },
+      { id:'scarf-dia', slot:'neck', n:'L’écharpe Diamant', vb:'66 138 68 60', need:{ k:'lgb', v:3 }, svg:scarf('#43C6E8', '#1C8FB0', '<path d="M86 152 l3.5 -3.5 l3.5 3.5 l-3.5 3.5 Z M100 156 l3.5 -3.5 l3.5 3.5 l-3.5 3.5 Z M114 152 l3.5 -3.5 l3.5 3.5 l-3.5 3.5 Z M102.5 176 l3 -3 l3 3 l-3 3 Z" fill="#fff"/>') },
+      { id:'medal-team', slot:'neck', n:'La médaille d’équipe', vb:'78 140 44 48', need:{ k:'quest', v:1 }, svg:() => `<g><path d="M86 146 L96 168 L104 168 L114 146 L106 146 L100 160 L94 146 Z" fill="#7C5CFF" stroke="#5537D6" stroke-width="1.4" stroke-linejoin="round"/><path d="M94 146 L100 160 L106 146 Z" fill="#20B39E"/><circle cx="100" cy="174" r="10" fill="#E9EEF5" stroke="#8E99A8" stroke-width="2"/><path d="M100 180 C94 175 94.5 169.5 97.5 169.5 C99 169.5 100 171 100 171 C100 171 101 169.5 102.5 169.5 C105.5 169.5 106 175 100 180 Z" fill="#E8457E"/></g>` },
+      { id:'trophy', slot:'extra', n:'Le trophée du mois', vb:'4 150 52 64', need:{ k:'month', v:1 }, svg:() => `<g><path d="M17 160 L41 160 L39 176 Q29 186 19 176 Z" fill="#FFCF33" stroke="#C78F00" stroke-width="1.8" stroke-linejoin="round"/><path d="M17 163 Q9 163 10 170 Q11 176 19 176 M41 163 Q49 163 48 170 Q47 176 39 176" fill="none" stroke="#C78F00" stroke-width="2.2"/><path d="M27 183 L31 183 L32 192 L26 192 Z" fill="#E5B100" stroke="#C78F00" stroke-width="1.4"/><path d="M19 192 L39 192 L41 200 L17 200 Z" fill="#7A4A12" stroke="#4E2E0A" stroke-width="1.4" stroke-linejoin="round"/><path d="M29 165 L30.3 168 L33.5 168.2 L31 170.2 L31.9 173.4 L29 171.6 L26.1 173.4 L27 170.2 L24.5 168.2 L27.7 168 Z" fill="#FFF3C4"/></g>` },
+      { id:'mega', slot:'extra', n:'Le mégaphone de l’encourageur', vb:'2 150 54 64', need:{ k:'enc', v:50 }, svg:() => `<g transform="rotate(-18 30 180)"><path d="M14 172 L34 164 L34 196 L14 188 Z" fill="#FF7A45" stroke="#C4501F" stroke-width="1.8" stroke-linejoin="round"/><rect x="8" y="174" width="7" height="12" rx="2" fill="#3A3352"/><path d="M34 164 Q44 180 34 196" fill="#FFB38A" stroke="#C4501F" stroke-width="1.8"/><path d="M40 170 Q47 172 49 166 M42 180 L51 180 M40 190 Q47 188 49 194" stroke="#FF7A45" stroke-width="2.2" stroke-linecap="round" fill="none"/></g>` }
+    );
+    Object.assign(XW_NEED, { champ:() => 'Être champion de la semaine (Compétition)', lgb:(v) => v >= 3 ? 'Atteindre la ligue Diamant' : 'Atteindre la ligue Or', quest:() => 'Réussir une quête collective', month:() => 'Être champion du mois', enc:(v) => v + ' encouragements envoyés' });
+    const s0 = xwStats;
+    xwStats = function(){ const S = s0.apply(this, arguments); try{ const L = xGet('scMed', null) || {}, m = L.med || {}; S.champ = +m.w1 || 0; S.month = +m.m1 || 0; S.quest = +m.quest || 0; S.enc = +m.enc || 0; S.lgb = +L.lgb || 0; }catch(e){} return S; };
+  }catch(e){ console.warn('garde-robe (compétition)', e); }
+})();
+
+/* ============ 🏆 1.0.70 : les pages de la compétition — classements, ligues, équipes, palmarès, membres, fil,
+   confidentialité et notifications, règles (administrateur), carte de l'accueil, récap du lundi ============
+   (fonctions et « var » seulement) */
+
+/* ---------- avant tout : des comptes connectés, et Social.gs sur le serveur ---------- */
+function scGate(card, tag){
+  if(!scOk()){
+    card.innerHTML = `<div class="x-page sc-page">${xHead(tag, 'Entre membres connectés', '')}<div class="x-card sc-gate"><p class="x-p">La compétition et les messages se jouent entre les <b>membres connectés à leur compte</b> (validé par l’administrateur).</p><div class="x-row"><button type="button" class="x-btn pri" data-x-go="compte">🔐 Mon compte</button></div></div></div>`;
+    return false;
+  }
+  if(SC.on === 0){
+    const adm = scIsAdmin();
+    card.innerHTML = `<div class="x-page sc-page">${xHead(tag, adm ? 'Installer la compétition' : 'Bientôt prêt', '')}<div class="x-card sc-gate">${adm ? `<p class="x-p">Ton Apps Script n’a pas encore la compétition. Une fois, dans l’éditeur Apps Script :</p>
+      <ol class="sc-steps"><li>Remplace le contenu du fichier <b>Comptes</b> par <b>Comptes.gs</b> (version 3).</li><li>Ajoute un fichier <b>Social</b> (＋ › Script) et colle <b>Social.gs</b> dedans.</li><li>Choisis la fonction <b>aiovSocialInstaller</b>, ▶ Exécuter, et accepte les autorisations.</li><li>Déployer › Gérer les déploiements › ✏️ › Version : <b>Nouvelle version</b> › Déployer.</li></ol>`
+      : `<p class="x-p">La compétition entre membres arrive bientôt : l’administrateur doit encore l’installer sur le serveur.</p>`}
+      <div class="x-row"><button type="button" class="x-btn" data-sc-retry="1">↻ Réessayer</button></div></div></div>`;
+    card.querySelector('[data-sc-retry]').addEventListener('click', async () => { await scPoll({ force:true }); try{ navHome(); }catch(e){} });
+    return false;
+  }
+  return true;
+}
+function scErrHtml(e){ return `<div class="sc-err">⚠️ ${scEsc((e && e.message) || 'erreur')}${e && (e.code === 'net' || e.code === 'offline') ? ' — tes points sont gardés et partiront à la prochaine connexion.' : ''}</div>`; }
+function scLoading(){ return '<div class="sc-load"><i></i><i></i><i></i></div>'; }
+function scTiersOf(lg){ return SC_TIERS[lg == null ? 0 : lg] || SC_TIERS[0]; }
+
+/* =====================================================================================================
+   🏆 LA COMPÉTITION : le tableau de bord
+   ===================================================================================================== */
+function renderScHub(view){
+  view = view || SC.ui.view || 'board';
+  if(['d', 'w', 'm', 'pw'].indexOf(view) >= 0){ SC.ui.per = view; view = 'board'; }
+  SC.ui.view = view;
+  const card = xScreen();
+  if(!scGate(card, '🏆 Compétition')) return;
+  card.innerHTML = `<div class="x-page sc-page sc-hub" id="scHub">${xHead('🏆 Compétition', 'Ensemble, on progresse', 'Classements, défi du groupe, duels, ligues et quête collective.')}
+    <div id="scTop">${scTopHtml()}</div>
+    <div class="x-chips sc-tabs" role="tablist" aria-label="Vues">${[['board', '🏆 Classements'], ['ligue', '🥇 Ligue'], ['equipes', '🤝 Équipes'], ['palmares', '🏛️ Palmarès']].map(([k, l]) => `<button type="button" role="tab" aria-selected="${view === k}" class="mode-chip ${view === k ? 'active' : ''}" data-sc-v="${k}">${l}</button>`).join('')}</div>
+    <div id="scView">${scLoading()}</div>
+    <div class="x-row center sc-links"><button type="button" class="x-btn sm ghost" data-x-go="social">🔒 Confidentialité et notifications</button>${scIsAdmin() ? '<button type="button" class="x-btn sm ghost" data-sc-go="admin">🛠️ Règles de la compétition</button>' : scIsMod() ? '<button type="button" class="x-btn sm ghost" data-sc-go="admin">🛡️ Modération</button>' : ''}</div></div>`;
+  const root = card.querySelector('#scHub');
+  root.addEventListener('click', scHubClick);
+  scViewLoad();
+  scPoll({ full:true }).then(() => { const t = document.getElementById('scTop'); if(t) t.innerHTML = scTopHtml(); });
+}
+function scTopHtml(){
+  const me = SC.me;
+  if(!me) return `<div class="sc-tiles">${scLoading()}</div>`;
+  const df = me.df || {}, dl = me.dl || {}, un = me.un || {}, q = me.q || {}, rd = me.rk && me.rk.d, rw = me.rk && me.rk.w;
+  const tile = (go, ic, t, s, hot, badge) => `<button type="button" class="sc-tile ${hot ? 'hot' : ''}" data-sc-go="${go}"><span class="sc-tile-ic">${ic}${badge ? `<i class="sc-badge">${badge}</i>` : ''}</span><b>${t}</b><small>${s}</small></button>`;
+  const pct = q.g ? Math.min(100, Math.round(100 * q.p / q.g)) : 0;
+  return `<div class="sc-sum"><span>${scMyAvHtml(44)}</span><div><b>${scEsc(me.n)}</b><small>Aujourd’hui : <b>${scNum(me.pts ? me.pts.d : 0)}</b> pts${rd ? ` · ${scRankTxt(rd.r)} sur ${rd.of}` : ''} — Semaine : <b>${scNum(me.pts ? me.pts.w : 0)}</b> pts${rw ? ` · ${scRankTxt(rw.r)} sur ${rw.of}` : ''}</small>${me.lgOn && me.lg != null ? `<span class="sc-lgchip" style="--c:${scTiersOf(me.lg)[2]}">${scTiersOf(me.lg)[0]} Ligue ${scTiersOf(me.lg)[1]}</span>` : ''}${me.mute ? '<span class="sc-lgchip" style="--c:#E5484D">🔇 messages en pause</span>' : ''}</div></div>
+    <div class="sc-tiles">${tile('defi', '🎯', 'Défi du groupe', df.st === 2 ? `Fait : ${df.s}/10 ✅` : df.ready ? (df.n ? `${df.n} membre${df.n > 1 ? 's l’ont' : ' l’a'} fait` : '10 questions, les mêmes pour tous') : 'Bientôt prêt', df.ready && df.st !== 2)}
+      ${tile('duels', '⚔️', 'Duels', dl.todo ? `${dl.todo} à jouer` : dl.wait ? `${dl.wait} en attente` : 'Défie un membre', dl.todo > 0, dl.todo || '')}
+      ${tile('messages', '💬', 'Messages', un.n ? `${un.n} non lu${un.n > 1 ? 's' : ''}` : 'Écrire au groupe', un.n > 0, un.n || '')}
+      ${tile('membres', '👥', 'Les membres', 'Encourage, défie, écris')}
+      ${tile('fil', '📣', 'Le fil', 'Les nouvelles du groupe')}</div>
+    ${q.g ? `<div class="sc-quest ${q.d ? 'done' : ''}"><div class="sc-quest-t"><b>🤝 La quête de la semaine</b><span>${scNum(q.p)} / ${scNum(q.g)} points</span></div><span class="sc-bar"><i style="width:${pct}%"></i></span><small>${q.d ? '✅ Réussie ! Chacun de ceux qui ont joué reçoit ' + (q.k === 'xp' ? '100 points bonus ⭐' : 'un gel de série ❄️') + '.' : 'Tous ensemble : si le groupe l’atteint d’ici la fin de la semaine, chacun de ceux qui ont joué reçoit ' + (q.k === 'xp' ? '100 points bonus ⭐' : 'un gel de série ❄️') + '.'}</small></div>` : ''}`;
+}
+function scHubClick(e){
+  const v = e.target.closest('[data-sc-v]');
+  if(v){ SC.ui.view = v.dataset.scV; document.querySelectorAll('#scHub [data-sc-v]').forEach(b => { const on = b === v; b.classList.toggle('active', on); b.setAttribute('aria-selected', on); }); scViewLoad(); return; }
+  const p = e.target.closest('[data-sc-per]');
+  if(p){ SC.ui.per = p.dataset.scPer; scViewLoad(); return; }
+  const c = e.target.closest('[data-sc-cat]');
+  if(c){ SC.ui.cat = c.dataset.scCat; scViewLoad(); return; }
+  const g = e.target.closest('[data-sc-go]');
+  if(g){ scGo(g.dataset.scGo); return; }
+  const m = e.target.closest('[data-sc-mem]');
+  if(m){ scMemberSheet(m.dataset.scMem); return; }
+}
+function scGo(k){
+  if(k === 'defi') renderScDefi(); else if(k === 'duels') renderScDuels(); else if(k === 'messages') renderScInbox(); else if(k === 'membres') renderScMembers(); else if(k === 'fil') renderScFeed(); else if(k === 'admin') renderScAdmin(); else if(k === 'hof') renderScHof(); else if(k === 'social') renderScSettings();
+}
+function scViewLoad(){
+  const el = document.getElementById('scView'); if(!el) return;
+  const v = SC.ui.view;
+  if(v === 'ligue') return scLeagueLoad(el);
+  if(v === 'equipes') return scTeamsLoad(el);
+  if(v === 'palmares') return scHofLoad(el);
+  return scBoardLoad(el);
+}
+/* ---------- les classements ---------- */
+async function scBoardLoad(el){
+  const per = SC.ui.per || 'w', cat = SC.ui.cat || 'all';
+  const pers = [['d', 'Jour'], ['w', 'Semaine'], ['m', 'Mois'], ['pw', 'Semaine passée']];
+  el.innerHTML = `<div class="x-chips sc-pers">${pers.map(([k, l]) => `<button type="button" class="mode-chip ${per === k ? 'active' : ''}" data-sc-per="${k}">${l}</button>`).join('')}</div>
+    <div class="x-chips sc-cats" aria-label="Matières"><button type="button" class="mode-chip ${cat === 'all' ? 'active' : ''}" data-sc-cat="all">⭐ Tout</button>${SC_CATS.map(([k, ic, l]) => `<button type="button" class="mode-chip ${cat === k ? 'active' : ''}" data-sc-cat="${k}" title="${l}">${ic} <span>${l}</span></button>`).join('')}<button type="button" class="mode-chip ${cat === 'defi' ? 'active' : ''}" data-sc-cat="defi">🎯 <span>Défi</span></button></div>
+    <div id="scBoard">${scLoading()}</div>`;
+  try{
+    const j = await scDo('board', { per, cat });
+    const b = document.getElementById('scBoard'); if(!b) return;
+    b.innerHTML = scBoardHtml(j);
+  }catch(e){ const b = document.getElementById('scBoard'); if(b) b.innerHTML = scErrHtml(e); }
+}
+function scBoardHtml(j){
+  const L = j.L || [], me = scU(), cat = j.cat || 'all', lec = cat === 'lecture';
+  const val = (x) => lec ? Math.round(x.p / 2) : x.p, unit = lec ? 'pages' : 'pts';
+  const title = j.per === 'd' ? 'Aujourd’hui' : j.per === 'm' ? scCap(scMonthTxt(j.key)) : j.per === 'pw' ? 'La semaine passée (' + scWeekTxt(j.key) + ')' : 'Cette semaine (' + scWeekTxt(j.key) + ')';
+  const catTxt = cat === 'all' ? '' : cat === 'defi' ? ' · 🎯 Défi du groupe' : ' · ' + scCat(cat)[1] + ' ' + scCat(cat)[2];
+  if(!L.length) return `<p class="sc-btitle">${title}${catTxt}</p><div class="sc-empty"><span class="sc-empty-f" aria-hidden="true">${scFoxSvg('souky', 'wave')}</span><b>Personne n’a encore de points ici.</b><small>Sois le premier : chaque exercice compte !</small></div>${j.hidden ? scHiddenNote() : ''}`;
+  const pod = L.slice(0, 3), order = pod.length === 3 ? [pod[1], pod[0], pod[2]] : pod.length === 2 ? [pod[1], pod[0]] : [pod[0]];
+  const medal = (r) => r === 1 ? '🥇' : r === 2 ? '🥈' : r === 3 ? '🥉' : r;
+  const podium = `<div class="sc-pod n${pod.length}">${order.map(x => `<button type="button" class="sc-pod-c r${Math.min(x.r, 3)} ${x.u === me ? 'me' : ''}" data-sc-mem="${scEsc(x.u)}">${scAvHtml(x.u, x.av, x.r === 1 ? 66 : 54)}<span class="sc-pod-m">${medal(x.r)}</span><b>${scEsc(x.n)}${x.u === me ? ' (toi)' : ''}</b><small>${scNum(val(x))} ${unit}</small><span class="sc-pod-s"><i>${x.r}</i></span></button>`).join('')}</div>`;
+  const row = (x) => `<button type="button" class="sc-row ${x.u === me ? 'me' : ''}" data-sc-mem="${scEsc(x.u)}"><span class="sc-rk">${medal(x.r)}</span>${scAvHtml(x.u, x.av, 34)}<span class="sc-rn">${scEsc(x.n)}${x.u === me ? ' <em>(toi)</em>' : ''}${SC.me && SC.me.lgOn && x.lg != null ? ` <i class="sc-lgi">${scTiersOf(x.lg)[0]}</i>` : ''}</span><b class="sc-rp">${scNum(val(x))} <small>${unit}</small></b></button>`;
+  let rows = L.slice(3, 10).map(row).join('');
+  if(j.me && j.me.r > 10){ const mine = L.find(x => x.u === me) || { u:me, n:SC.me ? SC.me.n : '', p:j.me.p, r:j.me.r, av:SC.me ? SC.me.av : {} }; rows += `<div class="sc-gap">⋯</div>` + row(mine); }
+  const gap = j.me && j.me.r > 1 ? `<p class="sc-note">Tu es <b>${scRankTxt(j.me.r)}</b> sur ${j.me.of} : encore <b>${scNum(lec ? Math.ceil(j.me.gap / 2) : j.me.gap)} ${unit}</b> pour dépasser le suivant${j.me.r > 2 ? ` (${scNum(lec ? Math.ceil(j.me.lead / 2) : j.me.lead)} pour la 1re place)` : ''}.</p>` : j.me && j.me.r === 1 ? `<p class="sc-note">👑 Tu es en tête ! ${L[1] ? `${scNum(val(L[0]) - val(L[1]))} ${unit} d’avance sur ${scEsc(L[1].n)}.` : ''}</p>` : '';
+  return `<p class="sc-btitle">${title}${catTxt}</p>${podium}${rows ? `<div class="sc-rows">${rows}</div>` : ''}${gap}${j.hidden ? scHiddenNote() : ''}`;
+}
+function scHiddenNote(){ return `<p class="sc-note">🙈 Tu n’apparais pas dans les classements (tu l’as choisi dans <button type="button" class="x-link" data-x-go="social">Confidentialité</button>).</p>`; }
+function scFoxSvg(who, pose){ try{ return vfSvg({ who, pose, shadow:false, anim:false }); }catch(e){ return '🦊'; } }
+/* ---------- 🥇 la ligue ---------- */
+async function scLeagueLoad(el){
+  const me = SC.me || {};
+  if(!me.lgOn){ el.innerHTML = `<div class="x-card sc-info"><b>🥉🥈🥇💎 Les ligues de la semaine</b><p class="x-p">Bronze, Argent, Or, puis Diamant : chaque lundi, les premiers de chaque ligue montent et les derniers descendent. Elles démarrent toutes seules dès que le groupe compte <b>6 membres</b>${scIsAdmin() ? ' (ou tout de suite, dans les règles de la compétition)' : ''}.</p></div>`; return; }
+  el.innerHTML = scLoading();
+  try{
+    const [j, M] = await Promise.all([scDo('board', { per:'w', lg:1 }), scMembers()]);
+    if(!document.getElementById('scView')) return;
+    const T = scTiersOf(j.lg), k = j.k || 1, L = (j.L || []).slice();
+    (M.L || []).forEach(x => { if((x.lg == null ? 0 : x.lg) === j.lg && !x.hide && !L.some(y => y.u === x.u)) L.push({ u:x.u, n:x.n, p:0, r:0, av:x.av }); });
+    const n = L.length, mine = scU();
+    const ups = j.lg < 3 ? (k > 1 ? `les <b>${k}</b> premiers montent` : 'le premier monte') : '', downs = j.lg > 0 ? (k > 1 ? `les <b>${k}</b> derniers descendent` : 'le dernier descend') : '';
+    el.innerHTML = `<div class="sc-league" style="--c:${T[2]}"><span class="sc-league-b">${T[0]}</span><div><b>Ligue ${T[1]}</b><small>${n} membre${n > 1 ? 's' : ''} · chaque lundi, ${[ups, downs].filter(Boolean).join(', ')}${j.lg > 0 ? ' (et sans aucun point de la semaine, on redescend)' : ''}.</small></div></div>
+      <div class="sc-rows">${L.map((x, i) => { const up = j.lg < 3 && i < k && x.p > 0, down = j.lg > 0 && !up && n >= 2 && i >= n - k && x.p > 0, zero = j.lg > 0 && !up && x.p === 0;
+        return `<button type="button" class="sc-row ${x.u === mine ? 'me' : ''} ${up ? 'up' : ''} ${down ? 'down' : ''} ${zero ? 'zero' : ''}" data-sc-mem="${scEsc(x.u)}"><span class="sc-rk">${x.p ? i + 1 : '–'}</span>${scAvHtml(x.u, x.av, 34)}<span class="sc-rn">${scEsc(x.n)}${x.u === mine ? ' <em>(toi)</em>' : ''}</span><span class="sc-zone">${up ? '↑ monte' : down ? '↓ descend' : zero ? 'pas encore de points' : ''}</span><b class="sc-rp">${scNum(x.p)} <small>pts</small></b></button>`; }).join('')}</div>
+      <p class="sc-note">Les points de la ligue sont ceux de la semaine (tous les exercices, le défi du groupe et les duels).</p>`;
+  }catch(e){ el.innerHTML = scErrHtml(e); }
+}
+/* ---------- 🤝 les équipes ---------- */
+async function scTeamsLoad(el){
+  el.innerHTML = scLoading();
+  try{
+    const j = await scDo('board', { per:'w', tm:1 }), me = SC.me || {};
+    if(!document.getElementById('scView')) return;
+    if(!j.T || !j.T.length){ el.innerHTML = `<div class="x-card sc-info"><b>🤝 Les équipes</b><p class="x-p">« Famille » contre « Cousins », « Bureau » contre « Maison »… ${scIsAdmin() ? 'Crée les équipes et choisis qui est dans laquelle, dans les <button type="button" class="x-link" data-sc-go="admin">règles de la compétition</button>.' : 'L’administrateur peut créer des équipes.'}</p></div>`; return; }
+    const max = Math.max(1, ...j.T.map(t => t.p));
+    el.innerHTML = `<p class="sc-btitle">Cette semaine (${scWeekTxt(j.key)})</p><div class="sc-teams">${j.T.map((t, i) => `<div class="sc-team ${t.id === me.tm ? 'me' : ''}"><span class="sc-team-e">${scEsc(t.e)}</span><div class="sc-team-t"><b>${i === 0 && t.p > 0 ? '👑 ' : ''}${scEsc(t.n)}${t.id === me.tm ? ' <em>(ton équipe)</em>' : ''}</b><span class="sc-bar"><i style="width:${Math.round(100 * t.p / max)}%"></i></span><small>${scNum(t.p)} points · ${t.m} membre${t.m > 1 ? 's' : ''} · moyenne ${scNum(t.avg)}</small></div></div>`).join('')}</div>`;
+  }catch(e){ el.innerHTML = scErrHtml(e); }
+}
+/* ---------- 🏛️ le palmarès ---------- */
+async function scHofLoad(el){
+  el.innerHTML = scLoading();
+  try{
+    const H = (await scDo('hof')).hof;
+    if(!document.getElementById('scView') && !document.getElementById('scHof')) return;
+    el.innerHTML = scHofHtml(H);
+  }catch(e){ el.innerHTML = scErrHtml(e); }
+}
+function scHofHtml(H){
+  const rec = H.rec || {}, R = (ic, t, x, txt) => x ? `<div class="sc-rec"><span>${ic}</span><div><b>${t}</b><small><b>${scEsc(x.n)}</b> · ${txt(x)}</small></div></div>` : '';
+  const recs = R('📅', 'Meilleure journée', rec.day, x => scNum(x.v) + ' points (' + xDateFr(x.k, { day:'numeric', month:'long' }) + ')') + R('🗓️', 'Meilleure semaine', rec.week, x => scNum(x.v) + ' points') + R('🔥', 'Plus longue série', rec.stk, x => x.v + ' jours')
+    + R('🎯', 'Meilleur défi du groupe', rec.defi, x => x.s + '/10 en ' + scMs(x.ms)) + R('⚔️', 'Le plus de duels gagnés', rec.dw, x => x.v + ' victoires');
+  return `${H.m.length ? `<div class="x-card"><b>👑 Les champions du mois</b><div class="sc-hof-l">${H.m.map(x => `<span class="sc-hof-i"><b>${scEsc(scCap(scMonthTxt(x.k)))}</b>${scEsc(x.n)} · ${scNum(x.p)} pts</span>`).join('')}</div></div>` : ''}
+    ${H.w.length ? `<div class="x-card"><b>🏆 Les champions de la semaine</b><div class="sc-hof-l">${H.w.slice(0, 12).map(x => `<span class="sc-hof-i"><b>${scEsc(scCap(scWeekTxt(x.k)))}</b>${scEsc(x.n)} · ${scNum(x.p)} pts</span>`).join('')}</div></div>` : ''}
+    ${recs ? `<div class="x-card"><b>📈 Les records du groupe</b>${recs}</div>` : ''}
+    ${!H.m.length && !H.w.length && !recs ? `<div class="sc-empty"><span class="sc-empty-f" aria-hidden="true">${scFoxSvg('abdel', 'think')}</span><b>Le palmarès est encore vide.</b><small>Les premiers champions arrivent lundi !</small></div>` : ''}`;
+}
+function renderScHof(){
+  const card = xScreen(); if(!scGate(card, '🏛️ Palmarès')) return;
+  card.innerHTML = `<div class="x-page sc-page" id="scHof">${xHead('🏛️ Palmarès', 'Les champions et les records', '')}<div id="scHofB">${scLoading()}</div></div>`;
+  scHofLoad(card.querySelector('#scHofB'));
+}
+
+/* =====================================================================================================
+   👥 LES MEMBRES
+   ===================================================================================================== */
+function renderScMembers(focus){
+  const card = xScreen(); if(!scGate(card, '👥 Les membres')) return;
+  card.innerHTML = `<div class="x-page sc-page" id="scMembers">${xHead('👥 Les membres', 'Le groupe', 'Encourage, défie, écris : on progresse mieux ensemble.')}<div id="scMemL">${scLoading()}</div></div>`;
+  const root = card.querySelector('#scMembers');
+  root.addEventListener('click', scMemClick);
+  scMembers(true).then(j => {
+    const el = document.getElementById('scMemL'); if(!el) return;
+    el.innerHTML = `<div class="sc-mcards">${j.L.map(scMemCard).join('')}</div>`;
+    if(focus) setTimeout(() => scMemberSheet(focus), 60);
+  }).catch(e => { const el = document.getElementById('scMemL'); if(el) el.innerHTML = scErrHtml(e); });
+}
+function scEvening(){ return new Date().getHours() >= 17; }
+function scMemCard(m){
+  const me = m.me, lgOn = SC.mem && SC.mem.lgOn, tm = (SC.mem && SC.mem.teams || []).find(t => t.id === m.tm);
+  const act = m.on ? '<span class="sc-on">● en ligne</span>' : m.act ? 'a appris ' + scAgo(m.act) : '';
+  const st = m.done ? '✅ journée faite' : m.done === 0 ? '⏳ pas encore aujourd’hui' : '';
+  const meds = scMedalsHtml(m.med || {}, true);
+  const ttl = Object.keys(m.ttl || {}).map(k => `<span class="sc-ttl">👑 N°1 ${k === 'defi' ? 'au défi' : 'en ' + scCat(k)[2].toLowerCase()}</span>`).join('');
+  return `<div class="sc-mcard ${me ? 'me' : ''} ${m.blk ? 'blk' : ''}" data-sc-mem="${scEsc(m.u)}" role="button" tabindex="0">
+    <div class="sc-mc-top">${scAvHtml(m.u, m.av, 52, m.on ? 'online' : '')}<div class="sc-mc-t"><b>${scEsc(m.n)}${me ? ' <em>(toi)</em>' : ''}${m.role === 'admin' ? ' <i class="sc-role" title="Administrateur">👑</i>' : m.role === 'approver' ? ' <i class="sc-role" title="Approbateur">✅</i>' : ''}</b>
+      <small>${[m.stk != null ? `🔥 ${m.stk}` : '', `Niv. ${m.lvl}`, lgOn && m.lg != null ? scTiersOf(m.lg)[0] + ' ' + scTiersOf(m.lg)[1] : '', tm ? scEsc(tm.e + ' ' + tm.n) : ''].filter(Boolean).join(' · ')}</small>
+      <small class="sc-mc-flags">${(m.langs || []).map(scFlag).join('')}</small></div></div>
+    ${ttl ? `<div class="sc-ttls">${ttl}</div>` : ''}${meds ? `<div class="sc-meds mini">${meds}</div>` : ''}
+    <div class="sc-mc-st"><span>${st}</span><span>${act}</span></div>
+    ${me ? `<div class="sc-mc-acts"><button type="button" class="x-btn sm" data-sc-act="me">🏅 Mes médailles</button><button type="button" class="x-btn sm ghost" data-x-go="social">🔒 Confidentialité</button></div>`
+      : m.blk ? `<div class="sc-mc-acts"><button type="button" class="x-btn sm ghost" data-sc-act="unblock" data-u="${scEsc(m.u)}">Débloquer</button></div>`
+      : `<div class="sc-mc-acts"><button type="button" class="x-btn sm" data-sc-act="duel" data-u="${scEsc(m.u)}">⚔️ Défier</button>${m.canMsg ? `<button type="button" class="x-btn sm" data-sc-act="write" data-u="${scEsc(m.u)}">💬 Écrire</button><button type="button" class="x-btn sm" data-sc-act="enc" data-u="${scEsc(m.u)}">👏 Encourager</button>` : ''}${m.done === 0 && m.canMsg && !m.nudged ? `<button type="button" class="x-btn sm ${scEvening() ? 'pri' : ''}" data-sc-act="nudge" data-u="${scEsc(m.u)}">👋 Coup de pouce</button>` : ''}</div>`}
+  </div>`;
+}
+function scMedalsHtml(med, compact){
+  return SC_MEDALS.map(([k, ic, n, T, d]) => {
+    const v = +med[k] || 0, tier = T.filter(t => v >= t).length, next = T.find(t => v < t);
+    if(compact && !tier) return '';
+    const cls = T.length === 1 ? (tier ? 't3' : 't0') : 't' + tier;
+    return `<span class="sc-med ${cls}" title="${scEsc(n + ' — ' + d + (v ? ' : ' + v : '') + (next ? ' (prochain palier : ' + next + ')' : ''))}"><span class="sc-med-i">${ic}</span>${compact ? '' : `<small>${scEsc(n)}</small><em>${v ? scNum(v) : '–'}${next && tier ? ' / ' + next : ''}</em>`}</span>`;
+  }).join('');
+}
+function scMemClick(e){
+  const a = e.target.closest('[data-sc-act]');
+  if(a){ e.stopPropagation(); scMemAct(a.dataset.scAct, a.dataset.u, a); return; }
+  if(e.target.closest('[data-x-go]')) return;
+  const c = e.target.closest('[data-sc-mem]'); if(c) scMemberSheet(c.dataset.scMem);
+}
+async function scMemAct(act, u, btn){
+  try{
+    if(act === 'me'){ scMemberSheet(scU()); return; }
+    if(act === 'duel'){ await scDuelWith(u); return; }
+    if(act === 'write'){ xSheetClose(); renderScChat(scConvKey(u)); return; }
+    if(act === 'enc'){ scEncSheet(u); return; }
+    if(act === 'nudge'){
+      if(btn) btn.disabled = true;
+      const j = await scDo('nudge', { to:u });
+      scToast('👋 Coup de pouce envoyé à ' + scName(u), j.text || '', '👋');
+      try{ haptic('success'); }catch(x){}
+      const m = scMember(u); if(m) m.nudged = 1;
+      if(btn) btn.replaceWith(Object.assign(document.createElement('span'), { className:'sc-sent', textContent:'👋 envoyé' }));
+      return;
+    }
+    if(act === 'gift'){
+      let n = 0; try{ n = streakFreezes; }catch(x){}
+      if(n < 1){ scToast('Tu n’as pas de gel à offrir', 'Un gel se gagne tous les 7 jours de série.', '🧊'); return; }
+      if(btn && !btn.classList.contains('warn')){ btn.classList.add('warn'); btn.textContent = 'Offrir 1 de mes ' + n + ' gels ? Touche encore'; return; }
+      await scDo('gift', { to:u });
+      try{ streakFreezes = Math.max(0, streakFreezes - 1); saveStreakFreezes(); cloudAutoPush(); }catch(x){}
+      scToast('🧊 Gel offert à ' + scName(u), 'Un par semaine : merci pour ta générosité !', '🧊');
+      xSheetClose(); return;
+    }
+    if(act === 'block' || act === 'unblock'){
+      if(act === 'block' && btn && !btn.classList.contains('warn')){ btn.classList.add('warn'); btn.textContent = 'Bloquer ' + scName(u) + ' ? Touche encore'; return; }
+      await scDo('block', { u, on:act === 'block' ? 1 : 0 });
+      scToast(act === 'block' ? '⛔ ' + scName(u) + ' est bloqué' : '✅ ' + scName(u) + ' est débloqué', act === 'block' ? 'Il ne peut plus t’écrire, te défier ni te voir dans le fil.' : '', act === 'block' ? '⛔' : '✅');
+      xSheetClose(); SC.memT = 0;
+      if(document.getElementById('scMembers')) renderScMembers(); else if(document.getElementById('scSet')) renderScSettings();
+      return;
+    }
+  }catch(err){ if(btn) btn.disabled = false; scToast('Impossible', err.message, '⚠️'); }
+}
+function scConvKey(u){ return 'd:' + [scU(), u].sort().join('|'); }
+/* la fiche d'un membre */
+async function scMemberSheet(u){
+  let M; try{ M = await scMembers(); }catch(e){ scToast('Impossible', e.message, '⚠️'); return; }
+  const m = M.L.find(x => x.u === u); if(!m) return;
+  const lgOn = M.lgOn, tm = (M.teams || []).find(t => t.id === m.tm), me = m.me;
+  let frz = 0; try{ frz = streakFreezes; }catch(e){}
+  const html = `<div class="sc-ms">${scAvHtml(m.u, m.av, 84, m.on ? 'online' : '')}<h3>${scEsc(m.n)}${m.role === 'admin' ? ' 👑' : m.role === 'approver' ? ' ✅' : ''}</h3>
+    <div class="sc-ms-chips">${m.stk != null ? `<span>🔥 ${m.stk} jour${m.stk > 1 ? 's' : ''}${m.best > m.stk ? ` (record ${m.best})` : ''}</span>` : ''}<span>⭐ Niveau ${m.lvl}</span>${lgOn && m.lg != null ? `<span>${scTiersOf(m.lg)[0]} Ligue ${scTiersOf(m.lg)[1]}</span>` : ''}${tm ? `<span>${scEsc(tm.e + ' ' + tm.n)}</span>` : ''}${m.frz != null && !me ? `<span>❄️ ${m.frz} gel${m.frz > 1 ? 's' : ''}</span>` : ''}</div>
+    ${(m.langs || []).length ? `<div class="sc-ms-l">${m.langs.map(scFlag).join('')}</div>` : ''}
+    ${m.wk != null ? `<p class="x-p">Aujourd’hui : <b>${scNum(m.td)}</b> pts · cette semaine : <b>${scNum(m.wk)}</b> pts</p>` : '<p class="x-p">🙈 N’apparaît pas dans les classements.</p>'}
+    ${m.h2h ? `<p class="sc-h2h">⚔️ Vos duels : <b>${m.h2h.w}</b> victoire${m.h2h.w > 1 ? 's' : ''} pour toi, <b>${m.h2h.l}</b> pour ${scEsc(m.n)}</p>` : ''}
+    ${Object.keys(m.ttl || {}).length ? `<div class="sc-ttls">${Object.keys(m.ttl).map(k => `<span class="sc-ttl">👑 N°1 ${k === 'defi' ? 'au défi' : 'en ' + scCat(k)[2].toLowerCase()} (semaine passée)</span>`).join('')}</div>` : ''}
+    <div class="sc-meds">${scMedalsHtml(m.med || {}, false)}</div>
+    ${me ? '' : m.blk ? `<div class="x-row center"><button type="button" class="x-btn" data-sc-act="unblock" data-u="${scEsc(u)}">✅ Débloquer</button></div>` : `<div class="x-row center sc-ms-acts"><button type="button" class="x-btn pri" data-sc-act="duel" data-u="${scEsc(u)}">⚔️ Défier</button>${m.canMsg ? `<button type="button" class="x-btn" data-sc-act="write" data-u="${scEsc(u)}">💬 Écrire</button><button type="button" class="x-btn" data-sc-act="enc" data-u="${scEsc(u)}">👏 Encourager</button>` : ''}${m.done === 0 && m.canMsg && !m.nudged ? `<button type="button" class="x-btn" data-sc-act="nudge" data-u="${scEsc(u)}">👋 Coup de pouce</button>` : ''}${m.stk > 0 && frz > 0 ? `<button type="button" class="x-btn" data-sc-act="gift" data-u="${scEsc(u)}">🧊 Offrir un gel</button>` : ''}</div>
+      <div class="x-row center"><button type="button" class="x-btn sm ghost" data-sc-act="block" data-u="${scEsc(u)}">⛔ Bloquer</button></div>`}
+    ${m.j ? `<p class="sc-note center">Dans le groupe depuis ${new Date(m.j).toLocaleDateString('fr-FR', { month:'long', year:'numeric' })}${m.act ? ' · a appris ' + scAgo(m.act) : ''}</p>` : ''}</div>`;
+  xSheet(html, (sh) => { sh.addEventListener('click', (e) => { const a = e.target.closest('[data-sc-act]'); if(a) scMemAct(a.dataset.scAct, a.dataset.u, a); }); });
+}
+/* 👏 encourager : une réaction toute prête, en français ou en arabe */
+function scEncSheet(u){
+  const html = `<div class="sc-enc"><h3>👏 Encourager ${scEsc(scName(u))}</h3><div class="sc-enc-l">${SC_ENC.map((t, i) => `<button type="button" class="sc-enc-b" data-sc-enc="${i}" ${/[\u0600-\u06FF]/.test(t) ? 'dir="rtl" lang="ar"' : ''}>${scEsc(t)}</button>`).join('')}</div>
+    <p class="x-p">Ou un autocollant :</p><div class="sc-stks">${SC_STK.map(s => `<button type="button" class="sc-stk-b" data-sc-stk="${s[0]}">${scStkHtml(s[0])}</button>`).join('')}</div></div>`;
+  xSheet(html, (sh) => {
+    sh.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-sc-enc], [data-sc-stk]'); if(!b) return;
+      b.disabled = true;
+      try{
+        const k = b.dataset.scEnc != null ? 'e' : 's', body = k === 'e' ? SC_ENC[+b.dataset.scEnc] : b.dataset.scStk;
+        await scDo('msg', { op:'send', to:u, k, b:body });
+        xSheetClose(); scToast('👏 Envoyé à ' + scName(u), k === 'e' ? body : 'Un autocollant des renards', '👏'); try{ haptic('success'); }catch(x){}
+      }catch(err){ b.disabled = false; scToast('Impossible', err.message, '⚠️'); }
+    });
+  });
+}
+/* choisir un membre (nouveau duel, nouveau message) */
+async function scPickMember(title, filter, cb){
+  let M; try{ M = await scMembers(); }catch(e){ scToast('Impossible', e.message, '⚠️'); return; }
+  const L = M.L.filter(x => !x.me && !x.blk && (!filter || filter(x)));
+  const html = `<div class="sc-pick"><h3>${title}</h3>${L.length ? `<div class="sc-rows">${L.map(x => `<button type="button" class="sc-row" data-sc-pick="${scEsc(x.u)}">${scAvHtml(x.u, x.av, 34, x.on ? 'online' : '')}<span class="sc-rn">${scEsc(x.n)}</span><small>${x.stk != null ? '🔥 ' + x.stk : ''}</small></button>`).join('')}</div>` : '<p class="x-p">Personne pour l’instant.</p>'}</div>`;
+  xSheet(html, (sh) => { sh.addEventListener('click', (e) => { const b = e.target.closest('[data-sc-pick]'); if(!b) return; xSheetClose(); cb(b.dataset.scPick); }); });
+}
+
+/* =====================================================================================================
+   📣 LE FIL DU GROUPE
+   ===================================================================================================== */
+function renderScFeed(){
+  const card = xScreen(); if(!scGate(card, '📣 Le fil')) return;
+  card.innerHTML = `<div class="x-page sc-page" id="scFeed">${xHead('📣 Le fil du groupe', 'Les nouvelles du groupe', 'Les belles réussites de chacun : un toucher pour applaudir.')}<div id="scFeedL">${scLoading()}</div>
+    <p class="sc-note center">Ton activité apparaît ici automatiquement ; tu peux l’arrêter dans <button type="button" class="x-link" data-x-go="social">Confidentialité</button>.</p></div>`;
+  card.querySelector('#scFeed').addEventListener('click', scFeedClick);
+  scFeedPull();
+}
+async function scFeedPull(){
+  try{
+    const j = await scDo('feed'), el = document.getElementById('scFeedL'); if(!el) return;
+    el.innerHTML = j.L.length ? `<div class="sc-feed">${j.L.map(scFeedItem).join('')}</div>` : `<div class="sc-empty"><span class="sc-empty-f" aria-hidden="true">${scFoxSvg('souky', 'read')}</span><b>Rien pour l’instant.</b><small>Les réussites du groupe s’afficheront ici.</small></div>`;
+  }catch(e){ const el = document.getElementById('scFeedL'); if(el) el.innerHTML = scErrHtml(e); }
+}
+function scFeedText(x){
+  const d = x.d || {}, n = `<b>${scEsc(x.n)}</b>`, M = SC_MEDALS.find(m => m[0] === d.m);
+  switch(x.k){
+    case 'join': return ['👋', `${n} a rejoint le groupe. Bienvenue !`];
+    case 'day': return ['✅', `${n} a fait sa journée${d.stk ? ` · série de ${d.stk} 🔥` : ''}`];
+    case 'stk': return ['🔥', `${n} : ${d.v} jours de série !`];
+    case 'duel': return ['⚔️', `${n} a gagné son duel contre <b>${scEsc(scName(d.l))}</b> (${(d.s || []).join('–')})`];
+    case 'defi10': return ['🎯', `${n} a fait un sans-faute au défi du groupe${d.ms ? ` (${scMs(d.ms)})` : ''}`];
+    case 'up': return [scTiersOf(d.lg)[0], `${n} monte en ligue ${scTiersOf(d.lg)[1]}`];
+    case 'champw': return ['👑', `${n} est champion de la semaine (${scNum(d.p)} points)`];
+    case 'champm': return ['🏆', `${n} est champion du mois (${scEsc(scMonthTxt(d.k))}, ${scNum(d.p)} points)`];
+    case 'quest': return ['🤝', `Quête collective réussie : ${scNum(d.g)} points tous ensemble ! (le dernier coup de main : ${n})`];
+    case 'med': return [M ? M[1] : '🏅', `${n} gagne la médaille <b>${M ? scEsc(M[2]) : ''}</b> ${M && M[3].length > 1 ? ['🥉', '🥈', '🥇'][d.tier || 0] : ''}`];
+    case 'rec': return ['📈', `Nouveau record du groupe : ${n}, ${d.t === 'day' ? scNum(d.v) + ' points en un jour' : d.t === 'week' ? scNum(d.v) + ' points en une semaine' : d.t === 'stk' ? d.v + ' jours de série' : ''}`];
+  }
+  return ['✨', n];
+}
+function scFeedItem(x){
+  const [ic, txt] = scFeedText(x), me = scU(), mine = x.mine || [];
+  return `<div class="sc-fi" data-fi="${x.i}">${scAvHtml(x.u, (scMember(x.u) || {}).av || { e:'🦊' }, 40)}<div class="sc-fi-b"><p><span class="sc-fi-ic">${ic}</span> ${txt}</p><small>${scAgo(x.t)}</small>
+    <div class="sc-rx">${SC_RX.map(e => { const n = (x.r || {})[e] || 0, on = mine.indexOf(e) >= 0; return `<button type="button" class="sc-rx-b ${on ? 'on' : ''} ${n ? 'has' : ''}" data-rx="${e}" ${x.u === me ? 'disabled' : ''} aria-pressed="${on}" aria-label="${e}">${e}${n ? `<i>${n}</i>` : ''}</button>`; }).join('')}</div></div></div>`;
+}
+async function scFeedClick(e){
+  const b = e.target.closest('[data-rx]'); if(!b || b.disabled) return;
+  const it = b.closest('[data-fi]'), i = +it.dataset.fi;
+  b.classList.add('pop'); try{ haptic('tap'); }catch(x){}
+  try{ const j = await scDo('react', { i, e:b.dataset.rx }); const el = document.querySelector(`.sc-fi[data-fi="${i}"]`); if(el) el.outerHTML = scFeedItem(j.item); }
+  catch(err){ scToast('Impossible', err.message, '⚠️'); }
+}
+
+/* =====================================================================================================
+   🔒 CONFIDENTIALITÉ ET NOTIFICATIONS
+   ===================================================================================================== */
+function renderScSettings(){
+  const card = xScreen(); if(!scGate(card, '🔒 Confidentialité')) return;
+  card.innerHTML = `<div class="x-page sc-page" id="scSet">${xHead('🔒 Confidentialité et notifications', 'Tes réglages du groupe', 'Tu choisis ce que tu partages, qui peut t’écrire, et quand ton téléphone te prévient.')}<div id="scSetB">${scLoading()}</div></div>`;
+  card.querySelector('#scSet').addEventListener('click', scSetClick);
+  card.querySelector('#scSet').addEventListener('change', scSetChange);
+  scPoll({ full:true }).then(() => scSetPaint());
+}
+function scSetPaint(){
+  const el = document.getElementById('scSetB'); if(!el) return;
+  const me = SC.me; if(!me){ el.innerHTML = scErrHtml(new Error('pas de connexion avec le serveur')); return; }
+  const pr = Object.assign({ rank:1, wr:'all', stk:1, feed:1, act:1 }, me.pr || {}), nt = Object.assign({ msg:1, room:0, duel:1, over:1, nudge:1, recap:1, react:1, gift:1, q:1, qa:'22:00', qb:'08:00' }, me.nt || {});
+  const sw = (grp, k, on, t, s) => `<div class="x-set"><span>${t}<small>${s}</small></span><button type="button" class="x-sw ${on ? 'on' : ''}" role="switch" aria-checked="${!!on}" aria-label="${scEsc(t)}" data-sc-sw="${grp}.${k}"><i></i></button></div>`;
+  const pushOn = scPushOn(), perm = ('Notification' in window) ? Notification.permission : 'unsupported';
+  el.innerHTML = `<div class="x-card"><b>👀 Ce que les autres voient</b>
+      ${sw('pr', 'rank', pr.rank, 'Apparaître dans les classements', 'Sinon, tu joues sans que les autres voient tes points.')}
+      ${sw('pr', 'stk', pr.stk, 'Montrer ma série 🔥', 'Ta série de jours et tes gels.')}
+      ${sw('pr', 'feed', pr.feed, 'Publier mon activité dans le fil', '« A fait sa journée », séries, victoires, médailles.')}
+      ${sw('pr', 'act', pr.act, 'Montrer quand je suis actif', '« En ligne », « a appris il y a 2 h ».')}
+      <div class="x-set"><span>Qui peut m’écrire<small>Messages, encouragements et coups de pouce.</small></span><select class="x-sel" data-sc-sel="pr.wr"><option value="all" ${pr.wr !== 'none' ? 'selected' : ''}>Tout le monde</option><option value="none" ${pr.wr === 'none' ? 'selected' : ''}>Personne</option></select></div></div>
+    <div class="x-card"><b>📱 Les notifications de cet appareil</b>
+      ${!me.push ? `<p class="x-p">${scIsAdmin() ? 'Branche d’abord ton service de rappels dans les <button type="button" class="x-link" data-sc-go="admin">règles de la compétition</button> : il enverra les notifications de tous les membres.' : 'L’administrateur n’a pas encore branché les notifications du téléphone : en attendant, l’appli te prévient quand elle est ouverte.'}</p>`
+        : `<div class="x-set"><span>Recevoir les notifications ici<small>${perm === 'denied' ? '⚠️ Refusées dans les réglages du navigateur.' : pushOn ? '✅ Cet appareil est abonné.' : 'Messages, duels, coups de pouce… même appli fermée.'}</small></span><button type="button" class="x-sw ${pushOn ? 'on' : ''}" role="switch" aria-checked="${pushOn}" aria-label="Recevoir les notifications ici" data-sc-push="1"><i></i></button></div>${pushOn ? '<div class="x-row"><button type="button" class="x-btn sm ghost" data-sc-ptest="1">🔔 Essayer</button></div>' : ''}`}
+      <p class="x-p"><b>Me prévenir pour :</b></p>
+      ${sw('nt', 'msg', nt.msg, '💬 Un message', 'Quelqu’un t’écrit.')}
+      ${sw('nt', 'room', nt.room, '💬 Le salon du groupe', 'Chaque message du salon.')}
+      ${sw('nt', 'duel', nt.duel, '⚔️ Les duels', 'Un défi reçu, joué ou terminé.')}
+      ${sw('nt', 'over', nt.over, '😮 On me dépasse', 'Quelqu’un passe devant toi cette semaine.')}
+      ${sw('nt', 'nudge', nt.nudge, '👋 Les coups de pouce', 'Un membre t’encourage le soir.')}
+      ${sw('nt', 'gift', nt.gift, '🧊 Un gel offert', '')}
+      ${sw('nt', 'react', nt.react, '👏 Les réactions', 'Au plus une toutes les 10 minutes.')}
+      ${sw('nt', 'recap', nt.recap, '📊 Le récap du lundi', 'Ta place de la semaine.')}
+      ${sw('nt', 'q', nt.q, '🌙 Heures calmes', 'Aucune notification pendant ces heures-là.')}
+      ${nt.q ? `<div class="x-set"><span>De … à …</span><span class="sc-hours"><input type="time" value="${scEsc(nt.qa)}" data-sc-time="qa" aria-label="Début des heures calmes"> → <input type="time" value="${scEsc(nt.qb)}" data-sc-time="qb" aria-label="Fin des heures calmes"></span></div>` : ''}</div>
+    <div class="x-card"><b>⛔ Les membres bloqués</b><div id="scBlk">${scLoading()}</div></div>
+    <div class="x-card"><b>🏅 Mes médailles</b><div class="sc-meds">${scMedalsHtml(me.med || {}, false)}</div></div>`;
+  scMembers().then(M => { const b = document.getElementById('scBlk'); if(!b) return; const L = M.L.filter(x => x.blk); b.innerHTML = L.length ? L.map(x => `<div class="x-set"><span>${scAvHtml(x.u, x.av, 28)} ${scEsc(x.n)}</span><button type="button" class="x-btn sm ghost" data-sc-unblk="${scEsc(x.u)}">Débloquer</button></div>`).join('') : '<p class="x-p">Personne. (Pour bloquer quelqu’un : sa fiche, dans « Les membres ».)</p>'; }).catch(() => {});
+}
+async function scSetSave(body){
+  try{ const j = await scDo('profile', body); if(j.me) scSetMe(j.me); scSetPaint(); }
+  catch(e){ scToast('Impossible d’enregistrer', e.message, '⚠️'); scSetPaint(); }
+}
+async function scSetClick(e){
+  const s = e.target.closest('[data-sc-sw]');
+  if(s){ const [grp, k] = s.dataset.scSw.split('.'), on = !s.classList.contains('on'); s.classList.toggle('on', on); s.setAttribute('aria-checked', on); scSetSave({ [grp]:{ [k]:on ? 1 : 0 } }); return; }
+  const p = e.target.closest('[data-sc-push]');
+  if(p){ p.disabled = true; try{ if(scPushOn()) await scPushDisable(); else { await scPushEnable(); scToast('🔔 Notifications activées', 'Cet appareil te préviendra, même appli fermée.', '🔔'); } }catch(err){ scToast('Notifications impossibles', err.message, '⚠️'); } scSetPaint(); return; }
+  if(e.target.closest('[data-sc-ptest]')){ try{ await scDo('push', { op:'test' }); scToast('🔔 Notification envoyée', 'Elle arrive dans quelques secondes.', '🔔'); }catch(err){ scToast('Impossible', err.message, '⚠️'); } return; }
+  const u = e.target.closest('[data-sc-unblk]');
+  if(u){ await scMemAct('unblock', u.dataset.scUnblk); return; }
+  const g = e.target.closest('[data-sc-go]'); if(g) scGo(g.dataset.scGo);
+}
+function scSetChange(e){
+  const s = e.target.closest('[data-sc-sel]');
+  if(s){ const [grp, k] = s.dataset.scSel.split('.'); scSetSave({ [grp]:{ [k]:s.value } }); return; }
+  const t = e.target.closest('[data-sc-time]');
+  if(t && /^\d{2}:\d{2}$/.test(t.value)) scSetSave({ nt:{ [t.dataset.scTime]:t.value } });
+}
+
+/* =====================================================================================================
+   🛠️ LES RÈGLES DE LA COMPÉTITION (administrateur) ET 🛡️ LA MODÉRATION (administrateur et approbateur)
+   ===================================================================================================== */
+function renderScAdmin(tab){
+  const card = xScreen(); if(!scGate(card, '🛠️ Règles')) return;
+  const adm = scIsAdmin();
+  if(!adm && !scIsMod()){ card.innerHTML = `<div class="x-page sc-page">${xHead('🛠️ Règles', 'Réservé à l’administrateur', '')}</div>`; return; }
+  tab = tab || (adm ? 'regles' : 'moderation');
+  const tabs = (adm ? [['regles', '📜 Règles'], ['equipes', '🤝 Équipes'], ['notifs', '🔔 Notifications'], ['moderation', '🛡️ Modération']] : [['moderation', '🛡️ Modération']]);
+  card.innerHTML = `<div class="x-page sc-page" id="scAdm">${xHead(adm ? '🛠️ Règles de la compétition' : '🛡️ Modération', adm ? 'Tu fixes les règles du jeu' : 'Garder le groupe agréable', '')}
+    <div class="x-chips">${tabs.map(([k, l]) => `<button type="button" class="mode-chip ${tab === k ? 'active' : ''}" data-sc-at="${k}">${l}${k === 'moderation' ? ' <i class="sc-badge" id="scRepBadge" hidden></i>' : ''}</button>`).join('')}</div><div id="scAdmB">${scLoading()}</div></div>`;
+  const root = card.querySelector('#scAdm');
+  root.addEventListener('click', (e) => { const t = e.target.closest('[data-sc-at]'); if(t){ renderScAdmin(t.dataset.scAt); return; } scAdmClick(e); });
+  root.addEventListener('change', scAdmChange);
+  scBadges();
+  SC.admTab = tab;
+  scAdmLoad(tab);
+}
+async function scAdmLoad(tab){
+  const el = document.getElementById('scAdmB'); if(!el) return;
+  try{
+    if(tab === 'moderation'){ const j = await scDo('admin', { op:'reports' }); el.innerHTML = scModHtml(j); return; }
+    const j = await scDo('admin', { op:'rules' }); SC.rules = j;
+    if(tab === 'equipes'){ const M = await scMembers(true); el.innerHTML = scTeamsAdmHtml(j.rules, M); return; }
+    if(tab === 'notifs'){ el.innerHTML = scPushAdmHtml(j); return; }
+    el.innerHTML = scRulesHtml(j);
+  }catch(e){ el.innerHTML = scErrHtml(e); }
+}
+function scRulesHtml(j){
+  const R = j.rules, w = [['0', 'ne compte pas'], ['0.5', '× ½'], ['1', '× 1'], ['2', '× 2'], ['3', '× 3']];
+  const DAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+  const sel = (k, v, opts) => `<select class="x-sel" data-sc-rule="${k}">${opts.map(([a, b]) => `<option value="${a}" ${String(v) === String(a) ? 'selected' : ''}>${b}</option>`).join('')}</select>`;
+  const num = (k, v, min, max, step) => `<input type="number" class="x-in sc-num" data-sc-rule="${k}" value="${v}" min="${min}" max="${max}" step="${step || 1}">`;
+  const B = j.bank;
+  return `<div class="x-card"><b>⭐ Ce qui rapporte des points</b><p class="x-p">Chaque point gagné dans l’appli compte, selon sa matière :</p>
+      ${SC_CATS.map(([k, ic, l]) => `<div class="x-set"><span>${ic} ${l}</span>${sel('cats.' + k, R.cats[k] == null ? 1 : R.cats[k], w)}</div>`).join('')}
+      <div class="x-set"><span>🎯 Défi du groupe<small>Points par bonne réponse.</small></span>${num('dp', R.dp, 0, 20)}</div>
+      <div class="x-set"><span>⚔️ Duel gagné<small>Points pour le gagnant.</small></span>${num('dw', R.dw, 0, 200)}</div>
+      <div class="x-set"><span>🛑 Plafond par jour et par membre<small>Au-delà, les points ne comptent plus (anti-triche).</small></span>${num('cap', R.cap, 200, 20000, 100)}</div></div>
+    <div class="x-card"><b>📅 La semaine</b>
+      <div class="x-set"><span>Elle commence le<small>${R.wsn != null ? `⏳ Passera au ${DAYS[R.wsn]} à la semaine prochaine.` : 'À minuit, heure de Paris.'}</small></span>${sel('ws', R.wsn != null ? R.wsn : R.ws, [1, 2, 3, 4, 5, 6, 0].map(d => [d, DAYS[d]]))}</div>
+      <div class="x-set"><span>🤝 Objectif de la quête collective<small>0 = automatique (selon le nombre de membres actifs).</small></span>${num('qg', R.qg, 0, 1000000, 100)}</div>
+      <div class="x-set"><span>🎁 Sa récompense</span>${sel('qr', R.qr, [['gel', '1 gel de série ❄️'], ['xp', '100 points bonus ⭐']])}</div>
+      <div class="x-set"><span>🥇 Les ligues<small>${j.lgOn ? '✅ En cours.' : 'Automatique : dès 6 membres.'}</small></span>${sel('lg', R.lg, [['auto', 'Automatique'], ['on', 'Toujours'], ['off', 'Jamais']])}</div></div>
+    <div class="x-card"><b>💬 Les messages</b>
+      <div class="x-set"><span>Le salon du groupe</span><button type="button" class="x-sw ${R.room ? 'on' : ''}" role="switch" aria-checked="${!!R.room}" data-sc-rsw="room" aria-label="Le salon du groupe"><i></i></button></div>
+      <div class="x-set"><span>Les messages vocaux<small>30 secondes au plus, gardés 30 jours.</small></span><button type="button" class="x-sw ${R.voice ? 'on' : ''}" role="switch" aria-checked="${!!R.voice}" data-sc-rsw="voice" aria-label="Les messages vocaux"><i></i></button></div></div>
+    <div class="x-card"><b>❓ Les questions du défi et des duels</b><p class="x-p">${B ? `✅ ${scNum(B.w)} mots et ${B.vb} verbes envoyés ${B.t ? scAgo(B.t) : ''}.` : '⏳ Pas encore envoyées.'} Ton appli les envoie toute seule (le vocabulaire et les verbes de base : les mêmes pour tout le monde).</p><div class="x-row"><button type="button" class="x-btn sm" data-sc-bank="1">↻ Renvoyer les questions</button></div></div>`;
+}
+function scTeamsAdmHtml(R, M){
+  const T = R.teams || [];
+  return `<div class="x-card"><b>🤝 Les équipes</b><p class="x-p">Deux équipes ou plus (« Famille », « Cousins »…) : leurs points de la semaine s’additionnent.</p>
+    <div id="scTeamL">${T.map((t, i) => `<div class="x-set sc-team-ed" data-ti="${i}"><input class="x-in sc-emo-in" maxlength="4" value="${scEsc(t.e)}" data-tf="e" aria-label="Emoji"><input class="x-in" maxlength="24" value="${scEsc(t.n)}" data-tf="n" aria-label="Nom de l’équipe"><button type="button" class="x-btn sm ghost" data-sc-tdel="${i}" aria-label="Supprimer">✕</button></div>`).join('')}</div>
+    <div class="x-row"><button type="button" class="x-btn sm" data-sc-tadd="1">➕ Une équipe</button><button type="button" class="x-btn sm pri" data-sc-tsave="1">Enregistrer les équipes</button></div></div>
+    ${T.length ? `<div class="x-card"><b>Qui est dans quelle équipe</b>${M.L.map(m => `<div class="x-set"><span>${scAvHtml(m.u, m.av, 28)} ${scEsc(m.n)}</span><select class="x-sel" data-sc-tm="${scEsc(m.u)}"><option value="">— aucune —</option>${T.map(t => `<option value="${scEsc(t.id)}" ${m.tm === t.id ? 'selected' : ''}>${scEsc(t.e + ' ' + t.n)}</option>`).join('')}</select></div>`).join('')}</div>` : ''}`;
+}
+function scPushAdmHtml(j){
+  let svc = null; try{ svc = xrSvc(); }catch(e){}
+  return `<div class="x-card"><b>🔔 Les notifications du téléphone</b>
+    <p class="x-p">${j.push ? '✅ Branchées : les membres peuvent les activer dans « Confidentialité et notifications ».' : 'Elles passent par <b>ton service de rappels</b> (Cloudflare, celui de ☰ › Rappels). Ton Apps Script garde son code (jamais renvoyé aux membres) et lui demande d’envoyer les notifications de chacun.'}</p>
+    ${svc ? `<p class="x-p">Ton service : <code>${scEsc(svc.url)}</code></p>` : '<p class="x-p">⚠️ Pas encore de service de rappels sur cet appareil : installe-le d’abord (☰ › Rappels et notifications › installer-rappels.cmd), ou colle son code ici.</p>'}
+    <div class="x-row"><input class="x-in" id="scSvc" placeholder="https://aiov-rappels…workers.dev#CODE" value="" aria-label="Code du service de rappels" autocomplete="off"></div>
+    <div class="x-row"><button type="button" class="x-btn pri" data-sc-push-set="1">${j.push ? '↻ Rebrancher' : '🔌 Brancher les notifications'}</button>${j.push ? '<button type="button" class="x-btn ghost" data-sc-push-off="1">Débrancher</button>' : ''}</div>
+    <p class="x-p sc-small">Mets d’abord le service à jour : relance une fois <b>installer-rappels.cmd</b> (il garde le même code).</p></div>`;
+}
+function scModHtml(j){
+  const L = j.L || [], open = L.filter(r => r.st === 'open'), done = L.filter(r => r.st !== 'open').slice(0, 20);
+  const item = (r) => `<div class="x-card sc-rep ${r.st}"><div class="sc-rep-h"><b>🚩 ${scEsc(r.byn)} signale ${scEsc(r.fn)}</b><small>${scAgo(r.t)} · ${r.c === 'g:all' ? 'salon du groupe' : 'conversation privée'}</small></div>
+    <blockquote>${r.k === 'v' ? '🎤 Message vocal' : r.k === 's' ? '🦊 Autocollant' : scEsc(r.b) || '<i>(effacé)</i>'}</blockquote>${r.why ? `<p class="x-p">Raison : ${scEsc(r.why)}</p>` : ''}
+    ${r.st === 'open' ? `<div class="x-row"><button type="button" class="x-btn sm" data-sc-rdel="${r.i}" data-c="${scEsc(r.c)}" data-mi="${r.mi}">🗑️ Effacer le message</button><button type="button" class="x-btn sm" data-sc-mute="${scEsc(r.f)}" data-h="24">🔇 Pause 24 h pour ${scEsc(r.fn)}</button><button type="button" class="x-btn sm ghost" data-sc-rok="${r.i}">✓ Rien à faire</button></div>` : '<small>✓ Traité</small>'}</div>`;
+  return `${open.length ? open.map(item).join('') : '<div class="x-card"><p class="x-p">✅ Aucun signalement en attente.</p></div>'}
+    ${(j.muted || []).length ? `<div class="x-card"><b>🔇 En pause</b>${j.muted.map(m => `<div class="x-set"><span>${scEsc(m.n)}<small>jusqu’à ${new Date(m.until).toLocaleString('fr-FR', { weekday:'short', day:'numeric', hour:'2-digit', minute:'2-digit' })}</small></span><button type="button" class="x-btn sm ghost" data-sc-mute="${scEsc(m.u)}" data-h="0">Lever la pause</button></div>`).join('')}</div>` : ''}
+    <div class="x-card"><b>🔇 Mettre un membre en pause</b><p class="x-p">Il ne peut plus écrire (ni réagir) pendant ce temps ; il continue d’apprendre et de jouer.</p><div class="x-row" id="scMuteRow">${scLoading()}</div></div>
+    ${done.length ? `<details class="x-card"><summary><b>Déjà traités</b></summary>${done.map(item).join('')}</details>` : ''}`;
+}
+async function scAdmClick(e){
+  const b = e.target.closest('button'); if(!b) return;
+  const d = b.dataset;
+  try{
+    if(d.scRsw){ const on = !b.classList.contains('on'); b.classList.toggle('on', on); await scDo('admin', { op:'rules', set:{ [d.scRsw]:on ? 1 : 0 } }); scToast('Règle enregistrée', '', '✅'); return; }
+    if(d.scBank){ b.disabled = true; await scBankUpload(true); scToast('❓ Questions envoyées', 'Le défi du groupe et les duels les utilisent.', '✅'); scAdmLoad('regles'); return; }
+    if(d.scTadd){ const L = document.getElementById('scTeamL'), i = L.children.length; L.insertAdjacentHTML('beforeend', `<div class="x-set sc-team-ed" data-ti="${i}"><input class="x-in sc-emo-in" maxlength="4" value="${['🏠', '🚀', '🌟', '🦁', '🌙', '⚡'][i % 6]}" data-tf="e" aria-label="Emoji"><input class="x-in" maxlength="24" value="" placeholder="Nom de l’équipe" data-tf="n" aria-label="Nom de l’équipe"><button type="button" class="x-btn sm ghost" data-sc-tdel="${i}" aria-label="Supprimer">✕</button></div>`); return; }
+    if(d.scTdel != null){ b.closest('.sc-team-ed').remove(); return; }
+    if(d.scTsave){
+      const old = (SC.rules && SC.rules.rules.teams) || [];
+      const teams = [...document.querySelectorAll('#scTeamL .sc-team-ed')].map((r) => ({ id:(old[+r.dataset.ti] || {}).id || '', e:r.querySelector('[data-tf="e"]').value.trim() || '⭐', n:r.querySelector('[data-tf="n"]').value.trim() })).filter(t => t.n);
+      await scDo('admin', { op:'rules', set:{ teams } }); SC.memT = 0; scToast('🤝 Équipes enregistrées', '', '✅'); scAdmLoad('equipes'); return;
+    }
+    if(d.scPushSet){
+      let svc = (document.getElementById('scSvc') || {}).value || ''; svc = svc.trim();
+      if(!svc){ try{ const s = xrSvc(); if(s) svc = s.url + '#' + s.token; }catch(x){} }
+      if(!svc){ scToast('Il manque le code du service', 'Colle le code donné par installer-rappels.cmd.', '⚠️'); return; }
+      b.disabled = true; await scDo('admin', { op:'push', svc }, 40000);
+      scToast('🔌 Notifications branchées', 'Active-les maintenant sur tes appareils (Confidentialité et notifications).', '🔔'); scAdmLoad('notifs'); return;
+    }
+    if(d.scPushOff){ await scDo('admin', { op:'push', svc:'' }); scAdmLoad('notifs'); return; }
+    if(d.scRdel){ await scDo('msg', { op:'del', c:d.c, i:+d.mi, rep:1 }); scToast('🗑️ Message effacé', '', '🛡️'); scAdmLoad('moderation'); return; }
+    if(d.scRok){ await scDo('admin', { op:'repdone', i:+d.scRok }); scAdmLoad('moderation'); return; }
+    if(d.scMute != null){ await scDo('admin', { op:'mute', u:d.scMute, h:+d.h || 0 }); scToast(+d.h ? '🔇 ' + scName(d.scMute) + ' est en pause' : '🔈 Pause levée', +d.h ? 'Pendant ' + (+d.h >= 168 ? '7 jours' : d.h + ' h') + '.' : '', '🛡️'); scAdmLoad('moderation'); return; }
+  }catch(err){ b.disabled = false; scToast('Impossible', err.message, '⚠️'); }
+}
+async function scAdmChange(e){
+  const r = e.target.closest('[data-sc-rule]');
+  if(r){
+    const k = r.dataset.scRule, v = r.type === 'number' ? +r.value : r.value;
+    const set = k.indexOf('cats.') === 0 ? { cats:{ [k.slice(5)]:+v } } : { [k]:k === 'ws' ? +v : v };
+    try{ const j = await scDo('admin', { op:'rules', set }); scToast('Règle enregistrée', k === 'ws' && j.rules.wsn != null ? 'Le nouveau jour de départ s’appliquera la semaine prochaine.' : '', '✅'); if(k === 'ws') scAdmLoad('regles'); }
+    catch(err){ scToast('Impossible', err.message, '⚠️'); }
+    return;
+  }
+  const t = e.target.closest('[data-sc-tm]');
+  if(t){ try{ await scDo('admin', { op:'teams', assign:{ [t.dataset.scTm]:t.value } }); SC.memT = 0; scToast('Équipe changée', '', '✅'); }catch(err){ scToast('Impossible', err.message, '⚠️'); } }
+}
+/* (la ligne « mettre un membre en pause » se remplit avec la liste des membres) */
+function scMuteRowFill(){
+  const row = document.getElementById('scMuteRow'); if(!row) return;
+  scMembers().then(M => { const r = document.getElementById('scMuteRow'); if(!r) return; const L = M.L.filter(x => !x.me && x.role !== 'admin');
+    r.innerHTML = L.length ? `<select class="x-sel" id="scMuteU">${L.map(x => `<option value="${scEsc(x.u)}">${scEsc(x.n)}</option>`).join('')}</select><select class="x-sel" id="scMuteH"><option value="1">1 heure</option><option value="24" selected>24 heures</option><option value="168">7 jours</option></select><button type="button" class="x-btn sm" id="scMuteGo">🔇 Mettre en pause</button>` : '<p class="x-p">Personne.</p>';
+    const g = document.getElementById('scMuteGo'); if(g) g.addEventListener('click', async () => { try{ const u = document.getElementById('scMuteU').value, h = +document.getElementById('scMuteH').value; await scDo('admin', { op:'mute', u, h }); scToast('🔇 ' + scName(u) + ' est en pause', '', '🛡️'); scAdmLoad('moderation'); }catch(err){ scToast('Impossible', err.message, '⚠️'); } });
+  }).catch(() => {});
+}
+(function scModObs(){ try{ const o = new MutationObserver(() => { if(document.getElementById('scMuteRow') && !document.getElementById('scMuteRow').dataset.f){ document.getElementById('scMuteRow').dataset.f = '1'; scMuteRowFill(); } }); o.observe(document.documentElement, { childList:true, subtree:true }); }catch(e){} })();
+
+/* =====================================================================================================
+   🏠 LA CARTE DE L'ACCUEIL ET 📊 LE RÉCAP DU LUNDI
+   ===================================================================================================== */
+function scHomeCard(){
+  if(!scOk() || SC.on !== 1 || !SC.me) return '';
+  const me = SC.me, card = (ic, t, s, go, cls) => `<button type="button" class="x-home-card sc-hc ${cls || ''}" data-sc-hc="${go}"><span class="x-hc-ic">${ic}</span><span class="x-hc-t"><b>${t}</b><small>${s}</small></span><span class="x-hc-go">›</span></button>`;
+  if(me.pw && me.pw.key && xGet('scRecapSeen', '') !== me.pw.key && me.pw.key === scPrevWeekKey(me)) return card('📊', `Ta semaine : ${scRankTxt(me.pw.r)} sur ${me.pw.of}`, me.pw.r === 1 ? '👑 Champion de la semaine !' : `À ${scNum(me.pw.lead)} points de la 1re place`, 'recap', 'gold');
+  if(me.dl && me.dl.todo) return card('⚔️', me.dl.todo > 1 ? `${me.dl.todo} duels t’attendent` : 'Un duel t’attend', '10 questions, 24 h pour jouer', 'duels', 'hot');
+  if(me.un && me.un.n) return card('💬', `${me.un.n} nouveau${me.un.n > 1 ? 'x' : ''} message${me.un.n > 1 ? 's' : ''}`, 'Touche pour lire', 'messages');
+  if(me.df && me.df.ready && me.df.st !== 2) return card('🎯', 'Le défi du groupe', me.df.n ? `${me.df.n} membre${me.df.n > 1 ? 's l’ont' : ' l’a'} déjà fait : à toi !` : '10 questions, les mêmes pour tous : sois le premier !', 'defi');
+  const rw = me.rk && me.rk.w;
+  if(rw) return card('🏆', `Tu es ${scRankTxt(rw.r)} cette semaine`, rw.r === 1 ? `${scNum(rw.p)} points : garde ta place !` : `${scNum(rw.p)} points · à ${scNum(rw.gap)} du suivant`, 'competition');
+  return '';
+}
+function scPrevWeekKey(me){ try{ const d = new Date(me.wk + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() - 7); return d.toISOString().slice(0, 10); }catch(e){ return ''; } }
+function scHomeRepaint(){
+  try{
+    const h = scHomeCard(), box = document.querySelector('.x-home-cards'), cur = document.querySelector('.sc-hc');
+    if(cur){ if(h) cur.outerHTML = h; else cur.remove(); return; }
+    if(h && box) box.insertAdjacentHTML('afterbegin', h);
+  }catch(e){}
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('[data-sc-hc]'); if(!b) return;
+  const k = b.dataset.scHc;
+  if(k === 'recap'){ const me = SC.me; if(me && me.pw) scRecapShow({ key:me.pw.key, r:me.pw.r, of:me.pw.of, p:me.pw.p, lead:me.pw.lead, first:me.pw.first }, true); return; }
+  if(k === 'duels') renderScDuels(); else if(k === 'messages') renderScInbox(); else if(k === 'defi') renderScDefi(); else renderScHub('w');
+});
+/* 📊 « Tu as fini 2e, à 40 points de la 1re place » */
+function scRecapShow(e, force){
+  if(!e || !e.key) return;
+  if(!force && xGet('scRecapSeen', '') === e.key) return;
+  if(document.visibilityState !== 'visible' && !force) return;
+  xSet('scRecapSeen', e.key);
+  const first = e.r === 1, fn = scName(e.first);
+  const html = `<div class="sc-recap"><span class="sc-recap-f" aria-hidden="true">${scFoxSvg(first ? 'abdel' : 'souky', 'cheer')}</span><h3>${first ? '👑 Champion de la semaine !' : '📊 Ta semaine'}</h3>
+    <div class="sc-recap-r"><b>${scRankTxt(e.r)}</b><small>sur ${e.of}</small></div><p class="x-p"><b>${scNum(e.p)}</b> points ${scEsc(scWeekTxt(e.key))}.</p>
+    <p class="x-p">${first ? 'Bravo ! Ta couronne t’attend dans la garde-robe des renards 👗.' : `À <b>${scNum(e.lead)}</b> points de ${scEsc(fn)}, 1er. Nouvelle semaine : tout le monde repart de zéro !`}</p>
+    <div class="x-row center"><button type="button" class="x-btn pri" data-sc-r="board">🏆 Voir le classement</button>${first ? '<button type="button" class="x-btn" data-sc-r="wear">👗 La garde-robe</button>' : `<button type="button" class="x-btn" data-sc-r="duel" data-u="${scEsc(e.first)}">⚔️ Défier ${scEsc(fn)}</button>`}</div></div>`;
+  xSheet(html, (sh) => { sh.addEventListener('click', (ev) => { const b = ev.target.closest('[data-sc-r]'); if(!b) return; xSheetClose(); if(b.dataset.scR === 'board') renderScHub('pw'); else if(b.dataset.scR === 'wear') renderWardrobe(); else scDuelWith(b.dataset.u); }); });
+  if(first) try{ launchConfetti(); }catch(x){}
+  try{ scHomeRepaint(); }catch(x){}
+}
+(function scHomeHook(){
+  try{ const h0 = xHomeCards; xHomeCards = function(){ const h = h0.apply(this, arguments), c = scHomeCard(); if(!c) return h; return h ? h.replace('<div class="x-home-cards">', '<div class="x-home-cards">' + c) : `<div class="x-home-cards">${c}</div>`; }; }catch(e){}
+})();
+
+/* ---------- 🧭 les destinations : menu, raccourcis, recherche (Ctrl K), voix, notifications ---------- */
+(function scGoHook(){
+  try{
+    Object.assign(XGO, { competition:() => renderScHub(), groupe:() => renderScDefi(), duels:() => renderScDuels(), messages:() => renderScInbox(), membres:() => renderScMembers(), fil:() => renderScFeed(), social:() => renderScSettings() });
+    if(!XF_TOOLS.some(x => x[0] === 'competition')) XF_TOOLS.push(
+      ['competition', '🏆', 'Compétition et classements', 'competition classement jour semaine mois podium ligue equipe quete palmares champion'],
+      ['groupe', '🎯', 'Défi du groupe (10 questions, les mêmes pour tous)', 'defi du groupe challenge questions'],
+      ['duels', '⚔️', 'Duels (un contre un)', 'duel defier revanche'],
+      ['messages', '💬', 'Messages et salon du groupe', 'messages ecrire discuter salon vocal autocollant'],
+      ['membres', '👥', 'Les membres du groupe', 'membres groupe amis famille encourager coup de pouce gel'],
+      ['fil', '📣', 'Le fil du groupe', 'fil activite nouvelles reactions bravo'],
+      ['social', '🔒', 'Confidentialité et notifications du groupe', 'confidentialite notifications bloquer heures calmes']);
+  }catch(e){}
+  try{ if(typeof VA_DEST !== 'undefined' && !VA_DEST.some(d => d.id === 'messages')) VA_DEST.push(
+    { id:'messages', icon:'💬', label:'Messages', ar:'الرسائل', words:['messages', 'mes messages', 'discuter', 'le salon', 'الرسائل'], go:() => renderScInbox(), say:'Voici tes messages ! 💬' },
+    { id:'competition', icon:'🏆', label:'Compétition', ar:'المنافسة', words:['competition', 'la competition', 'duel', 'duels', 'defi du groupe', 'les membres', 'المنافسة'], go:() => renderScHub(), say:'Voici la compétition du groupe ! 🏆' }); }catch(e){}
+})();
+
+/* ============ 💬 1.0.70 : LES MESSAGES — à deux, et le salon du groupe ============
+   Autocollants des renards, encouragements en français et en arabe, messages vocaux (30 s), « vu ».
+   Les messages restent sur le serveur du groupe (le Google Sheet de l'administrateur), 300 par conversation.
+   (fonctions et « var » seulement) */
+function renderScInbox(){
+  const card = xScreen(); if(!scGate(card, '💬 Messages')) return;
+  SC.conv = '';
+  card.innerHTML = `<div class="x-page sc-page" id="scInbox">${xHead('💬 Messages', 'Tes conversations', 'Écris à un membre, ou à tout le groupe dans le salon.')}
+    <div class="x-row"><button type="button" class="x-btn pri" data-sc-in="new">✏️ Nouveau message</button></div>
+    <div id="scInL">${scLoading()}</div>
+    <p class="sc-note">Les messages sont gardés sur le serveur du groupe (le Google Sheet de l’administrateur) : 300 par conversation, les vocaux 30 jours.</p></div>`;
+  card.querySelector('#scInbox').addEventListener('click', (e) => {
+    if(e.target.closest('[data-sc-in="new"]')){ scPickMember('✏️ Écrire à…', (x) => x.canMsg, (u) => renderScChat(scConvKey(u))); return; }
+    const c = e.target.closest('[data-sc-c]'); if(c) renderScChat(c.dataset.scC);
+  });
+  scDo('msg', { op:'list' }).then(j => {
+    const el = document.getElementById('scInL'); if(!el) return;
+    const L = j.L || [];
+    if(SC.me){ const by = {}; L.forEach(x => { if(x.un) by[x.c] = x.un; }); SC.me.un = { n:L.reduce((a, x) => a + (x.un || 0), 0), by }; scBadges(); }
+    el.innerHTML = L.length ? `<div class="sc-convs">${L.map(scConvRow).join('')}</div>` : `<div class="sc-empty"><span class="sc-empty-f" aria-hidden="true">${scFoxSvg('abdel', 'wave')}</span><b>Pas encore de conversation.</b><small>« Nouveau message » pour écrire à un membre.</small></div>`;
+  }).catch(e => { const el = document.getElementById('scInL'); if(el) el.innerHTML = scErrHtml(e); });
+}
+function scPreview(x){
+  if(!x.n) return 'Pas encore de message';
+  const who = x.f === scU() ? 'Toi : ' : x.room && x.fn ? x.fn + ' : ' : '';
+  const t = x.k === 's' ? '🦊 Un autocollant' : x.k === 'v' ? '🎤 Message vocal' : x.k === 'n' ? '👋 Un coup de pouce' : x.k === 'g' ? '🧊 Un gel de série' : x.k === 'x' ? 'Message effacé' : x.p || '';
+  return who + t;
+}
+function scConvRow(x){
+  const ic = x.room ? '<span class="sc-av emo room" style="--s:46px">👥</span>' : scAvHtml(x.w, x.av, 46);
+  return `<button type="button" class="sc-conv ${x.un ? 'un' : ''} ${x.blk ? 'blk' : ''}" data-sc-c="${scEsc(x.c)}">${ic}<span class="sc-conv-t"><b>${x.room ? 'Le salon du groupe' : scEsc(x.wn)}${x.blk ? ' ⛔' : ''}</b><small>${scEsc(scPreview(x))}</small></span><span class="sc-conv-r"><small>${x.t ? scAgo(x.t) : ''}</small>${x.un ? `<i class="sc-badge">${x.un}</i>` : ''}</span></button>`;
+}
+/* ---------- une conversation ---------- */
+function renderScChat(c){
+  const card = xScreen(); if(!scGate(card, '💬 Messages')) return;
+  c = String(c || '');
+  SC.conv = c; SC.chat = { c, L:[], n:0, w:'', room:c === 'g:all', seen:0, canMsg:1 };
+  const voice = !SC.me || !SC.me.rules || SC.me.rules.voice !== 0;
+  card.innerHTML = `<div class="x-page sc-page sc-chatp" id="scChat"><div class="sc-chat-h" id="scChatH">${SC.chat.room ? '<span class="sc-av emo room" style="--s:40px">👥</span><div><b>Le salon du groupe</b><small>Tout le monde le lit</small></div>' : scLoading()}</div>
+    <div class="sc-msgs" id="scMsgs" aria-live="polite">${scLoading()}</div>
+    <div class="sc-comp" id="scComp"><div class="sc-tray" id="scTray" hidden></div><div class="sc-rec" id="scRec" hidden></div>
+      <div class="sc-quick" aria-label="Émojis">${['👍', '❤️', '😂', '🔥', '👏', '💪', '🎉', '🙏'].map(e => `<button type="button" data-sc-q="${e}">${e}</button>`).join('')}</div>
+      <div class="sc-comp-r"><button type="button" class="sc-cb" data-sc-k="stk" aria-label="Autocollants des renards" title="Autocollants">🦊</button><button type="button" class="sc-cb" data-sc-k="enc" aria-label="Encouragements" title="Encouragements">👏</button>
+        <textarea id="scIn" rows="1" maxlength="1000" placeholder="Écris un message…" aria-label="Ton message"></textarea>
+        ${voice ? '<button type="button" class="sc-cb" data-sc-k="mic" aria-label="Message vocal" title="Message vocal (30 s)">🎤</button>' : ''}<button type="button" class="sc-send" data-sc-k="send" aria-label="Envoyer">➤</button></div></div></div>`;
+  const root = card.querySelector('#scChat'), inp = root.querySelector('#scIn');
+  root.addEventListener('click', scChatClick);
+  inp.addEventListener('keydown', (e) => { if(e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)){ e.preventDefault(); scChatSend(); } });
+  inp.addEventListener('input', () => { inp.style.height = 'auto'; inp.style.height = Math.min(140, inp.scrollHeight) + 'px'; });
+  scChatPull(true);
+}
+async function scChatPull(first){
+  const S = SC.chat; if(!S || !document.getElementById('scChat') || SC.conv !== S.c) return;
+  try{
+    const j = await scDo('msg', { op:'get', c:S.c, mark:1 });
+    if(!document.getElementById('scChat') || SC.conv !== S.c) return;
+    const sig = JSON.stringify(j.L) + '|' + (j.seen || 0);
+    S.L = j.L || []; S.n = j.n || 0; S.w = j.w || ''; S.wn = j.wn || ''; S.seen = j.seen || 0; S.canMsg = j.canMsg !== 0; S.more = j.more;
+    if(SC.me && SC.me.un && SC.me.un.by && SC.me.un.by[S.c]){ SC.me.un.n = Math.max(0, SC.me.un.n - SC.me.un.by[S.c]); SC.me.un.by[S.c] = 0; scBadges(); }
+    if(first && !S.room){
+      let m = null; try{ m = (await scMembers()).L.find(x => x.u === S.w); }catch(e){}
+      const h = document.getElementById('scChatH');
+      if(h) h.innerHTML = `${scAvHtml(S.w, m ? m.av : { e:'🦊' }, 40, m && m.on ? 'online' : '')}<div><b>${scEsc(S.wn || scName(S.w))}</b><small>${m ? (m.on ? '<span class="sc-on">● en ligne</span>' : m.act ? 'a appris ' + scAgo(m.act) : '') : ''}</small></div><button type="button" class="x-mini" data-sc-k="who" aria-label="Sa fiche">ⓘ</button>`;
+    }
+    if(S.sig === sig) return;
+    S.sig = sig;
+    const box = document.getElementById('scMsgs'), atEnd = first || box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+    box.innerHTML = S.L.length ? S.L.map((x, i) => scMsgHtml(x, S, S.L[i - 1])).join('') + (!S.room && S.L.length && S.L[S.L.length - 1].f === scU() && S.seen >= S.L[S.L.length - 1].i ? '<p class="sc-seen">Vu ✓</p>' : '')
+      : `<div class="sc-empty"><span class="sc-empty-f" aria-hidden="true">${scFoxSvg('souky', 'wave')}</span><b>${S.room ? 'Le salon est encore calme.' : 'Dis bonjour !'}</b><small>Un message, un autocollant 🦊 ou un encouragement 👏.</small></div>`;
+    if(!S.canMsg && !S.room){ const comp = document.getElementById('scComp'); if(comp) comp.innerHTML = `<p class="sc-note center">${scEsc(S.wn || '')} ne reçoit pas de messages pour l’instant.</p>`; }
+    if(atEnd) box.scrollTop = box.scrollHeight;
+  }catch(e){ const box = document.getElementById('scMsgs'); if(box && first) box.innerHTML = scErrHtml(e); }
+}
+function scMsgHtml(x, S, prev){
+  const me = scU(), mine = x.f === me, who = S.room && !mine && (!prev || prev.f !== x.f) ? `<b class="sc-who">${scEsc(scName(x.f))}</b>` : '';
+  const day = !prev || new Date(prev.t).toDateString() !== new Date(x.t).toDateString() ? `<p class="sc-day">${new Date(x.t).toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'long' })}</p>` : '';
+  const tm = new Date(x.t).toLocaleTimeString('fr-FR', { hour:'2-digit', minute:'2-digit' });
+  const menu = `<button type="button" class="sc-mm" data-sc-mm="${x.i}" aria-label="Plus">⋯</button>`;
+  if(x.x) return day + `<div class="sc-m ${mine ? 'me' : ''} gone">${who}<i>🚫 Message effacé</i><small>${tm}</small></div>`;
+  if(x.k === 'n' || x.k === 'g') return day + `<div class="sc-sys ${x.k}"><span>${x.k === 'n' ? '👋' : '🧊'}</span> ${scEsc(x.b)} <small>${tm}</small></div>`;
+  let body;
+  if(x.k === 's') body = scStkHtml(x.b);
+  else if(x.k === 'e') body = `<span class="sc-encm" ${/[\u0600-\u06FF]/.test(x.b) ? 'dir="rtl" lang="ar"' : ''}>${scEsc(x.b)}</span>`;
+  else if(x.k === 'v') body = `<button type="button" class="sc-voice" data-sc-v="${scEsc(x.b)}" aria-label="Écouter le message vocal"><span class="sc-voice-p">▶</span><span class="sc-voice-w" aria-hidden="true">${'<i></i>'.repeat(14)}</span><small>${x.d || ''} s</small></button>`;
+  else { const t = String(x.b || ''), emo = /^(\p{Extended_Pictographic}|\uFE0F|\u200D|\s){1,8}$/u.test(t); body = `<span class="sc-txt ${emo ? 'big' : ''}" dir="auto">${scEsc(t).replace(/\n/g, '<br>')}</span>`; }
+  return day + `<div class="sc-m ${mine ? 'me' : ''} k-${x.k}" data-mi="${x.i}">${who}${body}<small>${tm}</small>${menu}</div>`;
+}
+async function scChatSend(kind, body){
+  const S = SC.chat; if(!S) return;
+  const inp = document.getElementById('scIn');
+  const k = kind || 't', b = body != null ? body : (inp ? inp.value.trim() : '');
+  if(!b) return;
+  const to = S.room ? 'room' : S.w || S.c.slice(2).split('|').find(u => u !== scU());
+  if(k === 't' && inp){ inp.value = ''; inp.style.height = 'auto'; }
+  try{
+    await scDo('msg', { op:'send', to, k, b });
+    try{ haptic('tap'); }catch(x){}
+    S.sig = ''; await scChatPull();
+  }catch(e){ if(k === 't' && inp && !inp.value) inp.value = b; scToast('Message non envoyé', e.message, '⚠️'); }
+}
+function scChatClick(e){
+  const q = e.target.closest('[data-sc-q]');
+  if(q){ const inp = document.getElementById('scIn'); if(inp){ const p = inp.selectionStart || inp.value.length; inp.value = inp.value.slice(0, p) + q.dataset.scQ + inp.value.slice(p); inp.focus(); } return; }
+  const k = e.target.closest('[data-sc-k]');
+  if(k){
+    const a = k.dataset.scK, tray = document.getElementById('scTray');
+    if(a === 'send') return scChatSend();
+    if(a === 'who'){ if(SC.chat && SC.chat.w) scMemberSheet(SC.chat.w); return; }
+    if(a === 'stk' || a === 'enc'){
+      if(!tray.hidden && tray.dataset.k === a){ tray.hidden = true; return; }
+      tray.dataset.k = a; tray.hidden = false;
+      tray.innerHTML = a === 'stk' ? `<div class="sc-stks">${SC_STK.map(s => `<button type="button" class="sc-stk-b" data-sc-stk="${s[0]}">${scStkHtml(s[0])}</button>`).join('')}</div>`
+        : `<div class="sc-enc-l">${SC_ENC.map((t, i) => `<button type="button" class="sc-enc-b" data-sc-enc="${i}" ${/[\u0600-\u06FF]/.test(t) ? 'dir="rtl" lang="ar"' : ''}>${scEsc(t)}</button>`).join('')}</div>`;
+      return;
+    }
+    if(a === 'mic') return scRecStart();
+    if(a === 'rec-send') return scRecStop(true);
+    if(a === 'rec-cancel') return scRecStop(false);
+  }
+  const st = e.target.closest('[data-sc-stk]');
+  if(st){ document.getElementById('scTray').hidden = true; return scChatSend('s', st.dataset.scStk); }
+  const en = e.target.closest('[data-sc-enc]');
+  if(en){ document.getElementById('scTray').hidden = true; return scChatSend('e', SC_ENC[+en.dataset.scEnc]); }
+  const v = e.target.closest('[data-sc-v]');
+  if(v) return scVoicePlay(v.dataset.scV, v);
+  const mm = e.target.closest('[data-sc-mm]');
+  if(mm) return scMsgMenu(+mm.dataset.scMm);
+}
+/* ⋯ sur un message : effacer (le sien, ou modérateur), signaler (celui d'un autre) */
+function scMsgMenu(i){
+  const S = SC.chat; if(!S) return;
+  const x = S.L.find(m => m.i === i); if(!x) return;
+  const mine = x.f === scU(), mod = scIsMod() && S.room;
+  const html = `<div class="sc-mmenu"><h3>${mine ? 'Ton message' : 'Message de ' + scEsc(scName(x.f))}</h3>
+    ${x.k === 't' || x.k === 'e' ? `<blockquote dir="auto">${scEsc(x.b)}</blockquote>` : ''}
+    <div class="sc-rows">${mine || mod ? '<button type="button" class="sc-row" data-mm="del">🗑️ Effacer pour tout le monde</button>' : ''}
+      ${!mine ? '<button type="button" class="sc-row" data-mm="rep">🚩 Signaler aux modérateurs</button>' : ''}
+      ${x.k === 't' ? '<button type="button" class="sc-row" data-mm="copy">📋 Copier le texte</button>' : ''}</div>
+    <div class="sc-repwhy" hidden><p class="x-p">Pourquoi ?</p><div class="x-chips">${['Pas gentil', 'Spam', 'Inapproprié', 'Autre'].map(w => `<button type="button" class="mode-chip" data-why="${w}">${w}</button>`).join('')}</div></div></div>`;
+  xSheet(html, (sh) => {
+    sh.addEventListener('click', async (e) => {
+      const b = e.target.closest('[data-mm], [data-why]'); if(!b) return;
+      try{
+        if(b.dataset.mm === 'copy'){ await navigator.clipboard.writeText(x.b); xSheetClose(); scToast('Copié', '', '📋'); return; }
+        if(b.dataset.mm === 'rep'){ sh.querySelector('.sc-repwhy').hidden = false; return; }
+        if(b.dataset.why){ await scDo('msg', { op:'report', c:S.c, i, why:b.dataset.why }); xSheetClose(); scToast('🚩 Signalement envoyé', 'Un modérateur va regarder. Merci !', '🚩'); return; }
+        if(b.dataset.mm === 'del'){ if(!b.classList.contains('warn')){ b.classList.add('warn'); b.textContent = 'Sûr ? Touche encore'; return; } await scDo('msg', { op:'del', c:S.c, i }); xSheetClose(); S.sig = ''; scChatPull(); }
+      }catch(err){ scToast('Impossible', err.message, '⚠️'); }
+    });
+  });
+}
+/* ---------- 🎤 les messages vocaux (30 secondes) ---------- */
+async function scRecStart(){
+  if(SC.rec) return;
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined'){ scToast('Pas de micro ici', 'Ce navigateur ne sait pas enregistrer de message vocal.', '🎤'); return; }
+  let stream;
+  try{ stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true } }); }
+  catch(e){ scToast('Micro refusé', 'Autorise le micro pour cette appli dans les réglages du navigateur.', '🎤'); return; }
+  const mime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus', 'audio/webm'].find(m => { try{ return MediaRecorder.isTypeSupported(m); }catch(e){ return false; } }) || '';
+  let rec; try{ rec = new MediaRecorder(stream, mime ? { mimeType:mime, audioBitsPerSecond:32000 } : undefined); }catch(e){ rec = new MediaRecorder(stream); }
+  const R = SC.rec = { rec, stream, chunks:[], t0:Date.now(), mime:rec.mimeType || mime || 'audio/webm', send:false };
+  rec.ondataavailable = (e) => { if(e.data && e.data.size) R.chunks.push(e.data); };
+  rec.onstop = () => scRecDone(R);
+  rec.start(250);
+  const bar = document.getElementById('scRec');
+  if(bar){ bar.hidden = false; bar.innerHTML = `<span class="sc-rec-dot"></span><b id="scRecT">0 s</b><span class="sc-rec-m">/ 30 s</span><button type="button" class="x-btn sm ghost" data-sc-k="rec-cancel">✕ Annuler</button><button type="button" class="x-btn sm pri" data-sc-k="rec-send">■ Envoyer</button>`; }
+  R.iv = setInterval(() => { const s = Math.floor((Date.now() - R.t0) / 1000), t = document.getElementById('scRecT'); if(t) t.textContent = s + ' s'; if(s >= 30) scRecStop(true); if(!document.getElementById('scChat')) scRecStop(false); }, 250);
+}
+function scRecStop(send){
+  const R = SC.rec; if(!R) return;
+  R.send = send; clearInterval(R.iv);
+  try{ R.rec.stop(); }catch(e){ scRecDone(R); }
+  try{ R.stream.getTracks().forEach(t => t.stop()); }catch(e){}
+  const bar = document.getElementById('scRec'); if(bar){ bar.hidden = !send; if(send) bar.innerHTML = '<span>⏳ Envoi du message vocal…</span>'; }
+}
+async function scRecDone(R){
+  if(SC.rec !== R) return;
+  SC.rec = null;
+  const bar = document.getElementById('scRec');
+  if(!R.send){ if(bar) bar.hidden = true; return; }
+  try{
+    const dur = Math.max(1, Math.min(30, Math.round((Date.now() - R.t0) / 1000)));
+    const blob = new Blob(R.chunks, { type:R.mime });
+    if(blob.size < 400) throw new Error('rien n’a été enregistré');
+    const data = await new Promise((ok, ko) => { const f = new FileReader(); f.onload = () => ok(String(f.result).split(',')[1] || ''); f.onerror = () => ko(new Error('lecture')); f.readAsDataURL(blob); });
+    if(data.length > 290000) throw new Error('message vocal trop long');
+    const S = SC.chat, to = S.room ? 'room' : S.w || S.c.slice(2).split('|').find(u => u !== scU());
+    await scDo('msg', { op:'voice', to, data, mime:R.mime, dur }, 60000);
+    S.sig = ''; await scChatPull();
+  }catch(e){ scToast('Message vocal non envoyé', e.message, '⚠️'); }
+  finally { const b = document.getElementById('scRec'); if(b) b.hidden = true; }
+}
+var SC_VOICE = { a:null, id:'', cache:{} };
+async function scVoicePlay(id, btn){
+  try{
+    if(SC_VOICE.a && SC_VOICE.id === id){ SC_VOICE.a.pause(); SC_VOICE.a = null; SC_VOICE.id = ''; document.querySelectorAll('.sc-voice.play').forEach(b => b.classList.remove('play')); return; }
+    if(SC_VOICE.a){ try{ SC_VOICE.a.pause(); }catch(e){} document.querySelectorAll('.sc-voice.play').forEach(b => b.classList.remove('play')); }
+    btn.classList.add('load');
+    let url = SC_VOICE.cache[id];
+    if(!url){
+      const j = await scDo('voice', { id }, 40000);
+      const bin = atob(j.data), u8 = new Uint8Array(bin.length); for(let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      url = SC_VOICE.cache[id] = URL.createObjectURL(new Blob([u8], { type:String(j.mime || 'audio/webm').split(';')[0] }));
+    }
+    const a = new Audio(url); SC_VOICE.a = a; SC_VOICE.id = id;
+    btn.classList.remove('load'); btn.classList.add('play');
+    a.onended = () => { btn.classList.remove('play'); if(SC_VOICE.a === a){ SC_VOICE.a = null; SC_VOICE.id = ''; } };
+    await a.play();
+  }catch(e){ btn.classList.remove('load', 'play'); scToast('Lecture impossible', e.code === 'gone' ? 'Ce message vocal n’existe plus (gardé 30 jours).' : e.message, '🎤'); }
+}
+
+/* ============ 🎯 1.0.70 : LE DÉFI DU GROUPE ET ⚔️ LES DUELS ============
+   Les questions viennent du serveur, sans les réponses : on répond aux 10, puis le serveur corrige et chronomètre.
+   (fonctions et « var » seulement) */
+async function renderScDefi(){
+  const card = xScreen(); if(!scGate(card, '🎯 Défi du groupe')) return;
+  card.innerHTML = `<div class="x-page sc-page" id="scDefi">${xHead('🎯 Défi du groupe', 'Les mêmes 10 questions pour tout le monde', 'Une seule chance par jour. La correction arrive à la fin ; le classement se fait au score, puis au temps.')}<div id="scDefiB">${scLoading()}</div></div>`;
+  card.querySelector('#scDefi').addEventListener('click', (e) => {
+    if(e.target.closest('[data-sc-play]')) renderScPlay('defi');
+    const m = e.target.closest('[data-sc-mem]'); if(m) scMemberSheet(m.dataset.scMem);
+  });
+  try{
+    const [j, B] = await Promise.all([scDo('defi', { op:'get' }), scDo('board', { per:'defi' })]);
+    const el = document.getElementById('scDefiB'); if(!el) return;
+    const fox = `<span class="sc-defi-f" aria-hidden="true">${scFoxSvg(j.st === 2 ? 'souky' : 'abdel', j.st === 2 ? 'cheer' : 'point')}</span>`;
+    let top;
+    if(!j.ready) top = `<div class="x-card sc-defi-c">${fox}<b>Bientôt prêt</b><p class="x-p">Le défi sera prêt dès que l’administrateur aura ouvert l’appli : elle envoie les questions au serveur.</p></div>`;
+    else if(j.st === 2) top = `<div class="x-card sc-defi-c done">${fox}<b>✅ Fait aujourd’hui : ${j.res.s}/10 en ${scMs(j.res.ms)}</b><p class="x-p">${B.me ? `Tu es <b>${scRankTxt(B.me.r)}</b> sur ${B.L.length}.` : ''} Un nouveau défi t’attend demain.</p><div class="x-row center"><button type="button" class="x-btn" data-sc-play="1">📋 Revoir la correction</button></div></div>`;
+    else top = `<div class="x-card sc-defi-c">${fox}<b>${j.st === 1 ? 'Tu as commencé : le chrono tourne !' : '10 questions, une seule chance'}</b><p class="x-p">Vocabulaire, définitions, phrases à compléter, conjugaison. ${j.dp ? `<b>${j.dp} points</b> par bonne réponse dans le classement du jour.` : ''}</p><div class="x-row center"><button type="button" class="x-btn pri big" data-sc-play="1">${j.st === 1 ? '▶ Continuer' : '▶ Relever le défi'}</button></div>${j.n ? `<p class="sc-note center">${j.n} membre${j.n > 1 ? 's l’ont' : ' l’a'} déjà fait.</p>` : ''}</div>`;
+    const me = scU();
+    const rows = (B.L || []).map(x => `<button type="button" class="sc-row ${x.u === me ? 'me' : ''}" data-sc-mem="${scEsc(x.u)}"><span class="sc-rk">${x.r === 1 ? '🥇' : x.r === 2 ? '🥈' : x.r === 3 ? '🥉' : x.r}</span>${scAvHtml(x.u, x.av, 34)}<span class="sc-rn">${scEsc(x.n)}${x.u === me ? ' <em>(toi)</em>' : ''}</span><b class="sc-rp">${x.s}/10 <small>${scMs(x.ms)}</small></b></button>`).join('');
+    el.innerHTML = top + `<div class="x-card"><b>🏆 Le classement du défi d’aujourd’hui</b>${rows ? `<div class="sc-rows">${rows}</div>` : (j.st === 2 ? '<p class="x-p">Tu es le premier à l’avoir fait.</p>' : '<p class="x-p">Personne ne l’a encore fait : sois le premier !</p>')}</div>`;
+  }catch(e){ const el = document.getElementById('scDefiB'); if(el) el.innerHTML = scErrHtml(e); }
+}
+/* ---------- ⚔️ les duels ---------- */
+async function renderScDuels(){
+  const card = xScreen(); if(!scGate(card, '⚔️ Duels')) return;
+  card.innerHTML = `<div class="x-page sc-page" id="scDuels">${xHead('⚔️ Duels', 'Un contre un', '10 questions, les mêmes pour vous deux. Chacun joue quand il veut, dans les 24 h. Le meilleur score gagne (puis le plus rapide).')}
+    <div class="x-row"><button type="button" class="x-btn pri" data-sc-d="new">➕ Lancer un duel</button></div><div id="scDuelL">${scLoading()}</div></div>`;
+  card.querySelector('#scDuels').addEventListener('click', scDuelsClick);
+  try{
+    const j = await scDo('duel', { op:'list' }), el = document.getElementById('scDuelL'); if(!el) return;
+    const L = j.L || [], now = scNow();
+    const todo = L.filter(x => x.st === 'open' && !x.me), wait = L.filter(x => x.st === 'open' && x.me), done = L.filter(x => x.st !== 'open').slice(0, 15);
+    const seen = xGet('scDuelSeen', []) || [];
+    const left = (x) => { const h = Math.max(0, Math.round((x.exp - now) / 3600e3)); return h >= 1 ? `encore ${h} h` : 'moins d’une heure !'; };
+    const row = (x, act) => `<div class="sc-duel ${x.win === 1 ? 'won' : x.win === -1 ? 'lost' : ''} ${x.st !== 'open' && seen.indexOf(x.id) < 0 ? 'new' : ''}">${scAvHtml(x.w, (scMember(x.w) || {}).av || { e:'🦊' }, 42)}<div class="sc-duel-t"><b>${scEsc(x.wn)}${x.re ? ' <em>(revanche)</em>' : ''}</b><small>${scDuelLine(x, left)}</small></div>${act}</div>`;
+    el.innerHTML = (todo.length ? `<h3 class="sc-h3">À toi de jouer</h3>${todo.map(x => row(x, `<button type="button" class="x-btn sm pri" data-sc-d="play" data-id="${x.id}">▶ Jouer</button>${x.mine === 'b' && !x.played ? `<button type="button" class="x-btn sm ghost" data-sc-d="no" data-id="${x.id}" aria-label="Refuser">✕</button>` : ''}`)).join('')}` : '')
+      + (wait.length ? `<h3 class="sc-h3">En attente de l’autre</h3>${wait.map(x => row(x, '<span class="sc-wait">⏳</span>')).join('')}` : '')
+      + (done.length ? `<h3 class="sc-h3">Terminés</h3>${done.map(x => row(x, `<button type="button" class="x-btn sm" data-sc-d="see" data-id="${x.id}">📋</button>${x.win === -1 || x.win === 0 ? `<button type="button" class="x-btn sm" data-sc-d="re" data-u="${scEsc(x.w)}" data-id="${x.id}">🔁 Revanche</button>` : ''}`)).join('')}` : '')
+      || `<div class="sc-empty"><span class="sc-empty-f" aria-hidden="true">${scFoxSvg('abdel', 'point')}</span><b>Pas encore de duel.</b><small>« Lancer un duel » : choisis un membre, et joue en premier.</small></div>`;
+    xSet('scDuelSeen', [...new Set(seen.concat(done.map(x => x.id)))].slice(-80));
+  }catch(e){ const el = document.getElementById('scDuelL'); if(el) el.innerHTML = scErrHtml(e); }
+}
+function scDuelLine(x, left){
+  if(x.st === 'open') return x.me ? `Ton score : ${x.me.s}/10 · ${x.played ? 'il a joué aussi…' : 'on attend son tour (' + left(x) + ')'}` : (x.played ? `${scEsc(x.wn)} a joué : à toi (${left(x)})` : `Personne n’a encore joué (${left(x)})`);
+  if(x.st === 'no') return 'Refusé';
+  const a = x.me ? x.me.s : '–', b = x.his ? x.his.s : '–';
+  if(x.st === 'exp' && !x.win) return 'Expiré : personne n’a joué à temps';
+  const sc = `<b>${a} – ${b}</b>`;
+  return x.win === 1 ? `🏆 Gagné ${sc}${x.ff ? ' (par forfait)' : ''}` : x.win === -1 ? `Perdu ${sc}${x.ff ? ' (forfait)' : ''}` : `🤝 Égalité ${sc}`;
+}
+async function scDuelsClick(e){
+  const b = e.target.closest('[data-sc-d]'); if(!b) return;
+  const a = b.dataset.scD, id = +b.dataset.id;
+  try{
+    if(a === 'new') return scPickMember('⚔️ Défier…', null, (u) => scDuelWith(u));
+    if(a === 'play' || a === 'see') return renderScPlay('duel', id);
+    if(a === 're') return scDuelWith(b.dataset.u, id);
+    if(a === 'no'){ if(!b.classList.contains('warn')){ b.classList.add('warn'); b.textContent = 'Refuser ?'; return; } await scDo('duel', { op:'no', id }); renderScDuels(); }
+  }catch(err){ scToast('Impossible', err.message, '⚠️'); }
+}
+/* défier quelqu'un : on joue tout de suite en premier */
+async function scDuelWith(u, re){
+  if(!u || u === scU()) return;
+  try{
+    const j = await scDo('duel', { op:'new', to:u, re:re || 0 });
+    xSheetClose();
+    scToast('⚔️ Duel lancé contre ' + scName(u), 'À toi de jouer en premier !', '⚔️');
+    renderScPlay('duel', j.duel.id);
+  }catch(e){
+    if(e.code === 'exists' && e.j && e.j.id){ xSheetClose(); renderScPlay('duel', e.j.id); return; }
+    scToast('Duel impossible', e.message, '⚔️');
+  }
+}
+/* ---------- ▶ le joueur : une question à la fois, pas de correction avant la fin ---------- */
+async function renderScPlay(kind, id){
+  const card = xScreen(); if(!scGate(card, kind === 'defi' ? '🎯 Défi du groupe' : '⚔️ Duel')) return;
+  card.innerHTML = `<div class="x-page sc-page sc-play" id="scPlay">${scLoading()}</div>`;
+  try{
+    const j = kind === 'defi' ? await scDo('defi', { op:'start' }) : await scDo('duel', { op:'start', id });
+    if(!document.getElementById('scPlay')) return;
+    if(j.done){ SC.play = { kind, id, qs:j.qs || [], an:(j.res && j.res.an) || [], done:1, duel:j.duel }; scPlayResult(j.res, j.duel); return; }
+    SC.play = { kind, id, qs:j.qs, an:new Array(j.qs.length).fill(-1), i:0, t0:Date.now() - (j.el || 0), duel:j.duel || null, busy:false };
+    scPlayQ();
+  }catch(e){ const el = document.getElementById('scPlay'); if(el) el.innerHTML = scErrHtml(e) + '<div class="x-row center"><button type="button" class="x-btn" onclick="xBack()">← Retour</button></div>'; }
+}
+function scPlayQ(){
+  const P = SC.play, el = document.getElementById('scPlay'); if(!P || !el) return;
+  if(P.i >= P.qs.length) return scPlaySubmit();
+  const q = P.qs[P.i], ar = (s) => /[\u0600-\u06FF]/.test(s);
+  const label = q.k === 'fa' ? 'Le sens' : q.k === 'af' ? 'Le mot français' : q.k === 'df' ? 'La définition' : q.k === 'ex' ? 'La phrase à compléter' : q.k === 'cj' ? 'La conjugaison' : 'Question';
+  el.innerHTML = `<div class="sc-play-h"><span class="cat-tag">${P.kind === 'defi' ? '🎯 Défi du groupe' : '⚔️ Duel contre ' + scEsc(P.duel ? P.duel.wn : '')}</span><span class="sc-chrono" id="scChrono">⏱ ${scMs(Date.now() - P.t0)}</span></div>
+    <div class="sc-prog" aria-hidden="true">${P.qs.map((x, i) => `<i class="${i < P.i ? 'ok' : i === P.i ? 'cur' : ''}"></i>`).join('')}</div>
+    <p class="sc-qn">${label} · question ${P.i + 1} / ${P.qs.length}</p>
+    <h2 class="sc-q" dir="auto">${scEsc(q.q)}</h2>
+    <div class="sc-opts">${q.o.map((o, k) => `<button type="button" class="sc-opt" data-o="${k}" ${ar(o) ? 'dir="rtl" lang="ar"' : 'dir="auto"'}><span class="sc-opt-k">${k + 1}</span><span>${scEsc(o)}</span></button>`).join('')}</div>
+    <div class="x-row center"><button type="button" class="x-btn sm ghost" data-o="-1">Je ne sais pas ›</button></div>
+    <p class="sc-note center">Pas de correction avant la fin : le serveur corrige et chronomètre.</p>`;
+  el.onclick = (e) => { const b = e.target.closest('[data-o]'); if(!b || P.busy) return; P.busy = true; P.an[P.i] = +b.dataset.o; b.classList.add('pick'); try{ haptic('tap'); }catch(x){} setTimeout(() => { P.busy = false; P.i++; scPlayQ(); }, 220); };
+  clearInterval(SC.playIv);
+  SC.playIv = setInterval(() => { const c = document.getElementById('scChrono'); if(!c || SC.play !== P){ clearInterval(SC.playIv); return; } c.textContent = '⏱ ' + scMs(Date.now() - P.t0); }, 500);
+}
+document.addEventListener('keydown', (e) => {
+  const P = SC.play; if(!P || P.done || !document.getElementById('scPlay') || /INPUT|TEXTAREA|SELECT/.test((e.target && e.target.tagName) || '')) return;
+  if(/^[1-4]$/.test(e.key)){ const b = document.querySelector(`#scPlay .sc-opt[data-o="${+e.key - 1}"]`); if(b){ e.preventDefault(); b.click(); } }
+});
+async function scPlaySubmit(){
+  const P = SC.play, el = document.getElementById('scPlay'); if(!P || !el) return;
+  clearInterval(SC.playIv);
+  el.innerHTML = `<div class="sc-sending">${scLoading()}<p class="x-p">Le serveur corrige…</p></div>`;
+  for(let k = 0; k < 3; k++){
+    try{
+      const j = P.kind === 'defi' ? await scDo('defi', { op:'finish', an:P.an }, 30000) : await scDo('duel', { op:'finish', id:P.id, an:P.an }, 30000);
+      P.done = 1; P.duel = j.duel || P.duel;
+      scPlayResult(j.res, j.duel);
+      setTimeout(() => scPoll({ full:true }), 800);
+      return;
+    }catch(e){
+      if(e.code !== 'net' && e.code !== 'offline'){ el.innerHTML = scErrHtml(e); return; }
+      await new Promise(r => setTimeout(r, 2500));
+    }
+  }
+  el.innerHTML = scErrHtml(new Error('pas de connexion avec le serveur')) + '<div class="x-row center"><button type="button" class="x-btn pri" id="scRetry">↻ Réessayer d’envoyer mes réponses</button></div>';
+  document.getElementById('scRetry').addEventListener('click', scPlaySubmit);
+}
+function scPlayResult(res, duel){
+  const P = SC.play, el = document.getElementById('scPlay'); if(!P || !el || !res) return;
+  const s = res.s, ms = res.ms, good = s >= 8, mid = s >= 5;
+  let head, sub = '';
+  if(P.kind === 'defi'){ head = `${s}/10 en ${scMs(ms)}`; sub = res.r ? `Tu es <b>${scRankTxt(res.r)}</b> sur ${res.of} au défi d’aujourd’hui${res.pts ? ` · +${res.pts} points` : ''}.` : ''; }
+  else {
+    const d = duel || P.duel || {};
+    head = `${s}/10 en ${scMs(ms)}`;
+    if(d.st === 'open') sub = `⏳ On attend ${scEsc(d.wn)} : tu auras le résultat dès qu’il aura joué.`;
+    else if(d.win === 1) sub = `🏆 Tu gagnes ${s} – ${d.his ? d.his.s : '–'} contre ${scEsc(d.wn)} !`;
+    else if(d.win === -1) sub = `${scEsc(d.wn)} gagne ${d.his ? d.his.s : '–'} – ${s}. Une revanche ?`;
+    else sub = `🤝 Égalité avec ${scEsc(d.wn)}.`;
+  }
+  const corr = (P.qs || []).map((q, i) => { const mine = (res.an || [])[i], a = (res.a || [])[i], ok = mine === a, ar = (t) => /[\u0600-\u06FF]/.test(t) ? 'dir="rtl" lang="ar"' : 'dir="auto"';
+    return `<li class="${ok ? 'ok' : 'ko'}"><span class="sc-c-i">${ok ? '✓' : '✗'}</span><div><p dir="auto">${scEsc(q.q)}</p>${ok ? `<b ${ar(q.o[a] || '')}>${scEsc(q.o[a] || '')}</b>` : `<small>${mine >= 0 ? `Ta réponse : <s ${ar(q.o[mine] || '')}>${scEsc(q.o[mine] || '')}</s> · ` : 'Pas de réponse · '}la bonne : <b ${ar(q.o[a] || '')}>${scEsc(q.o[a] || '')}</b></small>`}</div></li>`; }).join('');
+  const d = duel || P.duel || {};
+  el.innerHTML = `<div class="sc-res"><span class="sc-res-f" aria-hidden="true">${scFoxSvg(good ? 'souky' : 'abdel', good ? 'cheer' : mid ? 'wave' : 'think')}</span><span class="cat-tag">${P.kind === 'defi' ? '🎯 Défi du groupe' : '⚔️ Duel contre ' + scEsc(d.wn || '')}</span><h2>${head}</h2><p class="x-p">${sub}</p>
+    <div class="x-row center">${P.kind === 'defi' ? '<button type="button" class="x-btn pri" data-sc-r="defi">🏆 Le classement du défi</button>' : `<button type="button" class="x-btn pri" data-sc-r="duels">⚔️ Mes duels</button>${d.st && d.st !== 'open' && d.win !== 1 ? `<button type="button" class="x-btn" data-sc-r="re">🔁 Revanche</button>` : ''}`}<button type="button" class="x-btn ghost" data-sc-r="hub">🏆 Compétition</button></div></div>
+    <div class="x-card"><b>📋 La correction</b><ol class="sc-corr">${corr}</ol></div>`;
+  el.onclick = (e) => { const b = e.target.closest('[data-sc-r]'); if(!b) return; const a = b.dataset.scR; if(a === 'defi') renderScDefi(); else if(a === 'duels') renderScDuels(); else if(a === 're') scDuelWith(d.w, d.id); else renderScHub('d'); };
+  if(good && !P.seenConf){ P.seenConf = 1; try{ launchConfetti(); playUnlockSound(); }catch(x){} }
+}
+
+/* ============ 🔍 1.0.71 : LA LOUPE — toucher un mot sur une image ============
+   Sors la loupe (l'onglet 🔍 au bord droit de l'écran, ou Alt+L sur ordinateur), puis touche un mot :
+   • sur une image de l'appli (une question de QCM, une fiche, un texte de la Tablette, une vidéo en pause…) :
+     l'image est lue sur l'appareil (OCR) et le mot touché est retrouvé ;
+   • sur un texte : directement.
+   Ou ouvre une photo, une capture d'écran, une image collée (Ctrl+V), partagée depuis le téléphone, ou une fenêtre du PC :
+   chaque mot de l'image devient touchable. La bulle donne le sens, l'arabe, « ➕ Ajouter à mes mots » avec la phrase,
+   et « 🌐 Traduire la phrase » ; glisser sur plusieurs mots (ou « 🖍️ Plusieurs mots ») = la traduction du passage. */
+var LP = { arm:false, ocrP:null, idleT:0, onLog:null, cache:new Map(), wm:null, job:null, v:null, last:null, fabNoClick:0, fabLong:0 };
+var LP_ICON = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.4" cy="10.4" r="6.3" fill="rgba(255,255,255,.2)" stroke="currentColor" stroke-width="2.4"/><path d="M15.1 15.1 20.2 20.2" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M7.6 9.4c.5-1.3 1.6-2.1 3-2.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".85"/></svg>';
+var LP_IC = {
+  camera:'<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>',
+  image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
+  paste:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M9 14h6M9 18h4"/>',
+  monitor:'<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
+  x:'<path d="M18 6 6 18M6 6l12 12"/>',
+  expand:'<path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>',
+  rotate:'<path d="M21 12a9 9 0 1 1-9-9c2.5 0 4.9 1 6.7 2.7L21 8"/><path d="M21 3v5h-5"/>',
+  text:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7z"/><path d="M14 2v5h5M16 13H8M16 17H8M10 9H8"/>',
+  under:'<path d="M6 4v6a6 6 0 0 0 12 0V4M4 20h16"/>',
+  tap:'<path d="m9 9 5 12 1.8-5.2L21 14z"/><path d="M7.2 2.2 8 5.1M5.1 8l-2.9-.8M14 4.1 12 6M6 12l-1.9 2"/>',
+  marker:'<path d="m9 11-6 6v3h9l3-3"/><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"/>',
+  minus:'<path d="M5 12h14"/>', plus:'<path d="M5 12h14M12 5v14"/>',
+  prev:'<path d="M19 20 9 12l10-8z"/><path d="M5 19V5"/>', next:'<path d="m5 4 10 8-10 8z"/><path d="M19 5v14"/>',
+  play:'<path d="M7 4.5v15a1 1 0 0 0 1.5.86l12-7.5a1 1 0 0 0 0-1.72l-12-7.5A1 1 0 0 0 7 4.5z" fill="currentColor"/>',
+  pause:'<rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/>',
+  back:'<path d="M3 12a9 9 0 1 0 9-9 9.8 9.8 0 0 0-6.7 2.7L3 8"/><path d="M3 3v5h5"/>', fwd:'<path d="M21 12a9 9 0 1 1-9-9 9.8 9.8 0 0 1 6.7 2.7L21 8"/><path d="M21 3v5h-5"/>',
+  loop:'<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  full:'<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>',
+  unfull:'<path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/>',
+  speed:'<path d="m12 14 4-4"/><path d="M3.3 19a10 10 0 1 1 17.4 0"/>'
+};
+function lpIc(n, s){ return `<svg class="lp-ic" viewBox="0 0 24 24" width="${s || 20}" height="${s || 20}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LP_IC[n] || ''}</svg>`; }
+function lpKey(id){ return nsKey('lp') + '|' + id; }
+function lpLang(){ return String(xDev('lp.lang', 'fra') || 'fra'); }
+function lpPhone(){ return /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '') || (navigator.maxTouchPoints > 1 && window.innerWidth < 900); }
+function lpCanScreen(){ return !!(navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) && !/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || ''); }
+
+/* ---------- 🔎 la lecture du texte (le moteur de la Tablette : PaddleOCR, sinon Tesseract) ---------- */
+function lpEngine(){
+  if(LP.ocrP) return LP.ocrP;
+  const log = (m) => { try{ if(LP.onLog) LP.onLog(m); }catch(e){} };
+  LP.ocrP = (window.__lpOcrFactory ? Promise.resolve(window.__lpOcrFactory(log)) : tbOcrWorker(lpLang(), log)).catch(e => { LP.ocrP = null; throw e; });
+  return LP.ocrP;
+}
+async function lpRecognize(cv, onLog){
+  LP.onLog = onLog || null; clearTimeout(LP.idleT);
+  try{
+    const eng = await lpEngine();
+    const r = await eng.recognize(cv);
+    return lpParse(r && r.data, cv.width, cv.height);
+  } finally {
+    LP.onLog = null; clearTimeout(LP.idleT);
+    LP.idleT = setTimeout(() => { const p = LP.ocrP; LP.ocrP = null; if(p) p.then(x => { try{ x.terminate(); }catch(e){} }, () => {}); }, 150000);
+  }
+}
+/* le résultat (au format de Tesseract) → les mots et leur cadre, les lignes, les paragraphes et leur texte
+   (les mots coupés en fin de ligne sont recollés : « chevron- / né » → « chevronné ») */
+function lpParse(d, W, H){
+  const R = { W, H, words:[], lines:[], paras:[] };
+  const paras = (d && Array.isArray(d.paragraphs) && d.paragraphs.length) ? d.paragraphs : [{ lines:(d && Array.isArray(d.lines)) ? d.lines : [] }];
+  paras.forEach(p => {
+    const pi = R.paras.length, P = { lines:[], text:'' };
+    (p.lines || []).forEach(l => {
+      const ws = (l.words || []).filter(w => w && w.bbox && String(w.text || '').trim() && !(w.confidence != null && w.confidence < 12));
+      if(!ws.length) return;
+      const li = R.lines.length, L = { w:[], pi };
+      ws.forEach(w => { const b = w.bbox; L.w.push(R.words.length); R.words.push({ t:String(w.text).replace(/\s+/g, ' ').trim(), x0:b.x0, y0:b.y0, x1:b.x1, y1:b.y1, li, pi }); });
+      R.lines.push(L); P.lines.push(li);
+    });
+    if(P.lines.length) R.paras.push(P);
+  });
+  if(!R.words.length && d && Array.isArray(d.words) && d.words.length){   // seulement des mots : une ligne par rangée
+    const P = { lines:[], text:'' }, L = { w:[], pi:0 };
+    d.words.filter(w => w && w.bbox && String(w.text || '').trim()).forEach(w => { const b = w.bbox; L.w.push(R.words.length); R.words.push({ t:String(w.text).trim(), x0:b.x0, y0:b.y0, x1:b.x1, y1:b.y1, li:0, pi:0 }); });
+    if(L.w.length){ R.lines.push(L); P.lines.push(0); R.paras.push(P); }
+  }
+  R.paras.forEach(P => {
+    let t = '', prevLast = -1;
+    P.lines.forEach((li, k) => {
+      R.lines[li].w.forEach((wi, j) => {
+        const w = R.words[wi];
+        if(t){
+          if(j === 0 && k > 0 && prevLast >= 0){
+            const hj = (typeof tbHyJoin === 'function') ? tbHyJoin(t, w.t) : '';
+            if(hj === 'join'){ t = t.slice(0, -1); R.words[prevLast].z = t.length; R.words[prevLast].j = wi; w.j = prevLast; }
+            else if(hj === 'keep'){ R.words[prevLast].j = wi; w.j = prevLast; w.jk = R.words[prevLast].jk = 1; }   // « grand- / mère » → « grand-mère »
+            else t += ' ';
+          } else t += ' ';
+        }
+        w.a = t.length; t += w.t; w.z = t.length;
+      });
+      const L = R.lines[li]; prevLast = L.w[L.w.length - 1];
+    });
+    P.text = t;
+  });
+  return R;
+}
+/* le mot touché (et son morceau sur l'autre ligne, s'il était coupé), sans la ponctuation autour */
+function lpWord(R, i){
+  const w = R.words[i]; if(!w) return '';
+  let t = w.t;
+  if(w.j != null){ const o = R.words[w.j], a = w.j > i ? w : o, b = w.j > i ? o : w; t = (w.jk ? a.t : a.t.replace(/[-‐‑]$/, '')) + b.t; }
+  return t.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+}
+function lpSentBounds(s){
+  const out = []; let a = 0;
+  for(let i = 0; i < s.length; i++){
+    if(/[.!?…]/.test(s[i])){
+      let j = i; while(j + 1 < s.length && /[.!?…»"”')\]]/.test(s[j + 1])) j++;
+      if(j + 1 >= s.length || /\s/.test(s[j + 1])){ out.push([a, j + 1]); a = j + 1; i = j; }
+    }
+  }
+  if(a < s.length) out.push([a, s.length]);
+  return out;
+}
+/* la phrase autour d'un mot (au plus 400 signes : un morceau autour du mot) */
+function lpSentAround(s, a, z){
+  s = String(s || ''); if(!s) return '';
+  const b = lpSentBounds(s).find(([p, q]) => a >= p && a < q) || [0, s.length];
+  let p = b[0], q = b[1];
+  if(q - p > 400){ p = Math.max(p, a - 180); q = Math.min(q, z + 180); }
+  let t = s.slice(p, q).replace(/\s+/g, ' ').trim();
+  if(p > b[0]) t = '…' + t.replace(/^\S*\s/, '');
+  if(q < b[1]) t = t.replace(/\s\S*$/, '') + '…';
+  return t;
+}
+function lpSentence(R, i){ const w = R.words[i]; if(!w) return ''; const P = R.paras[R.lines[w.li].pi]; return P ? lpSentAround(P.text, w.a, w.z) : ''; }
+/* le texte d'un passage : du mot a au mot b (dans l'ordre de lecture) */
+function lpRangeText(R, a, b){
+  if(a > b){ const t = a; a = b; b = t; }
+  const wa = R.words[a], wb = R.words[b]; if(!wa || !wb) return '';
+  const pa = R.lines[wa.li].pi, pb = R.lines[wb.li].pi, out = [];
+  for(let k = pa; k <= pb; k++){ const P = R.paras[k]; if(!P) continue; out.push(P.text.slice(k === pa ? wa.a : 0, k === pb ? wb.z : P.text.length)); }
+  return out.join(' ').replace(/\s+/g, ' ').trim();
+}
+/* quel mot est sous le doigt (x, y en pixels de l'image lue) */
+function lpHit(R, x, y){
+  let best = -1, bd = Infinity, bc = Infinity;
+  R.words.forEach((w, i) => {
+    if(!/[\p{L}\p{N}]/u.test(w.t)) return;                                       // « ! », « — » : pas un mot
+    const h = Math.max(4, w.y1 - w.y0), pad = Math.max(2, h * 0.18);
+    const dx = x < w.x0 - pad ? w.x0 - pad - x : (x > w.x1 + pad ? x - w.x1 - pad : 0);
+    const dy = y < w.y0 - pad ? w.y0 - pad - y : (y > w.y1 + pad ? y - w.y1 - pad : 0);
+    const d = Math.hypot(dx, dy), c = Math.hypot(x - (w.x0 + w.x1) / 2, (y - (w.y0 + w.y1) / 2) * 2);
+    if(d < bd - 0.01 || (Math.abs(d - bd) <= 0.01 && c < bc)){ bd = d; bc = c; best = i; }
+  });
+  if(best < 0) return -1;
+  const w = R.words[best];
+  return bd <= Math.max(6, (w.y1 - w.y0) * 0.75) ? best : -1;
+}
+
+/* ---------- 🖼️ une image de l'appli → un dessin qu'on peut lire ---------- */
+function lpNat(el){
+  if(el.tagName === 'IMG') return [el.naturalWidth, el.naturalHeight];
+  if(el.tagName === 'VIDEO') return [el.videoWidth, el.videoHeight];
+  return [el.width, el.height];
+}
+function lpDraw(src, nw, nh){
+  const big = Math.max(nw, nh), sc = big < 800 ? Math.min(2, 1300 / big) : Math.min(1, 2400 / big);
+  const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(nw * sc)); c.height = Math.max(1, Math.round(nh * sc));
+  const cx = c.getContext('2d', { willReadFrequently:true });
+  cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height);
+  cx.imageSmoothingEnabled = true; try{ cx.imageSmoothingQuality = 'high'; }catch(e){}
+  cx.drawImage(src, 0, 0, c.width, c.height);
+  cx.getImageData(0, 0, 1, 1);                                   // ⚠️ l'image d'un autre site : lecture interdite (SecurityError)
+  return c;
+}
+async function lpGrab(el){
+  const [nw, nh] = lpNat(el);
+  if(!(nw > 12 && nh > 12)) throw Object.assign(new Error("cette image est vide ou pas encore chargée"), { code:'empty' });
+  try{ return { cv:lpDraw(el, nw, nh), nw, nh }; }
+  catch(e){
+    if(el.tagName !== 'IMG') throw Object.assign(new Error('cors'), { code:'cors' });
+    try{
+      const r = await fetch(el.currentSrc || el.src, { mode:'cors', credentials:'omit' }); if(!r.ok) throw new Error('http');
+      const bm = await createImageBitmap(await r.blob());
+      const cv = lpDraw(bm, nw, nh); try{ bm.close(); }catch(x){}
+      return { cv, nw, nh };
+    }catch(x){ throw Object.assign(new Error('cors'), { code:'cors' }); }
+  }
+}
+function lpCacheKey(el){
+  const [nw, nh] = lpNat(el);
+  if(el.tagName === 'IMG') return 'i|' + (el.currentSrc || el.src) + '|' + nw + 'x' + nh;
+  if(el.tagName === 'VIDEO') return 'v|' + (el.currentSrc || el.src) + '|' + (el.currentTime || 0).toFixed(2) + '|' + nw + 'x' + nh;
+  return '';
+}
+/* lire une image de l'appli (gardé en mémoire : la toucher encore est immédiat) */
+function lpElOcr(el, onLog){
+  const k = lpCacheKey(el);
+  if(k){ const c = LP.cache.get(k); if(c){ LP.cache.delete(k); LP.cache.set(k, c); return c; } }
+  else { if(!LP.wm && typeof WeakMap !== 'undefined') LP.wm = new WeakMap(); const c = LP.wm && LP.wm.get(el); if(c && c.w === el.width && c.h === el.height && Date.now() - c.at < 45000) return c.p; }
+  const p = (async () => { const g = await lpGrab(el); const R = await lpRecognize(g.cv, onLog); R.nw = g.nw; R.nh = g.nh; R.cv = g.cv; return R; })();
+  if(k){ LP.cache.set(k, p); while(LP.cache.size > 24) LP.cache.delete(LP.cache.keys().next().value); p.catch(() => LP.cache.delete(k)); }
+  else if(LP.wm){ LP.wm.set(el, { w:el.width, h:el.height, at:Date.now(), p }); p.catch(() => LP.wm.delete(el)); }
+  return p;
+}
+/* où l'image est vraiment dessinée à l'écran (object-fit, bordures, marges intérieures) */
+function lpPos(v, free){ v = String(v || '50%'); if(/%$/.test(v)) return free * parseFloat(v) / 100; if(/px$/.test(v)) return parseFloat(v); if(v === 'left' || v === 'top') return 0; if(v === 'right' || v === 'bottom') return free; return free / 2; }
+function lpBox(el, nw, nh){
+  const r = el.getBoundingClientRect(), cs = getComputedStyle(el), n = (v) => parseFloat(v) || 0;
+  const l = n(cs.borderLeftWidth) + n(cs.paddingLeft), t = n(cs.borderTopWidth) + n(cs.paddingTop);
+  const cw = r.width - l - n(cs.borderRightWidth) - n(cs.paddingRight), ch = r.height - t - n(cs.borderBottomWidth) - n(cs.paddingBottom);
+  const x = r.left + l, y = r.top + t, fit = cs.objectFit || 'fill';
+  if(!(nw > 0 && nh > 0) || fit === 'fill' || !fit) return { x, y, w:cw, h:ch };
+  let s = fit === 'cover' ? Math.max(cw / nw, ch / nh) : fit === 'none' ? 1 : Math.min(cw / nw, ch / nh);
+  if(fit === 'scale-down') s = Math.min(1, s);
+  const dw = nw * s, dh = nh * s, pos = String(cs.objectPosition || '50% 50%').split(/\s+/);
+  return { x:x + lpPos(pos[0], cw - dw), y:y + lpPos(pos[1] || '50%', ch - dh), w:dw, h:dh };
+}
+function lpRect(x0, y0, x1, y1){ return { left:x0, top:y0, right:x1, bottom:y1, width:x1 - x0, height:y1 - y0, x:x0, y:y0 }; }
+function lpRectOf(R, i, box){ const w = R.words[i]; return lpRect(box.x + w.x0 / R.W * box.w, box.y + w.y0 / R.H * box.h, box.x + w.x1 / R.W * box.w, box.y + w.y1 / R.H * box.h); }
+
+/* ---------- ✨ les petits signes à l'écran ---------- */
+function lpMark(rect){
+  const d = document.createElement('div'); d.className = 'lp-hl lp-ui';
+  d.style.cssText = `left:${Math.round(rect.left - 3)}px;top:${Math.round(rect.top - 3)}px;width:${Math.round(rect.width + 6)}px;height:${Math.round(rect.height + 6)}px`;
+  document.body.appendChild(d); return d;
+}
+function lpUnmark(){ document.querySelectorAll('.lp-hl').forEach(x => x.remove()); document.querySelectorAll('.lp-w.on').forEach(x => x.classList.remove('on')); }
+function lpRing(x, y, kind){
+  const d = document.createElement('div'); d.className = 'lp-ring lp-ui ' + (kind || '');
+  d.style.left = Math.round(x) + 'px'; d.style.top = Math.round(y) + 'px';
+  document.body.appendChild(d);
+  if(kind === 'no') setTimeout(() => d.remove(), 900);
+  return d;
+}
+function lpFlash(R, box){
+  document.querySelectorAll('.lp-flash').forEach(x => x.remove());
+  const d = document.createElement('div'); d.className = 'lp-flash lp-ui';
+  d.style.cssText = `left:${Math.round(box.x)}px;top:${Math.round(box.y)}px;width:${Math.round(box.w)}px;height:${Math.round(box.h)}px`;
+  d.innerHTML = R.words.slice(0, 900).map(w => `<i style="left:${(w.x0 / R.W * 100).toFixed(2)}%;top:${(w.y0 / R.H * 100).toFixed(2)}%;width:${((w.x1 - w.x0) / R.W * 100).toFixed(2)}%;height:${((w.y1 - w.y0) / R.H * 100).toFixed(2)}%"></i>`).join('');
+  document.body.appendChild(d);
+  setTimeout(() => d.classList.add('out'), 1300); setTimeout(() => d.remove(), 1800);
+}
+
+/* ---------- 🔍 la loupe sortie : toucher un mot n'importe où dans l'appli ---------- */
+function lpArm(on){
+  on = on == null ? !LP.arm : !!on;
+  if(on === LP.arm){ if(on) lpBarMsg(''); return; }
+  LP.arm = on;
+  document.body.classList.toggle('lp-arm', on);
+  const fab = document.getElementById('lpFab'); if(fab){ fab.classList.toggle('on', on); fab.setAttribute('aria-pressed', String(on)); }
+  if(on){ lpBar(); try{ haptic('light'); }catch(e){} }
+  else {
+    const b = document.getElementById('lpBar'); if(b){ b.classList.add('out'); setTimeout(() => b.remove(), 230); }
+    lpUnmark(); LP.job = null; document.querySelectorAll('.lp-ring').forEach(x => x.remove());
+  }
+}
+function lpBar(){
+  let b = document.getElementById('lpBar'); if(b){ b.classList.remove('out'); lpBarMsg(''); return b; }
+  b = document.createElement('div'); b.id = 'lpBar'; b.className = 'lp-bar lp-ui'; b.setAttribute('role', 'toolbar'); b.setAttribute('aria-label', 'La loupe');
+  b.innerHTML = `<span class="lp-bar-ic">${LP_ICON}</span><span class="lp-bar-t" id="lpBarT" aria-live="polite"></span>
+    <span class="lp-bar-b no-lud">
+      <button type="button" data-lp="big" id="lpBarBig" hidden title="Voir l'image en grand">${lpIc('expand')}<span>En grand</span></button>
+      <button type="button" data-lp="photo" title="Prendre une photo">${lpIc('camera')}<span>Photo</span></button>
+      <button type="button" data-lp="file" title="Ouvrir une image">${lpIc('image')}<span>Image</span></button>
+      <button type="button" data-lp="paste" title="Coller une image (Ctrl+V)">${lpIc('paste')}<span>Coller</span></button>
+      ${lpCanScreen() ? `<button type="button" data-lp="screen" title="Prendre une fenêtre du PC en photo">${lpIc('monitor')}<span>Écran</span></button>` : ''}
+      <button type="button" class="lp-bar-x" data-lp="x" aria-label="Ranger la loupe" title="Ranger la loupe (Échap)">${lpIc('x')}</button>
+    </span>`;
+  document.body.appendChild(b);
+  lpBarMsg('');
+  return b;
+}
+function lpBarMsg(t){
+  const el = document.getElementById('lpBarT'); if(!el) return;
+  el.innerHTML = t ? xEsc(t) : `<b>Loupe sortie</b> <span>· touche un mot, sur un texte ou une image</span>`;
+  el.classList.toggle('msg', !!t);
+}
+/* le doigt touche l'écran : un texte ? sinon une image, un dessin, une vidéo ? */
+function lpMediaAt(x, y, stack){
+  let m = stack.find(el => /^(IMG|CANVAS|VIDEO)$/.test(el.tagName) && !el.closest('.lp-ui'));
+  if(m) return m;
+  const L = [...document.querySelectorAll('img, canvas, video')].filter(el => { if(el.closest('.lp-ui')) return false; const r = el.getBoundingClientRect(); return r.width > 16 && r.height > 12 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom && getComputedStyle(el).visibility !== 'hidden'; });
+  return L.length ? L[L.length - 1] : null;
+}
+function lpTapAt(x, y){
+  const stack = document.elementsFromPoint(x, y).filter(el => !(el.closest && el.closest('.lp-ui, .lp-ring, .lp-hl, .lp-flash')));
+  const top = stack[0];
+  const P = wtPoint(x, y);
+  if(P && P.node && top && (top.contains(P.node) || (P.node.parentElement && P.node.parentElement.contains(top))) && lpTextTap(x, y, P)) return;
+  const m = lpMediaAt(x, y, stack);
+  if(m){ lpMediaTap(m, x, y); return; }
+  if(P && lpTextTap(x, y, P)) return;
+  lpRing(x, y, 'no'); lpBarMsg('Pas de mot ici : touche un mot, sur un texte ou une image.');
+}
+function lpTextTap(x, y, P){
+  const t = P.node.textContent, Wr = /[\p{L}\p{N}'’-]/u;
+  let a = P.off, z = P.off;
+  while(a > 0 && Wr.test(t[a - 1])) a--;
+  while(z < t.length && Wr.test(t[z])) z++;
+  if(z <= a) return false;
+  const r = document.createRange(); r.setStart(P.node, a); r.setEnd(P.node, z);
+  const rect = r.getBoundingClientRect();
+  if(x < rect.left - 4 || x > rect.right + 4 || y < rect.top - 4 || y > rect.bottom + 4) return false;
+  const word = t.slice(a, z); if(wtClean(word).length < 2 || /^\d+$/.test(wtClean(word))) return false;
+  const par = P.node.parentElement;
+  const host = (par && par.closest('p, li, td, th, h1, h2, h3, h4, h5, h6, dd, dt, blockquote, figcaption, label, button, .word-def, .word-fr, .ex-text, .def-text')) || par;
+  let sentence = '';
+  try{
+    let off = 0; const tw = document.createTreeWalker(host, NodeFilter.SHOW_TEXT); let n;
+    while((n = tw.nextNode())){ if(n === P.node) break; off += n.textContent.length; }
+    sentence = lpSentAround(host.textContent, off + a, off + z);
+  }catch(e){}
+  lpBarMsg('');
+  wtShow(word, rect, { sentence:sentence && dxFold(sentence) !== dxFold(word) ? sentence : '', src:wtSrcOf(host) || '', xs:1 });
+  try{ if(window.CSS && CSS.highlights && typeof Highlight !== 'undefined') CSS.highlights.set('wt', new Highlight(r)); }catch(e){}
+  return true;
+}
+function lpSrcTitle(el){
+  if(el.tagName === 'VIDEO' && typeof MV !== 'undefined' && MV.el === el) return (MV.title || 'Vidéo') + ' · ' + mvFmt(el.currentTime || 0);
+  const a = el.getAttribute && (el.getAttribute('alt') || el.getAttribute('title') || el.getAttribute('aria-label'));
+  if(a && a.trim()) return a.trim().slice(0, 60);
+  try{ const h = document.querySelector('#quizCard .cat-tag'); if(h) return h.textContent.trim().slice(0, 60); }catch(e){}
+  return 'Image';
+}
+async function lpMediaTap(el, x, y){
+  if(el.tagName === 'VIDEO' && !el.paused){ try{ el.pause(); }catch(e){} }
+  const job = LP.job = { el, x, y };
+  document.querySelectorAll('.lp-ring.busy').forEach(r => r.remove());
+  const ring = lpRing(x, y, 'busy');
+  lpBarMsg('🔎 Je lis l’image…');
+  let R;
+  try{ R = await lpElOcr(el, (m) => { const t = tbOcrStatus(m); if(t && LP.job === job) lpBarMsg(t); }); }
+  catch(e){
+    ring.remove(); if(LP.job !== job) return; LP.job = null;
+    lpBarMsg(e && e.code === 'cors' ? "⚠️ Cette image vient d'un autre site, qui interdit de la lire. Fais-en une capture d'écran, puis 📋 Coller." : e && e.code === 'empty' ? "⚠️ Cette image n'est pas encore chargée." : '⚠️ ' + ((e && e.message) || "l'image n'a pas pu être lue"));
+    return;
+  }
+  ring.remove();
+  if(LP.job !== job || !LP.arm) return;
+  LP.job = null;
+  if(LP.last && LP.last.R !== R) LP.last.R.cv = null;                              // (une seule grande image gardée en mémoire)
+  LP.last = { el, R };
+  const big = document.getElementById('lpBarBig'); if(big) big.hidden = false;
+  const box = lpBox(el, R.nw, R.nh);
+  const i = lpHit(R, (job.x - box.x) / box.w * R.W, (job.y - box.y) / box.h * R.H);
+  if(i < 0){
+    if(R.words.length) lpFlash(R, box);
+    lpBarMsg(R.words.length ? 'Pas de mot à cet endroit : les mots lus s’allument un instant.' : "Je n'ai trouvé aucun texte dans cette image.");
+    return;
+  }
+  lpBarMsg('');
+  const rect = lpRectOf(R, i, box);
+  wtShow(lpWord(R, i), rect, { sentence:lpSentence(R, i), src:'🔍 ' + lpSrcTitle(el), cat:'Mes images', xs:1 });
+  lpMark(rect);
+}
+function lpWinClick(e){
+  const t = e.target; if(!t || !t.closest) return;
+  const xs = t.closest('[data-wt="xsent"]');
+  if(xs && WT.el && WT.el.contains(xs)){ e.stopPropagation(); e.preventDefault(); lpXsGo(); return; }
+  const ov = t.closest('.lp-ov');
+  if(ov){ e.stopPropagation(); e.preventDefault(); lpvClick(e, ov); return; }
+  if(LP.arm && !t.closest('.lp-ui, .wt, #wtSelPill, .crs-sh-ov, .wcp-ov, .lp-vov, #lpRoot, .lx-snack')){
+    const s = window.getSelection(); if(s && !s.isCollapsed && String(s).trim()) return;            // la fin d'une sélection à la souris
+    e.stopPropagation(); e.stopImmediatePropagation(); e.preventDefault();
+    lpTapAt(e.clientX, e.clientY);
+    return;
+  }
+  const mt = typeof MV !== 'undefined' && t.closest('.mv-root .mv-text, .mv-stage .mv-text');
+  if(mt){                                                                          // 🎬 un mot des sous-titres : sa phrase, dans sa ligne
+    MV.tapAt = Date.now(); MV.tapSeg = +mt.dataset.i; MV.tapOff = -1;
+    const tw = t.closest('.tw');
+    if(tw){ let off = 0, n; const it = document.createTreeWalker(mt, NodeFilter.SHOW_TEXT); while((n = it.nextNode())){ if(tw.contains(n)) break; off += n.textContent.length; } MV.tapOff = off; }
+  }
+  if(t.closest('.lp-v .lp-text')) LP.tapAt = Date.now();
+}
+function lpArmBlock(e){
+  if(!LP.arm) return;
+  const t = e.target; if(!t || !t.closest || t.closest('.lp-ui, .wt, #wtSelPill, .crs-sh-ov, .wcp-ov, .lp-vov, #lpRoot, .lx-snack')) return;
+  e.stopPropagation();
+  if(e.type === 'mousedown' && t.closest('input, textarea, select')) e.preventDefault();          // pas de clavier qui s'ouvre
+}
+window.addEventListener('click', lpWinClick, true);
+['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchend', 'dblclick'].forEach(k => window.addEventListener(k, lpArmBlock, true));
+document.addEventListener('keydown', (e) => {
+  if(e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'l' || e.key === 'L' || e.code === 'KeyL')){
+    if(e.target && e.target.closest && e.target.closest('input, textarea, [contenteditable="true"]')) return;
+    e.preventDefault(); if(document.getElementById('lpRoot')) return; lpArm(); return;
+  }
+  if(e.key === 'Escape' && LP.arm && !WT.el){ lpArm(false); e.preventDefault(); }
+});
+/* 📋 Ctrl+V d'une image (hors d'un champ de texte) : la loupe s'ouvre dessus */
+document.addEventListener('paste', (e) => {
+  const t = e.target; if(t && t.closest && t.closest('input, textarea, [contenteditable="true"], [contenteditable=""]')) return;
+  const it = [...((e.clipboardData && e.clipboardData.items) || [])].find(x => x.kind === 'file' && /^image\//.test(x.type));
+  const f = it && it.getAsFile(); if(!f) return;
+  e.preventDefault(); lpOpenBlob(f, 'Image collée · ' + lpNow());
+});
+function lpNow(){ try{ return new Date().toLocaleString('fr-FR', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }); }catch(e){ return ''; } }
+
+/* ---------- 🌐 « Traduire la phrase » dans la bulle d'un mot (loupe, vidéos) ---------- */
+function lpXsBtn(){
+  const C = WT.ctx, box = WT.el && WT.el.querySelector('#wtAct');
+  if(!C || !C.xs || !box || !C.sentence || box.querySelector('[data-wt="xsent"]')) return;
+  if(dxFold(C.sentence) === dxFold(C.word || '') || String(C.sentence).split(/\s+/).length < 2) return;
+  box.insertAdjacentHTML('beforeend', '<button type="button" data-wt="xsent">🌐 Traduire la phrase</button>');
+}
+function lpXsGo(){
+  const C = WT.ctx; if(!C || !C.sentence) return;
+  const ctx = { sentence:C.sentence, src:C.src || '', cat:C.cat }; if(typeof C.play === 'function') ctx.play = C.play;
+  const rect = C.rect; wtPhrase(C.sentence, rect, ctx);
+}
+function lpCtxFix(ctx){
+  ctx = Object.assign({}, ctx || {});
+  if(typeof MV !== 'undefined' && MV.tapAt && Date.now() - MV.tapAt < 600){
+    MV.tapAt = 0;
+    if(!ctx.src || /^📝/u.test(ctx.src)) ctx.src = mvSrc();
+    const sg = MV.segs[MV.tapSeg];
+    if(sg && !ctx.phrase){ ctx.sentence = MV.tapOff >= 0 ? lpSentAround(sg.x, MV.tapOff, MV.tapOff + 1) : sg.x; delete ctx.sentEl; }
+    ctx.cat = MV.kind === 'audio' ? 'Mes audios' : 'Mes vidéos'; ctx.xs = 1;
+    try{ mvPauseForBubble(); }catch(e){}
+  }
+  if(LP.tapAt && Date.now() - LP.tapAt < 600){ LP.tapAt = 0; if(!ctx.src) ctx.src = '🔍 ' + ((LP.v && LP.v.title) || 'Image'); ctx.xs = 1; }
+  const src = String(ctx.src || '');
+  if(!ctx.cat){ if(/^🔍/u.test(src)) ctx.cat = 'Mes images'; else if(/^🎬/u.test(src)) ctx.cat = 'Mes vidéos'; else if(/^🎧/u.test(src)) ctx.cat = 'Mes audios'; }
+  return ctx;
+}
+/* la bulle dans un plein écran : elle doit être dedans pour se voir */
+function lpWtAfter(){ try{ const f = document.fullscreenElement; if(f && WT.el && !f.contains(WT.el) && f !== document.documentElement) f.appendChild(WT.el); }catch(e){} }
+/* la sélection d'un texte n'importe où, quand la loupe est sortie */
+function lpSelAnywhere(){
+  const s = window.getSelection(); if(!s || !s.rangeCount || s.isCollapsed) return null;
+  const r = s.getRangeAt(0), n = r.commonAncestorContainer, el = n.nodeType === 1 ? n : n.parentElement;
+  if(!el || !el.closest || el.closest('input, textarea, [contenteditable="true"], .wt, .lp-ui, #tbReader, .tbx')) return null;
+  const x = String(s).replace(/\s+/g, ' ').trim();
+  if(!x || x.length < 2 || !/\p{L}/u.test(x)) return null;
+  const rects = r.getClientRects(), rr = rects.length ? rects[rects.length - 1] : r.getBoundingClientRect();
+  return { x:x.slice(0, 2000), rect:rr, all:r.getBoundingClientRect(), el };
+}
+(function lpWtHooks(){
+  try{
+    const s0 = wtShow; wtShow = function(word, rect, ctx){ const r = s0.call(this, word, rect, lpCtxFix(ctx)); lpXsBtn(); lpWtAfter(); return r; };
+    const p0 = wtPhrase; wtPhrase = function(text, rect, ctx){ const r = p0.call(this, text, rect, lpCtxFix(ctx)); lpWtAfter(); return r; };
+    const c0 = wtClose; wtClose = function(){ lpUnmark(); const r = c0.apply(this, arguments); try{ if(typeof mvBubbleClosed === 'function') mvBubbleClosed(); }catch(e){} return r; };
+    const a0 = wtActions; wtActions = function(){ const r = a0.apply(this, arguments); lpXsBtn(); return r; };
+    const so = wtSrcOf; wtSrcOf = function(el){
+      try{ if(el && el.closest){ if(el.closest('.mv-root, .mv-stage') && typeof mvSrc === 'function') return mvSrc(); if(el.closest('.lp-v, .lp-root')) return '🔍 ' + ((LP.v && LP.v.title) || 'Image'); } }catch(e){}
+      return so.apply(this, arguments);
+    };
+    const si = wtSelInfo; wtSelInfo = function(){ const r = si.apply(this, arguments); return r || (LP.arm ? lpSelAnywhere() : null); };
+  }catch(e){ console.warn('loupe', e); }
+  try{ if(typeof WT_SEL === 'string' && WT_SEL.indexOf('.lp-text') < 0) WT_SEL += ', .lp-text'; }catch(e){}
+})();
+
+/* ---------- 🖼️ la visionneuse : l'image en grand, ses mots touchables ---------- */
+function lpViewHtml(V){
+  return `<div class="lp-v${V.mode === 'many' ? ' many' : ''}" id="lpV">
+    <div class="lp-tb no-lud" role="toolbar" aria-label="La loupe">
+      <div class="lp-modes" role="group" aria-label="Toucher">
+        <button type="button" class="mode-chip${V.mode === 'one' ? ' active' : ''}" data-lpv="one" aria-pressed="${V.mode === 'one'}">${lpIc('tap', 16)} Un mot</button>
+        <button type="button" class="mode-chip${V.mode === 'many' ? ' active' : ''}" data-lpv="many" aria-pressed="${V.mode === 'many'}">${lpIc('marker', 16)} Plusieurs mots</button>
+      </div>
+      <span class="lp-tb-sp"></span>
+      <button type="button" class="x-mini" data-lpv="zo" aria-label="Rapetisser l'image" title="Rapetisser">${lpIc('minus', 18)}</button><span class="lp-zv" id="lpZv">100 %</span><button type="button" class="x-mini" data-lpv="zi" aria-label="Agrandir l'image" title="Agrandir (Ctrl + molette)">${lpIc('plus', 18)}</button>
+      <button type="button" class="x-mini" data-lpv="rot" title="Tourner l'image d'un quart de tour" aria-label="Tourner l'image">${lpIc('rotate', 18)}</button>
+      <button type="button" class="x-mini${V.show ? ' on' : ''}" data-lpv="box" title="Souligner les mots lus" aria-label="Souligner les mots lus" aria-pressed="${V.show}">${lpIc('under', 18)}</button>
+      <button type="button" class="x-mini" data-lpv="txt" title="Tout le texte de l'image" aria-label="Tout le texte de l'image">${lpIc('text', 18)}</button>
+    </div>
+    <div class="lp-stage" id="lpStage"><div class="lp-inner" id="lpInner"><div class="lp-ov${V.show ? ' lp-show' : ''}" id="lpOv" role="group" aria-label="Les mots de l'image"></div></div></div>
+    <div class="lp-chip" id="lpChip" aria-live="polite" hidden></div>
+    <div class="lp-txt" id="lpTxt" hidden></div>
+  </div>`;
+}
+async function lpViewMount(host, o){
+  const V = { host, title:o.title || 'Image', id:o.id || '', R:o.R || null, mode:xDev('lp.mode', 'one') === 'many' ? 'many' : 'one', zoom:1, anchor:-1, sel:null, cv:null, show:xDev('lp.boxes', true) !== false, dn:null, skip:0 };
+  LP.v = V;
+  host.innerHTML = lpViewHtml(V);
+  V.el = host.querySelector('.lp-v'); V.ov = V.el.querySelector('.lp-ov'); V.inner = V.el.querySelector('.lp-inner'); V.stage = V.el.querySelector('.lp-stage'); V.chip = V.el.querySelector('.lp-chip');
+  V.ov.__lpv = V;
+  lpvWire(V);
+  lpvChip(V, '🖼️ J’ouvre l’image…', true);
+  try{ V.cv = o.canvas || await tbImgCanvas(o.blob, 2600); }
+  catch(e){ lpvChip(V, "⚠️ Cette image n'a pas pu s'ouvrir (format inconnu ?)."); return V; }
+  if(LP.v !== V) return V;
+  V.cv.className = 'lp-cv'; V.cv.setAttribute('aria-hidden', 'true');
+  V.inner.insertBefore(V.cv, V.ov);
+  if(o.keep !== false && !V.id) lpKeep(V);
+  if(V.R && V.R.W === V.cv.width && V.R.H === V.cv.height){ lpvWords(V); lpvChip(V, `✓ ${V.R.words.length} mots : touche un mot`, false, 2200); }
+  else { V.R = null; await lpvOcr(V); }
+  return V;
+}
+function lpvChip(V, t, busy, ms){
+  const c = V.chip; if(!c) return;
+  clearTimeout(V.chipT);
+  c.hidden = !t; c.classList.toggle('busy', !!busy);
+  c.innerHTML = t ? (busy ? '<i class="lp-spin"></i>' : '') + xEsc(t) : '';
+  if(t && ms) V.chipT = setTimeout(() => { if(c.isConnected) c.hidden = true; }, ms);
+}
+async function lpvOcr(V){
+  lpvChip(V, '🔎 Je lis le texte de l’image…', true);
+  try{
+    const R = await lpRecognize(V.cv, (m) => { const t = tbOcrStatus(m); if(t && LP.v === V) lpvChip(V, t, true); });
+    if(LP.v !== V) return;
+    V.R = R; lpvWords(V);
+    lpvChip(V, R.words.length ? `✓ ${R.words.length} mot${R.words.length > 1 ? 's' : ''} lu${R.words.length > 1 ? 's' : ''} : touche un mot` : "⚠️ Je n'ai trouvé aucun texte dans cette image (essaie ⟳ si elle est de travers).", false, R.words.length ? 2800 : 0);
+    if(V.id) lpSaveOcr(V.id, R);
+  }catch(e){ if(LP.v === V) lpvChip(V, '⚠️ ' + ((e && e.message) || "le lecteur de texte n'a pas pu se charger")); }
+}
+function lpvWords(V){
+  const R = V.R; if(!R) return;
+  V.ov.innerHTML = R.words.map((w, i) => `<span class="lp-w" data-i="${i}" role="button" aria-label="${tbAttr(lpWord(R, i))}" style="left:${(w.x0 / R.W * 100).toFixed(3)}%;top:${(w.y0 / R.H * 100).toFixed(3)}%;width:${((w.x1 - w.x0) / R.W * 100).toFixed(3)}%;height:${((w.y1 - w.y0) / R.H * 100).toFixed(3)}%"></span>`).join('');
+  V.ov.classList.remove('lp-sweep'); void V.ov.offsetWidth; V.ov.classList.add('lp-sweep');
+  setTimeout(() => V.ov.classList.remove('lp-sweep'), 1600);
+  const tx = V.el.querySelector('#lpTxt'); if(tx && !tx.hidden) lpvText(V);
+}
+function lpvSpan(V, i){ return V.ov.querySelector(`.lp-w[data-i="${i}"]`); }
+function lpvWord(V, i){
+  const s = lpvSpan(V, i); if(!s || !V.R) return;
+  wtShow(lpWord(V.R, i), s.getBoundingClientRect(), { sentence:lpSentence(V.R, i), src:'🔍 ' + V.title, cat:'Mes images', xs:1 });
+  s.classList.add('on'); const j = V.R.words[i].j; if(j != null){ const o = lpvSpan(V, j); if(o) o.classList.add('on'); }
+}
+function lpvPhrase(V, a, b){
+  if(a > b){ const t = a; a = b; b = t; }
+  const R = V.R, text = lpRangeText(R, a, b); if(!text) return;
+  const sp = []; for(let k = a; k <= b; k++){ const s = lpvSpan(V, k); if(s) sp.push(s); }
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  sp.forEach(s => { const r = s.getBoundingClientRect(); x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom); });
+  const sa = lpSentence(R, a), ctx = { src:'🔍 ' + V.title, cat:'Mes images' };
+  if(sa && sa === lpSentence(R, b)) ctx.sentence = sa;
+  wtPhrase(text, lpRect(x0, y0, x1, y1), ctx);
+  sp.forEach(s => s.classList.add('on'));
+}
+function lpvSel(V, a, b){
+  V.ov.querySelectorAll('.lp-w.sel').forEach(s => s.classList.remove('sel'));
+  if(a < 0){ V.sel = null; return; }
+  V.sel = [Math.min(a, b), Math.max(a, b)];
+  for(let k = V.sel[0]; k <= V.sel[1]; k++){ const s = lpvSpan(V, k); if(s) s.classList.add('sel'); }
+}
+function lpvAnchor(V, i){
+  V.ov.querySelectorAll('.lp-w.anc').forEach(s => s.classList.remove('anc'));
+  V.anchor = i;
+  if(i >= 0){ const s = lpvSpan(V, i); if(s) s.classList.add('anc'); lpvChip(V, `« ${lpWord(V.R, i)} »… touche maintenant le dernier mot du passage`); }
+  else if(V.chip && /dernier mot/.test(V.chip.textContent)) lpvChip(V, '');
+}
+function lpvClick(e, ov){
+  const V = (ov && ov.__lpv) || LP.v; if(!V || !V.R || !V.ov || !V.ov.contains(e.target)) return;
+  LP.v = V;
+  if(V.skip && Date.now() - V.skip < 650){ V.skip = 0; return; }
+  const s = e.target.closest('.lp-w');
+  if(!s){ if(WT.el) wtClose(); lpvAnchor(V, -1); return; }
+  const i = +s.dataset.i;
+  if(V.mode === 'many'){
+    if(V.anchor < 0){ if(WT.el) wtClose(); lpvAnchor(V, i); return; }
+    const a = V.anchor; lpvAnchor(V, -1);
+    if(a === i) lpvWord(V, i); else lpvPhrase(V, a, i);
+    return;
+  }
+  lpvWord(V, i);
+}
+function lpvZoom(V, z, cx, cy){
+  z = Math.max(1, Math.min(5, Math.round(z * 4) / 4));
+  const st = V.stage, r = V.inner.getBoundingClientRect(), sr = st.getBoundingClientRect();
+  const fx = cx == null ? 0.5 : (cx - r.left) / Math.max(1, r.width);
+  const ax = cx == null ? sr.width / 2 : cx - sr.left;
+  V.zoom = z; V.inner.style.width = (z * 100) + '%';
+  const zv = V.el.querySelector('#lpZv'); if(zv) zv.textContent = Math.round(z * 100) + ' %';
+  requestAnimationFrame(() => { st.scrollLeft = Math.max(0, fx * V.inner.offsetWidth - ax); });
+  if(WT.el) wtClose();
+}
+function lpvRotate(V){
+  if(!V.cv) return;
+  const c = V.cv, r = document.createElement('canvas'); r.width = c.height; r.height = c.width;
+  const cx = r.getContext('2d'); cx.translate(r.width, 0); cx.rotate(Math.PI / 2); cx.drawImage(c, 0, 0);
+  r.className = 'lp-cv'; r.setAttribute('aria-hidden', 'true'); c.replaceWith(r); V.cv = r;
+  V.R = null; V.ov.innerHTML = ''; if(WT.el) wtClose();
+  if(V.id){ const id = V.id; new Promise(res => r.toBlob(res, 'image/jpeg', 0.92)).then(b => { if(b) pdvPut(lpKey(id), b); pdvDelKey(lpKey(id) + '|ocr'); }); }
+  lpvOcr(V);
+}
+function lpvText(V, toggle){
+  const box = V.el.querySelector('#lpTxt'); if(!box) return;
+  if(toggle){ box.hidden = !box.hidden; const b = V.el.querySelector('[data-lpv="txt"]'); if(b) b.classList.toggle('on', !box.hidden); V.el.classList.toggle('txt-on', !box.hidden); }
+  if(box.hidden) return;
+  const R = V.R;
+  box.innerHTML = R && R.paras.length ? `<div class="lp-txt-h"><b>📝 Le texte de l'image</b><span class="lp-txt-b">
+      <button type="button" class="x-btn sm" data-lpv="copy">📋 Copier</button><button type="button" class="x-btn sm" data-lpv="say">🔊 Écouter</button><button type="button" class="x-btn sm" data-lpv="tab">📰 Dans la Tablette</button></span></div>
+    <div class="lp-text" lang="fr">${R.paras.map(P => `<p>${escapeHtml(P.text)}</p>`).join('')}</div>
+    <p class="lp-txt-tip">Touche un mot pour son sens ; sélectionne une phrase pour la traduire.</p>` : `<p class="x-p">${R ? "Je n'ai trouvé aucun texte dans cette image." : 'Le texte arrive dès que l’image est lue…'}</p>`;
+}
+function lpvAll(V){ return V.R ? V.R.paras.map(P => P.text).join('\n') : ''; }
+function lpvWire(V){
+  V.el.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-lpv]'); if(!b) return;
+    const a = b.dataset.lpv;
+    if(a === 'one' || a === 'many'){
+      V.mode = a; xDevSet('lp.mode', a); V.el.classList.toggle('many', a === 'many'); lpvAnchor(V, -1);
+      V.el.querySelectorAll('[data-lpv="one"], [data-lpv="many"]').forEach(x => { const on = x.dataset.lpv === a; x.classList.toggle('active', on); x.setAttribute('aria-pressed', String(on)); });
+      lpvChip(V, a === 'many' ? '🖍️ Glisse le doigt sur les mots, ou touche le premier puis le dernier mot du passage' : '👆 Touche un mot : son sens et l’arabe', false, 3200);
+    }
+    else if(a === 'zi') lpvZoom(V, V.zoom + (V.zoom < 2 ? 0.5 : 1));
+    else if(a === 'zo') lpvZoom(V, V.zoom - (V.zoom <= 2 ? 0.5 : 1));
+    else if(a === 'rot') lpvRotate(V);
+    else if(a === 'box'){ V.show = !V.show; xDevSet('lp.boxes', V.show); V.ov.classList.toggle('lp-show', V.show); b.classList.toggle('on', V.show); b.setAttribute('aria-pressed', String(V.show)); }
+    else if(a === 'txt') lpvText(V, true);
+    else if(a === 'copy'){ try{ navigator.clipboard.writeText(lpvAll(V)).then(() => lexSnack('📋 Le texte est copié')); }catch(err){} }
+    else if(a === 'say'){ const t = lpvAll(V); if(t) speak(t.slice(0, 3000), 'fr-FR'); }
+    else if(a === 'tab') lpToTablette(V);
+  });
+  V.ov.addEventListener('pointerdown', (e) => {
+    const s = e.target.closest('.lp-w'); if(!s || e.button > 0) return;
+    const drag = V.mode === 'many' || e.pointerType === 'mouse';
+    V.dn = { i:+s.dataset.i, x:e.clientX, y:e.clientY, id:e.pointerId, drag, moved:false };
+    if(drag && e.pointerType === 'mouse') e.preventDefault();
+  });
+  V.ov.addEventListener('pointermove', (e) => {
+    const d = V.dn; if(!d || d.id !== e.pointerId || !d.drag) return;
+    if(!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 7) return;
+    if(!d.moved){ d.moved = true; try{ V.ov.setPointerCapture(e.pointerId); }catch(x){} }   // (la capture seulement une fois le geste commencé : un simple toucher garde son mot)
+    const el = document.elementFromPoint(e.clientX, e.clientY), s = el && el.closest && el.closest('.lp-w');
+    if(s && V.ov.contains(s)) lpvSel(V, d.i, +s.dataset.i); else if(!V.sel) lpvSel(V, d.i, d.i);
+  });
+  V.ov.addEventListener('pointerup', (e) => {
+    const d = V.dn; V.dn = null; if(!d || d.id !== e.pointerId) return;
+    if(d.moved && V.sel){ const s = V.sel; lpvSel(V, -1); lpvAnchor(V, -1); V.skip = Date.now(); if(s[0] === s[1]) lpvWord(V, s[0]); else lpvPhrase(V, s[0], s[1]); }
+  });
+  V.ov.addEventListener('pointercancel', () => { V.dn = null; lpvSel(V, -1); });
+  V.stage.addEventListener('wheel', (e) => { if(!(e.ctrlKey || e.metaKey)) return; e.preventDefault(); lpvZoom(V, V.zoom * (e.deltaY < 0 ? 1.25 : 0.8), e.clientX, e.clientY); }, { passive:false });
+}
+function lpToTablette(V){
+  const text = lpvAll(V); if(!text || typeof tbPut !== 'function') return;
+  const art = { id:'t' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), title:V.title && !/^Image( collée| reçue)?( ·|$)/.test(V.title) ? V.title : tbAutoTitle(text), text, src:'Image', at:Date.now(), pos:0, pct:0, tags:[] };
+  if(!tbPut(art)){ lexSnack('⚠️ Plus de place sur cet appareil.'); return; }
+  lexSnack('📰 Le texte de l’image est dans la Tablette', '📖 Le lire', () => renderTabletteReader(art.id), 7000);
+}
+
+/* ---------- 🕘 les dernières images (sur cet appareil) ---------- */
+function lpRecentList(){ const L = xDev(nsKey('lp.recent'), []); return Array.isArray(L) ? L : []; }
+function lpRecentSave(L){ xDevSet(nsKey('lp.recent'), L.slice(0, 12)); }
+function lpThumb(cv){
+  try{ const s = Math.min(1, 168 / Math.max(cv.width, cv.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(cv.width * s)); c.height = Math.max(1, Math.round(cv.height * s)); c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.62); }catch(e){ return ''; }
+}
+async function lpKeep(V){
+  const id = 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  V.id = id;
+  const blob = await new Promise(res => { try{ V.cv.toBlob(res, 'image/jpeg', 0.92); }catch(e){ res(null); } });
+  if(!blob || !await pdvPut(lpKey(id), blob)){ if(V.id === id) V.id = ''; return; }
+  const L = lpRecentList().filter(x => x.id !== id);
+  L.unshift({ id, t:V.title, at:Date.now(), th:lpThumb(V.cv) });
+  while(L.length > 12){ const o = L.pop(); pdvDelKey(lpKey(o.id)); pdvDelKey(lpKey(o.id) + '|ocr'); }
+  lpRecentSave(L);
+  if(V.R) lpSaveOcr(id, V.R);
+  lpRecentDraw();
+  try{ if(V.host && V.host.id === 'lpVHost' && V.el && V.el.isConnected) navRecord('renderLoupe', [id]); }catch(e){}
+}
+function lpSaveOcr(id, R){ const o = { W:R.W, H:R.H, words:R.words, lines:R.lines, paras:R.paras }; pdvPut(lpKey(id) + '|ocr', o); }
+async function lpOpenId(id){
+  const it = lpRecentList().find(x => x.id === id);
+  const host = document.getElementById('lpVHost'); if(!host) return;
+  const blob = await pdvGet(lpKey(id));
+  if(!blob){ host.innerHTML = `<div class="x-card x-warn-c">⚠️ Cette image n'est plus sur cet appareil.</div>`; lpRecentSave(lpRecentList().filter(x => x.id !== id)); lpRecentDraw(); return; }
+  const R = await pdvGet(lpKey(id) + '|ocr');
+  lpSrcCollapse(true);
+  lpViewMount(host, { blob, title:(it && it.t) || 'Image', id, R:R && R.words ? R : null, keep:false }).then(() => lpRecentDraw());
+  try{ navRecord('renderLoupe', [id]); }catch(e){}
+}
+function lpRecentDraw(){
+  const box = document.getElementById('lpRecent'); if(!box) return;
+  const L = lpRecentList();
+  box.innerHTML = L.length ? `<div class="x-h3">🕘 Tes dernières images <small>(sur cet appareil)</small></div>
+    <div class="lp-rec">${L.map(r => `<div class="lp-rec-it${LP.v && LP.v.id === r.id ? ' cur' : ''}"><button type="button" class="lp-rec-o" data-lp-open="${tbAttr(r.id)}" title="${tbAttr(r.t)}">${r.th ? `<img src="${tbAttr(r.th)}" alt="">` : '<span>🖼️</span>'}<small>${escapeHtml(String(r.t || 'Image').slice(0, 40))}</small></button><button type="button" class="lp-rec-x" data-lp-del="${tbAttr(r.id)}" aria-label="Oublier cette image">✕</button></div>`).join('')}</div>` : '';
+}
+
+/* ---------- 📷 📋 🖥️ les sources d'une image ---------- */
+function lpInput(kind){
+  const id = kind === 'photo' ? 'lpCamIn' : 'lpFileIn';
+  let i = document.getElementById(id);
+  if(!i){
+    i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.id = id; i.hidden = true; i.className = 'lp-ui';
+    if(kind === 'photo') i.setAttribute('capture', 'environment');
+    i.addEventListener('change', () => { const f = i.files && i.files[0]; i.value = ''; if(f) lpOpenBlob(f, kind === 'photo' ? 'Photo · ' + lpNow() : (f.name || 'Image').replace(/\.[a-z0-9]+$/i, '')); });
+    document.body.appendChild(i);
+  }
+  return i;
+}
+async function lpPaste(){
+  try{
+    if(navigator.clipboard && navigator.clipboard.read){
+      const items = await navigator.clipboard.read();
+      for(const it of items){ const ty = (it.types || []).find(t => /^image\//.test(t)); if(ty){ lpOpenBlob(await it.getType(ty), 'Image collée · ' + lpNow()); return; } }
+      xToast('Pas d’image à coller', "Copie d'abord une image (ou fais une capture d'écran), puis réessaie.", '📋');
+      return;
+    }
+  }catch(e){}
+  xToast('Colle avec le clavier', "Appuie sur Ctrl+V (⌘+V sur Mac) : l'image s'ouvre dans la loupe.", '📋');
+}
+async function lpScreen(){
+  if(!lpCanScreen()){ xToast('Pas possible ici', "Prendre l'écran en photo marche sur ordinateur (Chrome, Edge).", '🖥️'); return; }
+  let st = null;
+  try{ st = await navigator.mediaDevices.getDisplayMedia({ video:true, audio:false }); }catch(e){ return; }    // annulé
+  try{
+    const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.srcObject = st;
+    await v.play(); await new Promise(r => setTimeout(r, 400));
+    const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
+    c.getContext('2d').drawImage(v, 0, 0);
+    lpOpenCanvas(c, "Capture d'écran · " + lpNow());
+  }catch(e){ xToast('Capture impossible', String(e && e.message || e).slice(0, 120), '🖥️'); }
+  finally{ try{ st.getTracks().forEach(t => t.stop()); }catch(e){} }
+}
+function lpAction(a){
+  if(a === 'x'){ lpArm(false); return; }
+  if(a === 'photo' || a === 'file'){ lpInput(a).click(); return; }
+  if(a === 'paste'){ lpPaste(); return; }
+  if(a === 'screen'){ lpScreen(); return; }
+  if(a === 'big'){
+    const L = LP.last; if(!L || !L.R) return;
+    const go = (cv) => { lpArm(false); lpOverlay({ canvas:cv, title:lpSrcTitle(L.el), R:L.R, keep:false }); };
+    if(L.R.cv) go(L.R.cv); else lpGrab(L.el).then(g => go(g.cv)).catch(() => xToast('Image indisponible', "Elle n'est plus à l'écran.", '🔍'));
+    return;
+  }
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest && e.target.closest('[data-lp]'); if(b){ e.preventDefault(); lpAction(b.dataset.lp); return; }
+  const o = e.target.closest && e.target.closest('[data-lp-open]'); if(o){ lpOpenId(o.dataset.lpOpen); return; }
+  const d = e.target.closest && e.target.closest('[data-lp-del]');
+  if(d){ const id = d.dataset.lpDel; pdvDelKey(lpKey(id)); pdvDelKey(lpKey(id) + '|ocr'); lpRecentSave(lpRecentList().filter(x => x.id !== id)); lpRecentDraw(); }
+});
+/* une image arrive (fichier, photo, collée, partagée) : la page de la loupe l'ouvre */
+function lpOpenBlob(blob, title){
+  lpArm(false);
+  if(document.querySelector('.lp-vov')){ lpOverlayClose(); }
+  if(!document.getElementById('lpRoot')) renderLoupe();
+  const host = document.getElementById('lpVHost'); if(!host) return;
+  lpSrcCollapse(true);
+  lpViewMount(host, { blob, title:title || 'Image' });
+  try{ host.scrollIntoView({ block:'start', behavior:'smooth' }); }catch(e){}
+}
+function lpOpenCanvas(cv, title){
+  lpArm(false);
+  if(!document.getElementById('lpRoot')) renderLoupe();
+  const host = document.getElementById('lpVHost'); if(!host) return;
+  lpSrcCollapse(true);
+  lpViewMount(host, { canvas:cv, title });
+}
+/* la visionneuse par-dessus la page (une image de la vidéo, une image de l'appli en grand) */
+function lpOverlay(o){
+  lpOverlayClose();
+  const ov = document.createElement('div'); ov.className = 'lp-vov'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-label', 'La loupe');
+  ov.innerHTML = `<div class="lp-vov-h"><span class="lp-vov-ic">${LP_ICON}</span><b>${escapeHtml(o.title || 'Image')}</b><button type="button" class="lp-vov-x" aria-label="Fermer la loupe">✕</button></div><div class="lp-vov-b"></div>`;
+  (document.fullscreenElement && document.fullscreenElement !== document.documentElement ? document.fullscreenElement : document.body).appendChild(ov);
+  ov.querySelector('.lp-vov-x').addEventListener('click', lpOverlayClose);
+  try{ bkPush('lpOverlay', lpOverlayClose); }catch(e){}
+  requestAnimationFrame(() => ov.classList.add('in'));
+  lpViewMount(ov.querySelector('.lp-vov-b'), { canvas:o.canvas, title:o.title, R:o.R && o.R.W === o.canvas.width ? o.R : null, keep:o.keep });
+  return ov;
+}
+function lpOverlayClose(){
+  const ov = document.querySelector('.lp-vov'); if(!ov) return;
+  if(WT.el) wtClose();
+  if(LP.v && ov.contains(LP.v.el)) LP.v = null;
+  ov.remove();
+  try{ bkPop('lpOverlay'); }catch(e){}
+}
+document.addEventListener('keydown', (e) => { if(e.key === 'Escape' && document.querySelector('.lp-vov') && !WT.el){ lpOverlayClose(); e.preventDefault(); } });
+
+/* ---------- 📄 la page de la loupe ---------- */
+function lpSourcesHtml(){
+  return `<div class="x-grid lp-src no-lud">
+      <button type="button" class="x-tile" data-lp="photo"><span class="x-tile-ic lp-ti c1">${lpIc('camera', 26)}</span><b>Prendre une photo</b><small>Un livre, une affiche, un panneau, un écran…</small></button>
+      <button type="button" class="x-tile" data-lp="file"><span class="x-tile-ic lp-ti c2">${lpIc('image', 26)}</span><b>Choisir une image</b><small>Une capture d'écran, une photo de ta galerie</small></button>
+      <button type="button" class="x-tile" data-lp="paste"><span class="x-tile-ic lp-ti c3">${lpIc('paste', 26)}</span><b>Coller une image</b><small>Ctrl+V sur ordinateur : une capture, une image copiée</small></button>
+      ${lpCanScreen() ? `<button type="button" class="x-tile" data-lp="screen"><span class="x-tile-ic lp-ti c4">${lpIc('monitor', 26)}</span><b>Une fenêtre du PC</b><small>Une vidéo, un site, un document : j'en prends une photo</small></button>` : ''}
+    </div>
+    <p class="x-p lp-how">📲 <b>Sur le téléphone</b> : « Partager » une image ou une capture d'écran → <b>AllInOneVision</b> → « 🔍 Toucher un mot ».<br>
+    🔍 <b>Partout dans l'appli</b> : l'onglet au bord droit de l'écran${lpPhone() ? '' : ' (ou <kbd class="x-kbd">Alt</kbd> + <kbd class="x-kbd">L</kbd>)'}, puis touche un mot sur un texte ou une image.</p>`;
+}
+function lpSrcCollapse(on){
+  const b = document.getElementById('lpSrcBox'); if(!b) return;
+  b.classList.toggle('mini', !!on);
+  b.innerHTML = on ? `<div class="x-row lp-src-mini"><span>Une autre image :</span><button type="button" class="x-btn sm" data-lp="photo">📷 Photo</button><button type="button" class="x-btn sm" data-lp="file">🖼️ Image</button><button type="button" class="x-btn sm" data-lp="paste">📋 Coller</button>${lpCanScreen() ? '<button type="button" class="x-btn sm" data-lp="screen">🖥️ Écran</button>' : ''}</div>` : lpSourcesHtml();
+}
+function renderLoupe(id){
+  lpArm(false);
+  const card = xScreen();
+  card.innerHTML = `<div class="lp-root" id="lpRoot">
+    ${xHead('🔍 La loupe', 'Touche un mot sur une image', "Une photo, une capture d'écran, une image collée ou partagée : chaque mot devient touchable — son sens, l'arabe, et « ➕ Ajouter à mes mots » avec sa phrase.")}
+    <div id="lpSrcBox"></div>
+    <div id="lpVHost" class="lp-vhost"></div>
+    <div id="lpRecent"></div>
+    <div class="x-card lp-set">
+      <label class="x-set"><span>L'onglet 🔍 au bord de l'écran<small>Pour sortir la loupe depuis n'importe quelle page</small></span><input type="checkbox" class="x-sw" id="lpFabSw"${xDev('lp.fab', true) !== false ? ' checked' : ''}></label>
+    </div>
+  </div>`;
+  lpSrcCollapse(false);
+  const root = card.querySelector('#lpRoot');
+  root.querySelector('#lpFabSw').addEventListener('change', (e) => { xDevSet('lp.fab', !!e.target.checked); lpFabSync(); });
+  root.addEventListener('dragover', (e) => { if([...(e.dataTransfer && e.dataTransfer.types || [])].includes('Files')){ e.preventDefault(); root.classList.add('drop'); } });
+  root.addEventListener('dragleave', (e) => { if(!root.contains(e.relatedTarget)) root.classList.remove('drop'); });
+  root.addEventListener('drop', (e) => {
+    root.classList.remove('drop');
+    const f = [...((e.dataTransfer && e.dataTransfer.files) || [])].find(x => /^image\//.test(x.type) || /\.(jpe?g|png|webp|gif|bmp|heic)$/i.test(x.name));
+    if(!f) return; e.preventDefault(); lpOpenBlob(f, (f.name || 'Image').replace(/\.[a-z0-9]+$/i, ''));
+  });
+  lpRecentDraw();
+  if(id) lpOpenId(id);
+  else if(LP.v && LP.v.cv && !LP.v.el.isConnected && LP.v.host && LP.v.host.id === 'lpVHost'){ const V = LP.v; lpSrcCollapse(true); lpViewMount(card.querySelector('#lpVHost'), { canvas:V.cv, title:V.title, id:V.id, R:V.R, keep:false }); }
+}
+
+/* ---------- 🔍 l'onglet au bord de l'écran ---------- */
+function lpFabSync(){
+  document.body.classList.toggle('lp-fab-off', xDev('lp.fab', true) === false);
+}
+function lpFabInit(){
+  if(document.getElementById('lpFab')) return;
+  const b = document.createElement('button'); b.type = 'button'; b.id = 'lpFab'; b.className = 'lp-fab lp-ui';
+  b.setAttribute('aria-label', 'Sortir la loupe : toucher un mot sur une image'); b.setAttribute('aria-pressed', 'false');
+  b.title = 'La loupe : touche un mot sur une image' + (lpPhone() ? '' : ' (Alt+L)') + ' · appui long : ouvrir une photo';
+  b.innerHTML = LP_ICON;
+  document.body.appendChild(b);
+  const y = +xDev('lp.fabY', 0); if(y > 5 && y < 95) b.style.top = y + '%';
+  let st = null;
+  b.addEventListener('contextmenu', (e) => e.preventDefault());
+  b.addEventListener('pointerdown', (e) => {
+    st = { y:e.clientY, top:b.getBoundingClientRect().top, drag:false };
+    try{ b.setPointerCapture(e.pointerId); }catch(x){}
+    st.lp = setTimeout(() => { if(st && !st.drag){ LP.fabLong = Date.now(); st = null; renderLoupe(); } }, 650);
+  });
+  b.addEventListener('pointermove', (e) => {
+    if(!st) return; const dy = e.clientY - st.y;
+    if(!st.drag && Math.abs(dy) > 9){ st.drag = true; clearTimeout(st.lp); b.classList.add('drag'); }
+    if(st.drag) b.style.top = Math.max(70, Math.min(window.innerHeight - 70, st.top + dy)) + 'px';
+  });
+  const end = () => {
+    if(!st) return; clearTimeout(st.lp); const s = st; st = null; b.classList.remove('drag');
+    if(s.drag){ const pc = Math.round(b.getBoundingClientRect().top / Math.max(1, window.innerHeight) * 1000) / 10; xDevSet('lp.fabY', pc); b.style.top = pc + '%'; LP.fabNoClick = Date.now(); }
+  };
+  b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end);
+  b.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if(Date.now() - LP.fabNoClick < 450 || Date.now() - LP.fabLong < 900) return;
+    lpArm();
+    lpHintDone();
+  });
+  lpFabSync();
+  if(!xDev('lp.hint', 0)) setTimeout(lpHint, 3500);
+}
+function lpHint(){
+  if(xDev('lp.hint', 0) || LP.arm) return;
+  const fab = document.getElementById('lpFab'); if(!fab || getComputedStyle(fab).display === 'none' || !document.body.classList.contains('home-mode') || WT.el){ setTimeout(lpHint, 15000); return; }   // (sur l'accueil seulement)
+  const r = fab.getBoundingClientRect(), h = document.createElement('div');
+  h.className = 'lp-hint lp-ui'; h.setAttribute('role', 'status');
+  h.innerHTML = `<b>Nouveau : la loupe 🔍</b><span>Sors-la, puis touche un mot sur une image (ou un texte) : son sens et l'arabe.</span>`;
+  h.style.top = Math.round(r.top + r.height / 2) + 'px';
+  document.body.appendChild(h);
+  h.addEventListener('click', () => { lpHintDone(); lpArm(true); });
+  setTimeout(() => { h.classList.add('out'); setTimeout(() => h.remove(), 400); }, 7000);
+  xDevSet('lp.hint', 1);
+}
+function lpHintDone(){ xDevSet('lp.hint', 1); document.querySelectorAll('.lp-hint').forEach(x => x.remove()); }
+(function lpBoot(){
+  const go = () => { try{ lpFabInit(); }catch(e){ console.warn('loupe', e); } };
+  if(document.body) go(); else document.addEventListener('DOMContentLoaded', go);
+})();
+
+/* ============ 🎬 1.0.71 : VIDÉOS & AUDIOS — les sous-titres cliquables ============
+   Une vidéo ou un audio du téléphone ou du PC (ou partagé vers l'appli, ou un lien direct) : le texte s'écrit sur
+   l'appareil (Whisper, comme les transcriptions de l'Audiothèque), en avance, à partir de l'endroit où l'on regarde.
+   • Les sous-titres sont sur la vidéo, même en plein écran : touche un mot → son sens, l'arabe, « ➕ Ajouter à mes mots »
+     avec la phrase, ▶ réentendre la phrase ; 🌐 = la traduction de la phrase ; sélectionne plusieurs mots = le passage.
+   • Sous-titres en arabe (عربي), répéter une phrase (🔁), phrase précédente / suivante, vitesse.
+   • Le texte complet à côté : il suit la lecture, on cherche un mot, ▶ va au moment.
+   • Un fichier .srt ou .vtt : ses sous-titres directement. Le texte est gardé (« Mes transcriptions ») ; .srt, .txt, Tablette.
+   • 🔍 sur une image de la vidéo (un tableau, une diapo) : la loupe, pour toucher un mot écrit. */
+var MV = { root:null, el:null, file:null, url:'', key:'', title:'', name:'', size:0, kind:'video', lang:'fr', dur:0, t0:0, segs:[], H:null,
+  w:null, ready:false, loading:false, pct:0, gpu:false, busy:false, go:false, mode:'', pcm:null, ah:null, K:0, done:new Set(), bad:new Set(), id:0, jobs:{}, tok:0, err:'',
+  cur:-1, follow:true, userScrollAt:0, progScrollAt:0, ccOn:true, arOn:false, loop:false, loopI:-1, stopAt:null, full:false, tapAt:0, pausedByTap:false,
+  cap:null, ctx:null, mes:null, mesEl:null, buf:[], bufLen:0, bsr:48000, bt0:0, rate:1, q:[], trQ:[], trBusy:false, trFail:0, saveT:0, raf:0, srt:false };
+var MV_RATES = [0.75, 0.9, 1, 1.1, 1.25, 0.5];
+function mvFmt(t){ t = Math.max(0, +t || 0); const h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), s = Math.floor(t % 60); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0'); }
+function mvSrc(){ return (MV.kind === 'audio' ? '🎧 ' : '🎬 ') + (MV.title || (MV.kind === 'audio' ? 'Audio' : 'Vidéo')); }
+function mvIsSubs(f){ return !!f && /\.(srt|vtt)$/i.test(f.name || ''); }
+function mvIsAudio(f){ return /^audio\//.test(f.type || '') || /\.(mp3|m4a|aac|wav|ogg|oga|opus|flac|weba)$/i.test(f.name || ''); }
+function mvIsMedia(f){ return !!f && !mvIsSubs(f) && (/^(audio|video)\//.test(f.type || '') || /\.(mp4|m4v|webm|mkv|mov|avi|3gp|ogv|mp3|m4a|aac|wav|ogg|oga|opus|flac|weba)$/i.test(f.name || '')); }
+function mvLang(){ const l = xDev('mv.lang', 'fr'); return TRX_LANGS[l] ? l : 'fr'; }
+function mvBlobKey(k){ return nsKey('mvblob') + '|' + k; }
+function mvOn(){ return !!(MV.root && MV.root.isConnected); }
+
+/* ---------- 📄 la page ---------- */
+function renderMediaView(key){
+  if(MV.el) mvStop(false);
+  MV.el = null;
+  const card = xScreen();
+  card.innerHTML = `<div class="mv-root" id="mvRoot">
+    ${xHead('🎬 Vidéos & audios', 'Les sous-titres cliquables', "Ouvre une vidéo ou un audio de ton téléphone ou de ton PC : le texte s'écrit sur l'appareil. Touche un mot ou une phrase : l'arabe et la définition.")}
+    <div id="mvPick"></div>
+    <div id="mvPlayer" class="mv-player"></div>
+    <div id="mvSaved"></div>
+  </div>`;
+  MV.root = card.querySelector('#mvRoot');
+  mvWireRoot(MV.root);
+  if(key && MV.key === key && MV.url) mvMount();
+  else if(key) mvOpenSaved(key);
+  else { mvPickDraw(); mvSavedDraw(); }
+}
+function mvPickDraw(){
+  const box = document.getElementById('mvPick'); if(!box) return;
+  const cfg = trxCfg();
+  box.innerHTML = `<div class="mv-pick">
+    <label class="mv-drop" for="mvFileIn">
+      <span class="mv-drop-ic" aria-hidden="true">🎬</span>
+      <b>Ouvrir une vidéo ou un audio</b>
+      <small>MP4, WEBM, MOV, MP3, M4A, WAV… de ton téléphone ou de ton PC — ou glisse le fichier ici</small>
+      <span class="x-btn pri">📂 Choisir un fichier</span>
+    </label>
+    <input type="file" id="mvFileIn" accept="video/*,audio/*,.mkv,.mov,.srt,.vtt" multiple hidden>
+    <div class="x-row mv-pick-more">
+      ${MV.url && MV.title ? `<button type="button" class="x-btn sm pri" data-mv="resume">▶ Reprendre « ${escapeHtml(MV.title.slice(0, 40))} »</button>` : ''}
+      <button type="button" class="x-btn sm" data-mv="link">🔗 Un lien vers un fichier</button>
+    </div>
+    <div class="mv-link" id="mvLink" hidden>
+      <div class="x-row"><input type="url" class="search-input" id="mvUrl" placeholder="https://…/ma-video.mp4" autocomplete="off"><button type="button" class="x-btn sm" data-mv="linkgo">Ouvrir</button></div>
+      <small>Un lien direct vers un fichier (.mp4, .mp3…). YouTube ne peut pas être lu ici : télécharge la vidéo (ou ses sous-titres .srt), puis ouvre le fichier.</small>
+    </div>
+    <details class="x-card mv-set"><summary>⚙️ Réglages des sous-titres</summary>
+      <label class="x-set"><span>Langue des vidéos<small>Pour écrire les sous-titres</small></span><select id="mvLangSel">${Object.keys(TRX_LANGS).map(k => `<option value="${k}"${k === mvLang() ? ' selected' : ''}>${TRX_LANGS[k][0]}</option>`).join('')}</select></label>
+      <label class="x-set"><span>Qualité de l'écriture<small>Le modèle se télécharge une seule fois, puis tout reste sur l'appareil</small></span><select id="mvModelSel">${Object.keys(TRX_MODELS).map(k => `<option value="${k}"${k === cfg.model ? ' selected' : ''}>${TRX_MODELS[k].l} (${TRX_MODELS[k].mb})</option>`).join('')}</select></label>
+      <label class="x-set"><span>Reprendre la lecture après la bulle<small>La vidéo s'arrête quand tu touches un mot, et repart quand tu fermes la bulle</small></span><input type="checkbox" class="x-sw" id="mvResumeSw"${xDev('mv.resume', true) !== false ? ' checked' : ''}></label>
+    </details>
+  </div>`;
+}
+async function mvSavedDraw(){
+  const box = document.getElementById('mvSaved'); if(!box) return;
+  let all = []; try{ all = (await trxsAll()).filter(r => r && r.mv); }catch(e){}
+  const P = document.getElementById('mvPlayer');
+  if(!document.getElementById('mvSaved') || (P && P.innerHTML.trim())) return;
+  box.innerHTML = all.length ? `<div class="x-h3">📚 Déjà ouverts <small>(le texte reste sur cet appareil)</small></div>
+    <div class="mv-saved">${all.slice(0, 40).map(r => `<button type="button" class="mv-sv" data-mv-open="${tbAttr(r.file)}"><span class="mv-sv-ic">${r.kind === 'audio' ? '🎧' : '🎬'}</span><span class="mv-sv-t"><b>${escapeHtml(r.title || r.name || 'Vidéo')}</b><small>${r.dur ? mvFmt(r.dur) + ' · ' : ''}${(r.segs || []).length} phrase${(r.segs || []).length > 1 ? 's' : ''} · ${new Date(r.at || Date.now()).toLocaleDateString('fr-FR', { day:'numeric', month:'short' })}${r.srt ? ' · 📄 .srt' : ''}</small></span></button>`).join('')}</div>` : '';
+}
+
+/* ---------- 📂 ouvrir un fichier, un lien, un texte gardé ---------- */
+async function mvOpenFile(file, subs){
+  if(!mvOn()) renderMediaView();
+  mvStop(false);
+  if(MV.url && /^blob:/.test(MV.url)){ try{ URL.revokeObjectURL(MV.url); }catch(e){} }
+  Object.assign(MV, { file, name:file.name || 'video', size:file.size || 0, kind:mvIsAudio(file) ? 'audio' : 'video', url:URL.createObjectURL(file), segs:[], H:null, done:new Set(), bad:new Set(), mode:'', srt:false, err:'', noTr:false, t0:0, dur:0, go:false, cur:-1, pcm:null, ah:null, loop:false, loopI:-1, stopAt:null, trQ:[], trFail:0 });
+  MV.title = MV.name.replace(/\.[a-z0-9]{2,4}$/i, '').replace(/[_]+/g, ' ').trim() || (MV.kind === 'audio' ? 'Audio' : 'Vidéo');
+  MV.key = 'mv:' + MV.name + ':' + MV.size;
+  MV.lang = mvLang();
+  let rec = null; try{ rec = await trxsGet(MV.key); }catch(e){}
+  if(MV.file !== file) return;
+  if(rec && rec.mv) mvFromRec(rec);
+  mvMount();
+  if(subs && subs.length) await mvImportSubs(subs[0]);
+  try{ navRecord('renderMediaView', [MV.key]); }catch(e){}
+  mvKeepBlob(file);
+}
+function mvFromRec(rec){
+  MV.segs = (rec.segs || []).map(s => Object.assign({}, s)); MV.H = null;
+  MV.lang = TRX_LANGS[rec.lang] ? rec.lang : MV.lang;
+  if(rec.W === TRX_W) MV.done = new Set(rec.done || []);
+  MV.srt = !!rec.srt; MV.t0 = +rec.pos || 0; MV.dur = rec.dur || MV.dur;
+  if(rec.title) MV.title = rec.title;
+}
+async function mvOpenUrl(u){
+  u = String(u || '').trim(); if(!/^https?:\/\//i.test(u)){ xToast('Lien invalide', 'Colle un lien qui commence par https://', '🔗'); return; }
+  if(/youtu\.?be|youtube\.com|tiktok\.com|instagram\.com|facebook\.com|dailymotion\.com|vimeo\.com/i.test(u)){ xToast('Pas possible ici', "Les vidéos de YouTube (et des réseaux) ne peuvent pas être lues ici : télécharge la vidéo ou ses sous-titres (.srt), puis ouvre le fichier.", '🔗'); return; }
+  mvSt('🔗 J’ouvre le lien…');
+  try{
+    const r = await fetch(u, { mode:'cors', credentials:'omit' }); if(!r.ok) throw new Error('http ' + r.status);
+    const len = +(r.headers.get('content-length') || 0); if(len > 900e6) throw new Error('trop gros');
+    const b = await r.blob(), name = decodeURIComponent((u.split(/[?#]/)[0].split('/').pop() || 'video')).slice(0, 80);
+    mvOpenFile(new File([b], /\.[a-z0-9]{2,4}$/i.test(name) ? name : name + (/audio/.test(b.type) ? '.mp3' : '.mp4'), { type:b.type || '' }));
+  }catch(e){
+    // le site ne laisse pas lire le fichier : on le regarde quand même (sans écrire le texte)
+    mvStop(false);
+    Object.assign(MV, { file:null, url:u, name:u, size:0, kind:/\.(mp3|m4a|aac|wav|ogg|opus|flac)(\?|#|$)/i.test(u) ? 'audio' : 'video', segs:[], H:null, done:new Set(), bad:new Set(), mode:'', srt:false, t0:0, go:false, cur:-1, noTr:true });
+    MV.title = decodeURIComponent(u.split(/[?#]/)[0].split('/').pop() || 'Vidéo').replace(/\.[a-z0-9]{2,4}$/i, '').slice(0, 80) || 'Vidéo';
+    MV.key = 'mv:' + u.slice(0, 300) + ':0'; MV.lang = mvLang();
+    let rec = null; try{ rec = await trxsGet(MV.key); }catch(x){}
+    if(rec && rec.mv) mvFromRec(rec);
+    MV.err = MV.segs.length ? '' : "Ce site ne laisse pas l'appli écouter le fichier : je ne peux pas écrire le texte. Importe ses sous-titres (.srt) si tu les as.";
+    mvMount();
+  }
+}
+async function mvOpenSaved(key){
+  let rec = null; try{ rec = await trxsGet(key); }catch(e){}
+  if(!mvOn()) return;
+  if(!rec){ mvPickDraw(); mvSavedDraw(); xToast('Introuvable', "Ce texte n'est plus sur cet appareil.", '🎬'); return; }
+  let blob = null; try{ blob = await pdvGet(mvBlobKey(key)); }catch(e){}
+  if(blob){ mvOpenFile(new File([blob], rec.name || 'video', { type:blob.type || '' })); return; }
+  if(/^mv:https?:/.test(key)){ mvOpenUrl(key.slice(3).replace(/:0$/, '')); return; }
+  mvStop(false);
+  Object.assign(MV, { file:null, url:'', key, name:rec.name || '', size:rec.size || 0, kind:rec.kind || 'video', title:rec.title || 'Vidéo', segs:[], done:new Set(), bad:new Set(), mode:'', err:'', noTr:false, go:false, cur:-1 });
+  mvFromRec(rec);
+  mvMount();
+}
+/* les petits fichiers (≤ 60 Mo) restent sur l'appareil : on les rouvre d'un toucher */
+async function mvKeepBlob(file){
+  if(!file || file.size > 60e6 || !MV.key) return;
+  const key = MV.key, L = (xDev(nsKey('mv.blobs'), []) || []).filter(k => k !== key);
+  if(!await pdvPut(mvBlobKey(key), file)) return;
+  L.unshift(key); while(L.length > 3) pdvDelKey(mvBlobKey(L.pop()));
+  xDevSet(nsKey('mv.blobs'), L);
+}
+
+/* ---------- 🎞️ le lecteur ---------- */
+function mvPlayerHtml(){
+  const v = MV.kind !== 'audio', has = !!MV.url;
+  const media = !has ? `<div class="mv-none"><b>📂 Rouvre « ${escapeHtml(MV.name || MV.title)} »</b><small>Le texte est gardé : rouvre le fichier pour le regarder et l'écouter.</small><label class="x-btn sm pri" for="mvReopenIn">📂 Rouvrir le fichier</label><input type="file" id="mvReopenIn" accept="video/*,audio/*,.mkv,.mov" hidden></div>`
+    : v ? `<video id="mvEl" playsinline webkit-playsinline controls controlslist="nofullscreen nodownload" preload="metadata"></video>`
+    : `<div class="mv-aud-card"><span class="mv-aud-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span class="mv-aud-t"><b>${escapeHtml(MV.title)}</b><small id="mvAudDur">🎧 Audio</small></span></div><audio id="mvEl" controls preload="metadata"></audio>`;
+  return `<div class="mv-main kind-${v ? 'video' : 'audio'}">
+    <div class="mv-left">
+      <div class="mv-stage${v ? '' : ' mv-aud'}" id="mvStage">${media}
+        <div class="mv-cc${MV.ccOn ? '' : ' off'}" id="mvCc"></div>
+        ${v && has ? `<button type="button" class="mv-fsb no-lud" data-mv="full" aria-label="Plein écran (F)" title="Plein écran (F)">${lpIc('full', 20)}</button>` : ''}
+      </div>
+      <div class="mv-ctl no-lud" id="mvCtl" role="toolbar" aria-label="Lecture">
+        <button type="button" data-mv="prev" title="Phrase précédente (←)" aria-label="Phrase précédente">${lpIc('prev', 18)}</button>
+        <button type="button" data-mv="back5" class="mv-sk" title="5 secondes en arrière (Maj+←)" aria-label="5 secondes en arrière">${lpIc('back', 20)}<i>5</i></button>
+        <button type="button" class="pri" data-mv="play" id="mvPlayBtn" title="Lecture / pause (Espace)" aria-label="Lecture">${lpIc('play', 20)}</button>
+        <button type="button" data-mv="fwd5" class="mv-sk" title="5 secondes en avant (Maj+→)" aria-label="5 secondes en avant">${lpIc('fwd', 20)}<i>5</i></button>
+        <button type="button" data-mv="next" title="Phrase suivante (→)" aria-label="Phrase suivante">${lpIc('next', 18)}</button>
+        <span class="mv-ctl-sp"></span>
+        <button type="button" data-mv="loop" id="mvLoopBtn" aria-pressed="false" title="Répéter la phrase (R)" aria-label="Répéter la phrase">${lpIc('loop', 18)}</button>
+        <button type="button" data-mv="rate" id="mvRateBtn" class="mv-txt" title="Vitesse" aria-label="Vitesse de lecture">1×</button>
+        <button type="button" data-mv="cc" id="mvCcBtn" class="mv-txt" aria-pressed="${MV.ccOn}" title="Sous-titres (C)" aria-label="Sous-titres">CC</button>
+        <button type="button" data-mv="ar" id="mvArBtn" class="mv-txt" aria-pressed="${MV.arOn}" title="Sous-titres en arabe (A)" aria-label="Sous-titres en arabe" lang="ar">عربي</button>
+        ${v && has ? `<button type="button" data-mv="ocr" title="La loupe : toucher un mot écrit sur l’image" aria-label="Toucher un mot écrit sur l’image">${lpIc('search', 18)}</button>` : ''}
+      </div>
+      <div class="mv-st" id="mvSt" aria-live="polite"></div>
+    </div>
+    <div class="mv-right">
+      <div class="mv-th"><b>📝 Le texte</b><span class="mv-th-b">
+        <input type="search" id="mvQ" class="mv-q" placeholder="🔍 Chercher" aria-label="Chercher dans le texte" autocomplete="off">
+        <button type="button" class="x-mini on" data-mv="follow" id="mvFollowBtn" aria-pressed="true" title="Suivre la lecture" aria-label="Suivre la lecture">🎯</button>
+        <button type="button" class="x-mini" data-mv="more" title="Plus" aria-label="Plus d'options">⋯</button></span></div>
+      <div class="mv-text-box" id="mvText"></div>
+    </div>
+  </div>`;
+}
+function mvMount(){
+  const P = document.getElementById('mvPlayer'); if(!P) return;
+  const pick = document.getElementById('mvPick');
+  if(pick) pick.innerHTML = `<div class="x-row mv-pick-mini"><label class="x-btn sm" for="mvFileIn">📂 Une autre vidéo ou un audio</label><input type="file" id="mvFileIn" accept="video/*,audio/*,.mkv,.mov,.srt,.vtt" multiple hidden><b class="mv-ttl" title="${tbAttr(MV.name)}">${MV.kind === 'audio' ? '🎧' : '🎬'} ${escapeHtml(MV.title)}</b></div>`;
+  const sv = document.getElementById('mvSaved'); if(sv) sv.innerHTML = '';
+  MV.full = false; document.body.classList.remove('mv-fs');
+  P.innerHTML = mvPlayerHtml();
+  MV.el = P.querySelector('#mvEl');
+  const st = P.querySelector('#mvStage');
+  st.addEventListener('click', (e) => { const b = e.target.closest('[data-mv]'); if(b){ e.stopPropagation(); mvAct(b.dataset.mv, b); } else if(MV.full) mvFullIdle(); });
+  st.addEventListener('pointermove', () => { if(MV.full) mvFullIdle(); }, { passive:true });
+  if(MV.el){
+    const el = MV.el;
+    el.addEventListener('loadedmetadata', () => {
+      if(MV.el !== el) return;
+      if(isFinite(el.duration) && el.duration > 0) MV.dur = el.duration;
+      const d = document.getElementById('mvAudDur'); if(d) d.textContent = '🎧 ' + mvFmt(MV.dur);
+      if(MV.t0 > 1 && MV.t0 < MV.dur - 2){ try{ el.currentTime = MV.t0; }catch(e){} }
+      mvPlan();
+    }, { once:true });
+    el.addEventListener('error', () => { if(MV.el !== el) return; MV.err = MV.kind === 'audio' ? "Ce fichier audio ne peut pas être lu par ce navigateur." : "Cette vidéo ne peut pas être lue par ce navigateur (essaie un .mp4 ou un .webm)."; mvStatus(); }, { once:true });
+    ['play', 'playing', 'pause', 'ended', 'seeking', 'seeked', 'ratechange', 'timeupdate'].forEach(k => el.addEventListener(k, mvOnEl));
+    el.src = MV.url;
+  }
+  mvRenderText(); mvCcDraw(); mvStatus(); mvBtns();
+}
+function mvOnEl(e){
+  const el = MV.el; if(!el || e.target !== el) return;
+  const k = e.type;
+  if(k === 'play' || k === 'playing'){ mvRaf(); mvBtns(); if(MV.mode === 'live') mvCapMaybe(); if(MV.mode === 'whole' || MV.mode === 'mp3') mvPump(); }
+  else if(k === 'pause' || k === 'ended'){ mvBtns(); mvTick(); if(MV.mode === 'live') mvFlush(true); MV.t0 = el.currentTime || 0; mvSaveSoon(); }
+  else if(k === 'seeking'){ MV.buf = []; MV.bufLen = 0; }
+  else if(k === 'seeked'){ mvTick(); if(MV.mode === 'whole' || MV.mode === 'mp3') mvPump(); }
+  else if(k === 'ratechange') mvBtns();
+  else if(k === 'timeupdate' && el.paused) mvTick();
+}
+function mvRaf(){
+  cancelAnimationFrame(MV.raf);
+  const loop = () => { if(!MV.el || MV.el.paused || !mvOn()) return; mvTick(); MV.raf = requestAnimationFrame(loop); };
+  MV.raf = requestAnimationFrame(loop);
+}
+function mvBtns(){
+  const el = MV.el, pb = document.getElementById('mvPlayBtn');
+  if(pb){ const p = !el || el.paused; if(pb.dataset.p !== String(p)){ pb.dataset.p = String(p); pb.innerHTML = lpIc(p ? 'play' : 'pause', 20); } pb.setAttribute('aria-label', p ? 'Lecture' : 'Pause'); }
+  const rb = document.getElementById('mvRateBtn'); if(rb && el) rb.textContent = (Math.round((el.playbackRate || 1) * 100) / 100).toString().replace('.', ',') + '×';
+  const set = (id, on) => { const b = document.getElementById(id); if(b){ b.classList.toggle('on', !!on); b.setAttribute('aria-pressed', String(!!on)); } };
+  set('mvLoopBtn', MV.loop); set('mvCcBtn', MV.ccOn); set('mvArBtn', MV.arOn); set('mvFollowBtn', MV.follow);
+  const cc = document.getElementById('mvCc'); if(cc) cc.classList.toggle('off', !MV.ccOn);
+  const art = document.querySelector('.mv-aud-art'); if(art) art.classList.toggle('on', !!(el && !el.paused));
+}
+
+/* ---------- ⏱️ au rythme de la lecture : la phrase en cours, mot à mot ---------- */
+function mvSegAt(t){
+  const S = MV.segs; let lo = 0, hi = S.length - 1, r = -1;
+  while(lo <= hi){ const m = (lo + hi) >> 1; if(S[m].t <= t + 0.15){ r = m; lo = m + 1; } else hi = m - 1; }
+  if(r >= 0){ const s = S[r], e = s.e != null ? s.e : s.t + 4; if(t > e + 0.7) return -1; }
+  return r;
+}
+function mvTick(){
+  const el = MV.el; if(!el) return;
+  const t = el.currentTime || 0;
+  if(MV.stopAt != null && t >= MV.stopAt){ MV.stopAt = null; el.pause(); }
+  if(MV.loop && MV.loopI >= 0){ const s = MV.segs[MV.loopI]; if(s && t >= (s.e != null ? s.e : s.t + 3) + 0.12){ try{ el.currentTime = Math.max(0, s.t - 0.05); }catch(e){} return; } }
+  const i = mvSegAt(t);
+  if(i !== MV.cur){ MV.cur = i; if(MV.loop && i >= 0 && MV.loopI < 0) MV.loopI = i; mvCurDraw(); }
+  mvKaraoke(t);
+}
+function mvKaraoke(t){
+  const s = MV.segs[MV.cur]; if(!s) return;
+  const e = s.e != null ? s.e : s.t + 3, p = Math.max(0, Math.min(1, (t - s.t) / Math.max(0.4, e - s.t)));
+  document.querySelectorAll('#mvCc .mv-cc-fr, #mvText .mv-row.cur .mv-x').forEach(box => {
+    const ws = box.querySelectorAll('.tw'), n = ws.length; if(!n) return;
+    const k = Math.ceil(p * n + 0.2);
+    ws.forEach((w, j) => w.classList.toggle('said', j < k));
+  });
+}
+function mvCurDraw(){
+  const box = document.getElementById('mvText');
+  if(box){
+    box.querySelectorAll('.mv-row.cur').forEach(r => { r.classList.remove('cur'); r.querySelectorAll('.tw.said').forEach(w => w.classList.remove('said')); });
+    const row = MV.cur >= 0 ? box.querySelector(`.mv-row[data-i="${MV.cur}"]`) : null;
+    if(row){
+      row.classList.add('cur');
+      if(MV.follow && Date.now() - MV.userScrollAt > 5000){
+        const r = row.getBoundingClientRect(), R = box.getBoundingClientRect();
+        if(r.top < R.top + 8 || r.bottom > R.bottom - 8){ MV.progScrollAt = Date.now(); box.scrollTop += r.top - R.top - box.clientHeight * 0.3; }
+      }
+    }
+  }
+  mvCcDraw();
+}
+function mvCcDraw(){
+  const cc = document.getElementById('mvCc'); if(!cc) return;
+  const s = MV.segs[MV.cur];
+  if(!s){ cc.innerHTML = ''; cc.classList.remove('has'); return; }
+  if(!MV.H) MV.H = trxHardSets(trxHard(MV.segs, MV.lang));
+  cc.innerHTML = `<div class="mv-cc-in"><div class="mv-cc-line"><div class="mv-cc-fr mv-text trx-seg" data-i="${MV.cur}" lang="${MV.lang}">${trxTextHtml(s.x, MV.H, '', true)}</div><button type="button" class="mv-cc-tr" data-mv="tr" data-i="${MV.cur}" aria-label="Traduire la phrase" title="La traduction de la phrase">🌐</button></div>${MV.arOn ? `<div class="mv-cc-ar" dir="rtl" lang="ar">${s.ar ? escapeHtml(s.ar) : '<i class="mv-dots" aria-label="traduction…">• • •</i>'}</div>` : ''}</div>`;
+  cc.classList.add('has');
+  if(MV.arOn && !s.ar) mvTrQueue(MV.cur);
+  if(MV.el) mvKaraoke(MV.el.currentTime || 0);
+}
+function mvRenderText(){
+  const box = document.getElementById('mvText'); if(!box) return;
+  if(!MV.segs.length){ box.innerHTML = `<div class="mv-empty">${MV.url ? (MV.srt ? '' : '✍️ Le texte va s’écrire ici, phrase par phrase.') : '📝 Pas encore de texte.'}<br><small>Tu peux aussi importer des sous-titres (.srt, .vtt) : ⋯ › 📄.</small></div>`; return; }
+  const q = String((document.getElementById('mvQ') || {}).value || '').trim(), qf = q.length >= 2 ? dxFold(q) : '';
+  if(!MV.H) MV.H = trxHardSets(trxHard(MV.segs, MV.lang));
+  const keep = box.scrollTop;
+  let n = 0;
+  box.innerHTML = (qf ? '<div class="mv-qn" id="mvQn"></div>' : '') + MV.segs.map((s, i) => {
+    const hit = !qf || dxFold(s.x).includes(qf) || (s.ar && s.ar.includes(q)); if(hit && qf) n++;
+    return `<div class="mv-row${i === MV.cur ? ' cur' : ''}${hit ? '' : ' hid'}" data-i="${i}">
+      <button type="button" class="mv-t" data-mv="seek" data-i="${i}" aria-label="Écouter à ${mvFmt(s.t)}">${mvFmt(s.t)}</button>
+      <div class="mv-body"><p class="mv-x mv-text trx-seg" data-i="${i}" lang="${MV.lang}">${trxTextHtml(s.x, MV.H, qf ? q : '', true)}</p>${MV.arOn && s.ar ? `<p class="mv-ar" dir="rtl" lang="ar">${escapeHtml(s.ar)}</p>` : ''}</div>
+      <button type="button" class="mv-b" data-mv="tr" data-i="${i}" aria-label="Traduire la phrase" title="La traduction et le sens de la phrase">🌐</button>
+    </div>`;
+  }).join('');
+  const qn = document.getElementById('mvQn'); if(qn) qn.textContent = n ? `${n} phrase${n > 1 ? 's' : ''} avec « ${q} »` : `Aucune phrase avec « ${q} »`;
+  box.scrollTop = keep;
+}
+
+/* ---------- ✍️ écrire les sous-titres (sur l'appareil) ---------- */
+function mvPlan(){
+  if(MV.srt || !MV.url || MV.noTr) { mvStatus(); return; }
+  MV.K = Math.max(1, Math.ceil((MV.dur || 0) / TRX_W));
+  if(MV.segs.length && MV.done.size >= MV.K){ MV.mode = 'done'; mvStatus(); return; }
+  if(MV.go || xDev('mv.modelOk', '') || MV.segs.length) mvTrStart();
+  else mvStatus();
+}
+async function mvTrStart(){
+  MV.go = true; MV.err = ''; MV.srt = false;
+  if(!mvWorker()) return;
+  if(MV.mode === 'whole' || MV.mode === 'mp3' || MV.mode === 'live'){ mvPump(); mvCapMaybe(); mvStatus(); return; }
+  if(MV.mode === 'decode') return;
+  const f = MV.file, tok = MV.tok;
+  if(!f){ MV.mode = 'live'; mvStatus(); mvCapMaybe(); return; }
+  const dur = MV.dur || 0, phone = lpPhone();
+  try{
+    if(/mpeg|mp3/i.test(f.type || '') || /\.mp3$/i.test(f.name || '')){
+      let m = trxMp3Probe(new Uint8Array(await f.slice(0, 65536).arrayBuffer()), 0);
+      if(m && m.need != null) m = trxMp3Probe(new Uint8Array(await f.slice(m.need, m.need + 16384).arrayBuffer()), m.need);
+      if(tok !== MV.tok) return;
+      if(m && m.need == null){ MV.ah = { mp3:m, size:f.size, dur:dur || (m.frames ? m.frames * m.spf / m.sr : (f.size - m.dataStart) / (m.br * 125)) }; MV.mode = 'mp3'; mvStatus(); mvPump(); return; }
+    }
+    if(f.size <= (phone ? 260e6 : 900e6) && dur > 0 && dur <= (phone ? 25 : 45) * 60){
+      MV.mode = 'decode'; mvStatus();
+      const buf = await f.arrayBuffer(); if(tok !== MV.tok) return;
+      const pcm = await trxDecode16k(buf); if(tok !== MV.tok) return;
+      MV.pcm = pcm; MV.mode = 'whole'; MV.K = Math.max(1, Math.ceil(pcm.length / 16000 / TRX_W)); mvStatus(); mvPump(); return;
+    }
+  }catch(e){ console.warn('mv : le son en entier', e); }
+  if(tok !== MV.tok) return;
+  MV.mode = 'live'; mvStatus(); mvCapMaybe();
+}
+function mvWorker(){
+  const mid = TRX_MODELS[trxCfg().model].id;
+  if(MV.w && MV.wModel === mid) return MV.w;
+  if(MV.w){ try{ MV.w.terminate(); }catch(e){} MV.w = null; MV.busy = false; }
+  let w = null;
+  try{ w = trxMakeWorker(); }catch(e){ MV.err = "Ce navigateur ne sait pas écrire les sous-titres sur l'appareil (essaie Chrome ou Edge)."; mvStatus(); return null; }
+  MV.w = w; MV.wModel = mid; MV.ready = false; MV.loading = true; MV.pct = 0; MV.busy = false;
+  const files = {};
+  w.onmessage = (e) => {
+    const m = e.data || {}; if(w !== MV.w) return;
+    if(m.type === 'progress' && m.p){ if(m.p.file && m.p.total){ files[m.p.file] = [m.p.loaded || 0, m.p.total]; const L = Object.values(files), T = L.reduce((s, x) => s + x[1], 0), l = L.reduce((s, x) => s + x[0], 0); MV.pct = T ? Math.round(l / T * 100) : 0; mvStatus(); } }
+    else if(m.type === 'ready'){ MV.ready = true; MV.loading = false; MV.gpu = !!m.gpu; xDevSet('mv.modelOk', trxCfg().model); mvStatus(); mvPump(); }
+    else if(m.type === 'segs'){ MV.busy = false; mvMerge(m); mvPump(); }
+    else if(m.type === 'error'){
+      if(!MV.ready){ MV.loading = false; MV.err = "Le modèle d'écriture n'a pas pu se charger (" + String(m.error || '').slice(0, 100) + "). Vérifie ta connexion, ou choisis « Rapide » dans ⚙️."; try{ w.terminate(); }catch(x){} MV.w = null; mvStatus(); }
+      else { MV.busy = false; if(m.k != null && m.k >= 0) MV.bad.add(m.k); setTimeout(mvPump, 300); }
+    }
+  };
+  w.onerror = (e) => { if(w !== MV.w) return; MV.loading = false; MV.err = "L'écriture des sous-titres n'a pas pu démarrer (" + String(e && e.message || 'erreur').slice(0, 100) + ').'; MV.w = null; mvStatus(); };
+  w.postMessage({ type:'load', model:mid });
+  mvStatus();
+  return w;
+}
+function mvNextK(){
+  const K = MV.K || 1, t = MV.el ? MV.el.currentTime || 0 : 0, k0 = Math.max(0, Math.min(K - 1, Math.floor(t / TRX_W)));
+  for(let j = k0; j < K; j++) if(!MV.done.has(j) && !MV.bad.has(j)) return j;
+  for(let j = 0; j < k0; j++) if(!MV.done.has(j) && !MV.bad.has(j)) return j;
+  return -1;
+}
+function mvQuiet(pcm){ let e = 0, n = 0; for(let i = 0; i < pcm.length; i += 16){ e += pcm[i] * pcm[i]; n++; } return Math.sqrt(e / Math.max(1, n)) < 0.0035; }
+async function mvMp3Slice(t0w, t1w){
+  const ah = MV.ah, f = MV.file;
+  let a = Math.max(ah.mp3.dataStart, trxByteAt(ah, t0w) - 1200);
+  const b = Math.min(ah.size - 1, trxByteAt(ah, t1w) + 1200);
+  let buf = await f.slice(a, b + 1).arrayBuffer();
+  if(a > ah.mp3.dataStart){ const s = trxMp3Sync(new Uint8Array(buf).subarray(0, 8192), 0); if(s > 0){ buf = buf.slice(s); a += s; } }
+  return { pcm:await trxDecode16k(buf), t0:a <= ah.mp3.dataStart ? 0 : trxTimeAt(ah, a) };
+}
+function mvPump(){
+  if(!MV.w || !MV.ready || MV.busy || !MV.go || !mvOn()) return;
+  if(MV.mode === 'live'){ mvLivePump(); return; }
+  if(MV.mode !== 'whole' && MV.mode !== 'mp3') return;
+  const k = mvNextK();
+  if(k < 0){ MV.mode = 'done'; mvStatus(); mvSave(); return; }
+  MV.busy = true; mvStatus();
+  const dur = MV.mode === 'whole' ? MV.pcm.length / 16000 : (MV.ah.dur || MV.dur || 0);
+  const t0w = Math.max(0, k * TRX_W - TRX_OV), t1w = Math.min(dur, (k + 1) * TRX_W + TRX_OV), tok = MV.tok;
+  const job = MV.mode === 'whole' ? Promise.resolve({ pcm:MV.pcm.slice(Math.floor(t0w * 16000), Math.ceil(t1w * 16000)), t0:Math.floor(t0w * 16000) / 16000 }) : mvMp3Slice(t0w, t1w);
+  job.then(res => {
+    if(tok !== MV.tok || !MV.w){ MV.busy = false; return; }
+    let pcm = res.pcm; if(pcm.length > 480000) pcm = pcm.slice(0, 480000);
+    if(!pcm.length || mvQuiet(pcm)){ MV.busy = false; MV.done.add(k); mvStatus(); mvPump(); return; }   // un silence : rien à écrire (et pas de phrase inventée)
+    const id = ++MV.id; MV.jobs[id] = { r:1 };
+    MV.w.postMessage({ type:'runTs', id, audio:pcm, t0:res.t0, k, core:[k * TRX_W, (k + 1) * TRX_W], file:MV.key, lang:TRX_LANGS[MV.lang][1] }, [pcm.buffer]);
+  }).catch(() => { MV.busy = false; MV.bad.add(k); setTimeout(mvPump, 300); });
+}
+/* un morceau écrit : ses phrases (avec leur heure) rejoignent le texte, sans doublon */
+function mvMerge(m){
+  const J = MV.jobs[m.id] || {}; delete MV.jobs[m.id];
+  if(m.file !== MV.key) return;
+  if(m.k != null && m.k >= 0) MV.done.add(m.k);
+  const r = J.r || 1, c0 = (m.core || [0])[0], c1 = (m.core || [0, 1e9])[1];
+  let added = 0;
+  (m.chunks || []).forEach(c => {
+    const x = String(c.x || '').replace(/\s+/g, ' ').trim();
+    if(!x || TRX_JUNK.test(x) || /^[.…,!?\s-]+$/.test(x)) return;
+    const s = m.t0 + (+c.s || 0) * r, e = (c.e != null && isFinite(c.e)) ? m.t0 + (+c.e) * r : s + Math.max(1, x.split(' ').length * 0.38);
+    if(s >= c1) return;                                                           // le morceau suivant s'en charge
+    if(s < c0 - 0.4 && (e - c0) < (c0 - s)) return;                               // surtout dans le morceau d'avant
+    if(MV.segs.some(o => { const oe = o.e != null ? o.e : o.t + 2; return Math.min(e, oe) - Math.max(s, o.t) > 0.5 * Math.max(0.3, e - s); })) return;
+    const seg = { t:Math.round(s * 10) / 10, e:Math.round(e * 10) / 10, x };
+    let i = MV.segs.findIndex(o => o.t > seg.t); if(i < 0) i = MV.segs.length;
+    MV.segs.splice(i, 0, seg); added++;
+  });
+  if(added){
+    MV.H = null;
+    const c = MV.segs[MV.cur]; mvRenderText(); MV.cur = c ? MV.segs.indexOf(c) : -1; if(MV.el) mvTick(); mvCurDraw();
+    mvSaveSoon();
+  }
+  mvStatus();
+}
+/* un fichier trop long, ou un lien : le texte s'écrit pendant la lecture */
+function mvCapMaybe(){ if(MV.mode !== 'live' || !MV.go || !MV.el || MV.el.paused || !mvOn()) return; if(!mvWorker()) return; mvCapStart(); }
+function mvCapStart(){
+  const el = MV.el; if(!el || (MV.cap && MV.cap.el === el)) return;
+  try{
+    const ctx = MV.ctx || new (window.AudioContext || window.webkitAudioContext)(); MV.ctx = ctx;
+    let src = null;
+    const cs = el.captureStream ? el.captureStream() : (el.mozCaptureStream ? el.mozCaptureStream() : null);
+    if(cs){ if(!cs.getAudioTracks().length){ el.addEventListener('playing', () => setTimeout(mvCapMaybe, 120), { once:true }); return; } src = ctx.createMediaStreamSource(cs); }
+    else { if(!MV.mes || MV.mesEl !== el){ MV.mes = ctx.createMediaElementSource(el); MV.mesEl = el; MV.mes.connect(ctx.destination); } src = MV.mes; }
+    const proc = ctx.createScriptProcessor(4096, 1, 1);
+    proc.onaudioprocess = (e) => { if(!MV.go || el.paused || el.seeking || MV.el !== el) return; mvFeed(e.inputBuffer.getChannelData(0), ctx.sampleRate, el.currentTime, el.playbackRate || 1); };
+    src.connect(proc); proc.connect(ctx.destination);
+    MV.cap = { el, src, proc };
+    if(ctx.state === 'suspended') ctx.resume().catch(() => {});
+  }catch(e){ MV.err = "Impossible d'écouter ce fichier pour écrire le texte (" + String(e && e.message || e).slice(0, 90) + ').'; mvStatus(); }
+}
+function mvCapStop(){
+  const c = MV.cap; MV.cap = null; if(!c) return;
+  try{ c.proc.onaudioprocess = null; c.proc.disconnect(); }catch(e){}
+  try{ if(c.src === MV.mes) c.src.disconnect(c.proc); else c.src.disconnect(); }catch(e){}
+}
+function mvFeed(x, sr, now, rate){
+  if(!MV.bufLen){ MV.bt0 = Math.max(0, now - x.length / sr * rate); MV.rate = rate; }
+  MV.buf.push(new Float32Array(x)); MV.bufLen += x.length; MV.bsr = sr;
+  if(MV.bufLen >= sr * 14) mvFlush(false);
+}
+function mvFlush(all){
+  if(!MV.bufLen) return;
+  const sr = MV.bsr, data = new Float32Array(MV.bufLen); let o = 0; MV.buf.forEach(b => { data.set(b, o); o += b.length; });
+  let cut = data.length;
+  if(!all && data.length > sr * 9){
+    const fr = Math.round(sr * 0.2); let best = Infinity, at = data.length;
+    for(let s = Math.round(sr * 8); s + fr <= data.length; s += Math.round(fr / 2)){ let e = 0; for(let i = s; i < s + fr; i += 4) e += data[i] * data[i]; if(e < best){ best = e; at = s + Math.round(fr / 2); } }
+    cut = at;
+  }
+  const chunk = data.subarray(0, cut), rest = data.slice(cut), rate = MV.rate || 1;
+  const t0 = MV.bt0, t1 = t0 + chunk.length / sr * rate;
+  MV.buf = rest.length ? [rest] : []; MV.bufLen = rest.length; MV.bt0 = t1;
+  if(chunk.length < sr * 0.8) return;
+  let rms = 0; for(let i = 0; i < chunk.length; i += 8) rms += chunk[i] * chunk[i]; rms = Math.sqrt(rms / Math.max(1, chunk.length / 8));
+  if(rms < 0.004) return;
+  MV.q.push({ audio:trxResample(chunk, sr), t0, t1, r:rate });
+  if(MV.q.length > 3) MV.q.splice(0, MV.q.length - 3);                          // l'appareil est en retard : on garde les plus récents
+  mvPump();
+}
+function mvLivePump(){
+  if(!MV.q.length){ mvStatus(); return; }
+  const q = MV.q.shift(), id = ++MV.id; MV.busy = true; MV.jobs[id] = { r:q.r || 1 };
+  try{ MV.w.postMessage({ type:'runTs', id, audio:q.audio, t0:q.t0, k:-1, core:[q.t0 - 0.05, q.t1 + 0.05], file:MV.key, lang:TRX_LANGS[MV.lang][1] }, [q.audio.buffer]); }catch(e){ MV.busy = false; }
+  mvStatus();
+}
+/* tout arrêter (une autre vidéo, on quitte la page) */
+function mvStop(kill){
+  MV.tok++; MV.go = false; MV.q = []; MV.buf = []; MV.bufLen = 0; MV.pcm = null; MV.ah = null; MV.mode = ''; MV.stopAt = null;
+  cancelAnimationFrame(MV.raf); mvCapStop();
+  if(MV.el){ try{ MV.t0 = MV.el.currentTime || MV.t0; MV.el.pause(); }catch(e){} }
+  if(kill && MV.w){ try{ MV.w.terminate(); }catch(e){} MV.w = null; MV.ready = false; MV.loading = false; MV.busy = false; }
+  if(MV.full) mvFull(false);
+}
+function mvLeave(){
+  if(!MV.key || mvOn()) return;
+  if(MV.segs.length) mvSave();
+  mvStop(true); MV.el = null; MV.root = null;
+}
+(function mvLeaveWatch(){ const card = document.getElementById('quizCard'); if(card) new MutationObserver(() => { if(MV.root && !MV.root.isConnected) mvLeave(); }).observe(card, { childList:true }); })();
+
+/* ---------- 🛈 où on en est ---------- */
+function mvSt(h){ const el = document.getElementById('mvSt'); if(el) el.innerHTML = h; }
+function mvStatus(){
+  const el = document.getElementById('mvSt'); if(!el) return;
+  let h = '', pct = -1;
+  const K = MV.K || 1, n = Math.min(K, MV.done.size);
+  if(MV.err) h = `<span class="mv-err">⚠️ ${xEsc(MV.err)}</span>`;
+  else if(MV.srt) h = `📄 Sous-titres importés · ${MV.segs.length} phrase${MV.segs.length > 1 ? 's' : ''}`;
+  else if(!MV.url) h = MV.segs.length ? `📝 Le texte est gardé : ${MV.segs.length} phrases.` : '';
+  else if(!MV.go && MV.mode !== 'done') h = `<div class="mv-ask"><b>✍️ Écrire les sous-titres sur l'appareil</b><small>La première fois, le modèle d'écriture se télécharge (${xEsc(TRX_MODELS[trxCfg().model].mb)}, une seule fois). Ensuite tout se fait sur ton appareil : rien n'est envoyé.</small>
+      <span class="x-row"><button type="button" class="x-btn sm pri" data-mv="start">✍️ Écrire les sous-titres</button><button type="button" class="x-btn sm" data-mv="subs">📄 J'ai les sous-titres (.srt, .vtt)</button></span></div>`;
+  else if(MV.loading){ h = `⬇️ Le modèle d'écriture « ${xEsc(TRX_MODELS[trxCfg().model].l)} » (une seule fois)… ${MV.pct} %`; pct = MV.pct; }
+  else if(MV.mode === 'decode') h = '🎧 Je prépare le son…';
+  else if(MV.mode === 'done' || ((MV.mode === 'whole' || MV.mode === 'mp3') && n >= K)) h = `✓ Les sous-titres sont prêts · ${MV.segs.length} phrase${MV.segs.length > 1 ? 's' : ''}`;
+  else if(MV.mode === 'whole' || MV.mode === 'mp3'){ pct = Math.round(n / K * 100); h = `✍️ J'écris les sous-titres… ${pct} % <small>(en avance, à partir de là où tu regardes)</small>`; }
+  else if(MV.mode === 'live') h = MV.el && MV.el.paused ? "▶ Lance la lecture : le texte s'écrit pendant que tu écoutes (fichier long)." : `✍️ J'écris pendant la lecture…${MV.busy ? ' <i class="lp-spin dark"></i>' : ''}`;
+  else if(MV.go) h = "⚙️ Je prépare l'écriture des sous-titres…";
+  el.innerHTML = h + (pct >= 0 ? `<span class="mv-bar" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></span>` : '');
+}
+
+/* ---------- ▶ lecture ---------- */
+function mvPlayAt(t){ const el = MV.el; if(!el){ xToast('Rouvre le fichier', 'Pour réentendre ce moment, rouvre la vidéo (📂).', '🎬'); return; } try{ el.currentTime = Math.max(0, (+t || 0) - 0.12); }catch(e){} if(el.paused) el.play().catch(() => {}); }
+function mvPlaySeg(i){ const s = MV.segs[i]; if(!s) return; MV.stopAt = MV.loop ? null : (s.e != null ? s.e + 0.2 : null); MV.pausedByTap = false; mvPlayAt(s.t); }
+function mvSegPlayFn(sg){ const i = +sg.dataset.i; return isFinite(i) && MV.segs[i] ? () => mvPlaySeg(i) : null; }
+function mvGoSeg(d){
+  if(!MV.el || !MV.segs.length) return;
+  const t = MV.el.currentTime || 0; let i = mvSegAt(t);
+  if(i < 0){ const nx = MV.segs.findIndex(s => s.t > t); if(d > 0){ if(nx < 0) return; i = nx; } else i = (nx < 0 ? MV.segs.length : nx) - 1; d = 0; }
+  else if(d < 0 && t - MV.segs[i].t > 1.2) d = 0;                                // ⏮ au début de la phrase, puis la précédente
+  i = Math.max(0, Math.min(MV.segs.length - 1, i + d));
+  if(MV.loop) MV.loopI = i;
+  mvPlayAt(MV.segs[i].t);
+}
+function mvPauseForBubble(){ const el = MV.el; if(el && !el.paused && MV.stopAt == null){ el.pause(); MV.pausedByTap = true; } }
+function mvBubbleClosed(){
+  if(!MV.pausedByTap) return;
+  setTimeout(() => {
+    if(WT.el || !MV.pausedByTap) return;
+    MV.pausedByTap = false;
+    if(MV.el && mvOn() && xDev('mv.resume', true) !== false && MV.el.paused) MV.el.play().catch(() => {});
+  }, 300);
+}
+function mvFull(on){
+  const st = document.getElementById('mvStage');
+  on = on == null ? !MV.full : !!on; if(on === MV.full) return;
+  if(!st){ if(on) return; MV.full = false; document.body.classList.remove('mv-fs'); try{ if(document.fullscreenElement) document.exitFullscreen().catch(() => {}); }catch(e){} try{ bkPop('mvFull'); }catch(e){} return; }
+  MV.full = on; if(WT.el) wtClose();
+  st.classList.toggle('mv-full', on); document.body.classList.toggle('mv-fs', on);
+  document.querySelectorAll('[data-mv="full"]').forEach(b => { b.innerHTML = lpIc(on ? 'unfull' : 'full', 20); b.setAttribute('aria-label', on ? 'Quitter le plein écran (F)' : 'Plein écran (F)'); });
+  const ctl = document.getElementById('mvCtl');
+  if(on){
+    // par-dessus tout : le lecteur passe directement dans la page (hors de la carte), puis revient à sa place
+    const ph = MV.fsPh = document.createComment('mv'); st.parentNode.insertBefore(ph, st); document.body.appendChild(st);
+    if(ctl) st.appendChild(ctl);
+    try{ const d = document.documentElement; if(!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen({ navigationUI:'hide' }).then(() => { try{ if(MV.el && MV.el.videoWidth > MV.el.videoHeight && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {}); }catch(e){} }).catch(() => {}); }catch(e){}
+    try{ bkPush('mvFull', () => mvFull(false)); }catch(e){}
+    mvFullIdle();
+  } else {
+    if(MV.fsPh && MV.fsPh.parentNode){ MV.fsPh.parentNode.insertBefore(st, MV.fsPh); MV.fsPh.remove(); } else if(!mvOn()) st.remove();
+    MV.fsPh = null;
+    const left = st.parentElement; if(ctl && left) left.insertBefore(ctl, st.nextSibling);
+    try{ if(document.fullscreenElement) document.exitFullscreen().catch(() => {}); }catch(e){}
+    try{ screen.orientation.unlock(); }catch(e){}
+    try{ bkPop('mvFull'); }catch(e){}
+  }
+}
+function mvFullIdle(){ const st = document.getElementById('mvStage'); if(!st || !MV.full) return; st.classList.remove('idle'); clearTimeout(MV.idleT); MV.idleT = setTimeout(() => { if(MV.full && MV.el && !MV.el.paused) st.classList.add('idle'); }, 3200); }
+document.addEventListener('fullscreenchange', () => { if(!document.fullscreenElement && MV.full) mvFull(false); });
+
+/* ---------- 🌐 l'arabe ---------- */
+function mvTrQueue(i){ [i, i + 1, i + 2].forEach(k => { const s = MV.segs[k]; if(s && !s.ar && !MV.trQ.includes(s)) MV.trQ.push(s); }); mvTrPump(); }
+async function mvTrPump(){
+  if(MV.trBusy) return; MV.trBusy = true;
+  try{
+    while(MV.trQ.length && mvOn()){
+      const s = MV.trQ.shift(); if(s.ar) continue;
+      let t = ''; try{ t = await tbMtText(s.x); }catch(e){}
+      if(t){ s.ar = t; MV.trFail = 0; mvSaveSoon(); mvArPaint(s); if(MV.trAll) mvTrAllStep(); }
+      else if(++MV.trFail > 3){ MV.trQ = []; if(MV.trAll){ MV.trAll = null; mvStatus(); } xToast('Traduction indisponible', navigator.onLine === false ? 'Il faut une connexion pour traduire.' : 'Les traducteurs ne répondent pas pour le moment : réessaie plus tard.', '🌐'); break; }
+    }
+  } finally { MV.trBusy = false; }
+}
+function mvArPaint(s){
+  const i = MV.segs.indexOf(s); if(i < 0) return;
+  if(i === MV.cur) mvCcDraw();
+  if(!MV.arOn) return;
+  const body = document.querySelector(`#mvText .mv-row[data-i="${i}"] .mv-body`); if(!body) return;
+  let p = body.querySelector('.mv-ar'); if(!p){ p = document.createElement('p'); p.className = 'mv-ar'; p.dir = 'rtl'; p.lang = 'ar'; body.appendChild(p); }
+  p.textContent = s.ar;
+}
+function mvTrAllStep(){ const A = MV.trAll; if(!A) return; const left = MV.segs.filter(s => !s.ar).length; mvSt(`🌐 Je traduis en arabe… ${A.n - left}/${A.n} <button type="button" class="x-link" data-mv="trstop">Arrêter</button>`); if(!left){ MV.trAll = null; mvStatus(); lexSnack('🌐 Tout le texte est traduit en arabe'); } }
+async function mvTrAll(){
+  if(!MV.arOn){ MV.arOn = true; mvBtns(); mvRenderText(); mvCcDraw(); }
+  const todo = MV.segs.filter(s => !s.ar); if(!todo.length){ lexSnack('🌐 Tout est déjà traduit'); return; }
+  MV.trAll = { n:MV.segs.length };
+  if(typeof aiReady === 'function' && aiReady()){
+    try{
+      for(let i = 0; i < todo.length && MV.trAll; i += 40){
+        const part = todo.slice(i, i + 40);
+        mvSt(`🤖 Claude traduit en arabe… ${Math.min(todo.length, i + part.length)}/${todo.length}`);
+        const out = aiJson(await aiCall({ max:4000, temp:0.2, system:"Tu traduis des sous-titres du français vers l'arabe standard moderne, de façon naturelle et fidèle. Réponds uniquement avec un tableau JSON de chaînes, une traduction par ligne, dans le même ordre, sans rien ajouter.", msgs:[{ role:'user', content:part.map((s, j) => (j + 1) + '. ' + s.x).join('\n') }] }));
+        if(Array.isArray(out) && out.length === part.length) part.forEach((s, j) => { const t = String(out[j] || '').trim(); if(t) s.ar = t; });
+        else throw new Error('réponse incomplète');
+        mvSaveSoon(); mvRenderText(); mvCcDraw();
+      }
+      MV.trAll = null; mvStatus(); lexSnack('🤖 Tout le texte est traduit en arabe');
+      return;
+    }catch(e){ console.warn('mv ia', e); }
+  }
+  MV.trQ = MV.segs.filter(s => !s.ar); mvTrAllStep(); mvTrPump();
+}
+
+/* ---------- 📄 sous-titres .srt / .vtt ---------- */
+function mvParseSubs(text){
+  const out = [], T = String(text || '').replace(/\r/g, '').replace(/^\uFEFF/, '');
+  const ts = (s) => { const m = /(?:(\d+):)?(\d{1,2}):(\d{2})(?:[,.](\d{1,3}))?/.exec(s || ''); if(!m) return null; return (+m[1] || 0) * 3600 + (+m[2]) * 60 + (+m[3]) + (m[4] ? +(m[4] + '00').slice(0, 3) / 1000 : 0); };
+  T.split(/\n\s*\n/).forEach(b => {
+    const L = b.split('\n').map(l => l.trim()).filter(Boolean), k = L.findIndex(l => /-->/.test(l)); if(k < 0) return;
+    const [a, z] = L[k].split('-->'), s = ts(a), e = ts(z); if(s == null) return;
+    const x = L.slice(k + 1).join(' ').replace(/<[^>]+>/g, '').replace(/\{[^}]*\}/g, '').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+    if(x) out.push({ t:Math.round(s * 10) / 10, e:e != null ? Math.round(e * 10) / 10 : null, x });
+  });
+  return out.sort((p, q) => p.t - q.t);
+}
+async function mvImportSubs(f){
+  let segs = []; try{ segs = mvParseSubs(await f.text()); }catch(e){}
+  if(!segs.length){ xToast('Fichier illisible', "Je n'ai pas trouvé de sous-titres dans ce fichier (.srt ou .vtt).", '📄'); return; }
+  MV.tok++; MV.go = false; MV.busy = false; MV.q = []; mvCapStop();
+  MV.segs = segs; MV.srt = true; MV.err = ''; MV.H = null; MV.cur = -1; MV.mode = 'done';
+  mvRenderText(); if(MV.el) mvTick(); mvCurDraw(); mvStatus(); mvSave();
+  lexSnack(`📄 ${segs.length} sous-titres importés`);
+}
+function mvSubsPick(){
+  let i = document.getElementById('mvSubsIn');
+  if(!i){ i = document.createElement('input'); i.type = 'file'; i.accept = '.srt,.vtt,text/vtt'; i.id = 'mvSubsIn'; i.hidden = true; document.body.appendChild(i); i.addEventListener('change', () => { const f = i.files && i.files[0]; i.value = ''; if(f) mvImportSubs(f); }); }
+  i.click();
+}
+function mvSrtTime(t){ t = Math.max(0, +t || 0); const ms = Math.round(t * 1000), h = Math.floor(ms / 3600000), m = Math.floor(ms % 3600000 / 60000), s = Math.floor(ms % 60000 / 1000); return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')},${String(ms % 1000).padStart(3, '0')}`; }
+function mvSrt(ar){ return MV.segs.map((s, i) => `${i + 1}\n${mvSrtTime(s.t)} --> ${mvSrtTime(s.e != null ? s.e : s.t + 3)}\n${s.x}${ar && s.ar ? '\n' + s.ar : ''}\n`).join('\n'); }
+function mvDownload(text, ext){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type:'text/plain;charset=utf-8' }));
+  a.download = String(MV.title || 'sous-titres').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 80) + ext;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+function mvSaveSoon(){ clearTimeout(MV.saveT); MV.saveT = setTimeout(mvSave, 1500); }
+function mvSave(){
+  clearTimeout(MV.saveT);
+  if(!MV.key || !MV.segs.length) return Promise.resolve();
+  const rec = { file:MV.key, title:MV.title, pl:MV.kind === 'audio' ? '🎧 Audio' : '🎬 Vidéo', lang:MV.lang, at:Date.now(), segs:MV.segs.map(s => { const o = { t:s.t, e:s.e, x:s.x }; if(s.ar) o.ar = s.ar; return o; }),
+    dur:MV.dur || 0, kind:MV.kind, done:[...MV.done], W:TRX_W, mv:1, name:MV.name, size:MV.size, srt:MV.srt ? 1 : 0, pos:MV.el ? (MV.el.currentTime || 0) : (MV.t0 || 0) };
+  return trxsPut(rec).catch(() => {});
+}
+
+/* ---------- ⋯ le menu ---------- */
+function mvMore(){
+  const ai = typeof aiReady === 'function' && aiReady(), n = MV.segs.length;
+  xSheet(`<div class="crs-sh-h"><span class="crs-sh-ic" style="--c:#2563EB">${MV.kind === 'audio' ? '🎧' : '🎬'}</span><div><b>${escapeHtml(MV.title || 'Vidéo')}</b><small>${n} phrase${n > 1 ? 's' : ''}${MV.dur ? ' · ' + mvFmt(MV.dur) : ''}</small></div></div>
+    <div class="crs-sh-acts mv-more">
+      ${n ? `<button type="button" class="crs-act main" data-mvm="trall">🌐 <span class="crs-txt"><b>Tout traduire en arabe</b><small>${ai ? 'Avec ta clé Claude : une traduction soignée' : 'Phrase par phrase, avec le traducteur automatique'}</small></span></button>` : ''}
+      <button type="button" class="crs-act" data-mvm="subs">📄 <span class="crs-txt"><b>Importer des sous-titres</b><small>Un fichier .srt ou .vtt (ils remplacent le texte écrit)</small></span></button>
+      ${n ? `<button type="button" class="crs-act" data-mvm="srt">⬇️ <span class="crs-txt"><b>Télécharger les sous-titres (.srt)</b><small>${MV.segs.some(s => s.ar) ? 'En français, avec l’arabe en dessous' : 'Pour un autre lecteur vidéo'}</small></span></button>
+      <button type="button" class="crs-act" data-mvm="txt">📃 <span class="crs-txt"><b>Télécharger le texte (.txt)</b><small>Le texte en entier</small></span></button>
+      <button type="button" class="crs-act" data-mvm="tab">📰 <span class="crs-txt"><b>Lire le texte dans la Tablette</b><small>Pour l'écouter, le surligner, faire des QCM…</small></span></button>` : ''}
+      ${MV.url && MV.file ? `<button type="button" class="crs-act" data-mvm="redo">✍️ <span class="crs-txt"><b>Réécrire les sous-titres</b><small>Avec la langue et la qualité choisies (⚙️)</small></span></button>` : ''}
+      <button type="button" class="crs-act" data-mvm="set">⚙️ <span class="crs-txt"><b>Langue et qualité</b><small>${TRX_LANGS[MV.lang][0]} · ${TRX_MODELS[trxCfg().model].l}</small></span></button>
+      ${n ? `<button type="button" class="crs-act" data-mvm="del">🗑️ <span class="crs-txt"><b>Oublier ce texte</b><small>Il disparaît de cet appareil</small></span></button>` : ''}
+    </div>`, (sh) => sh.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-mvm]'); if(!b) return;
+      const a = b.dataset.mvm; xSheetClose();
+      if(a === 'trall') mvTrAll();
+      else if(a === 'subs') mvSubsPick();
+      else if(a === 'srt') mvDownload(mvSrt(true), '.srt');
+      else if(a === 'txt') mvDownload((MV.title ? MV.title + '\n\n' : '') + trxPlain(MV.segs), '.txt');
+      else if(a === 'tab') trxSegsToTablette(MV.segs, MV.title);
+      else if(a === 'redo'){ if(!confirm('Réécrire tous les sous-titres de cette vidéo ? (le texte actuel est remplacé)')) return; MV.segs = []; MV.H = null; MV.done = new Set(); MV.bad = new Set(); MV.srt = false; MV.cur = -1; MV.lang = mvLang(); MV.tok++; MV.busy = false; MV.mode = ''; MV.pcm = null; if(MV.w){ try{ MV.w.terminate(); }catch(x){} MV.w = null; } mvRenderText(); mvCcDraw(); mvTrStart(); }
+      else if(a === 'set') mvSettings();
+      else if(a === 'del'){ if(!confirm('Oublier le texte de cette vidéo ?')) return; trxsDel(MV.key).catch(() => {}); pdvDelKey(mvBlobKey(MV.key)); MV.segs = []; MV.H = null; MV.done = new Set(); MV.srt = false; MV.cur = -1; MV.go = false; MV.mode = ''; mvRenderText(); mvCcDraw(); mvStatus(); }
+    }));
+}
+function mvSettings(){
+  const cfg = trxCfg();
+  xSheet(`<div class="crs-sh-h"><span class="crs-sh-ic" style="--c:#2563EB">⚙️</span><div><b>Les sous-titres</b><small>Langue de la vidéo et qualité de l'écriture</small></div></div>
+    <label class="x-set"><span>Langue de la vidéo</span><select id="mvLangSel2">${Object.keys(TRX_LANGS).map(k => `<option value="${k}"${k === MV.lang ? ' selected' : ''}>${TRX_LANGS[k][0]}</option>`).join('')}</select></label>
+    <label class="x-set"><span>Qualité de l'écriture<small>Plus précis = plus lent, et plus gros à télécharger</small></span><select id="mvModelSel2">${Object.keys(TRX_MODELS).map(k => `<option value="${k}"${k === cfg.model ? ' selected' : ''}>${TRX_MODELS[k].l} (${TRX_MODELS[k].mb})</option>`).join('')}</select></label>
+    <label class="x-set"><span>Reprendre la lecture après la bulle</span><input type="checkbox" class="x-sw" id="mvResumeSw2"${xDev('mv.resume', true) !== false ? ' checked' : ''}></label>
+    <p class="x-p">Un changement compte pour les prochains sous-titres : ⋯ › « ✍️ Réécrire les sous-titres » pour cette vidéo.</p>`, (sh) => sh.addEventListener('change', (e) => {
+      if(e.target.id === 'mvLangSel2'){ xDevSet('mv.lang', e.target.value); }
+      else if(e.target.id === 'mvModelSel2'){ trxCfgSave({ model:e.target.value }); }
+      else if(e.target.id === 'mvResumeSw2') xDevSet('mv.resume', !!e.target.checked);
+    }));
+}
+
+/* ---------- 🖱️ les boutons, le clavier, glisser un fichier ---------- */
+function mvAct(a, b){
+  const el = MV.el;
+  if(a === 'play'){ if(!el) return; if(el.paused){ MV.stopAt = null; el.play().catch(() => {}); } else el.pause(); }
+  else if(a === 'back5' || a === 'fwd5'){ if(el){ try{ el.currentTime = Math.max(0, (el.currentTime || 0) + (a === 'back5' ? -5 : 5)); }catch(e){} } }
+  else if(a === 'prev' || a === 'next') mvGoSeg(a === 'prev' ? -1 : 1);
+  else if(a === 'loop'){ MV.loop = !MV.loop; MV.loopI = MV.loop ? (MV.cur >= 0 ? MV.cur : mvSegAt(el ? el.currentTime || 0 : 0)) : -1; MV.stopAt = null; mvBtns(); lexSnack(MV.loop ? '🔁 La phrase se répète (touche encore 🔁 pour arrêter)' : '🔁 Fini de répéter'); }
+  else if(a === 'rate'){ if(el){ const r = el.playbackRate || 1, i = MV_RATES.findIndex(x => Math.abs(x - r) < 0.01); el.playbackRate = MV_RATES[(i + 1) % MV_RATES.length]; } }
+  else if(a === 'cc'){ MV.ccOn = !MV.ccOn; mvBtns(); }
+  else if(a === 'ar'){ MV.arOn = !MV.arOn; mvBtns(); mvRenderText(); mvCcDraw(); if(MV.arOn && MV.cur >= 0) mvTrQueue(MV.cur); }
+  else if(a === 'full') mvFull();
+  else if(a === 'ocr') mvFrameLoupe();
+  else if(a === 'seek'){ const s = MV.segs[+b.dataset.i]; if(s){ if(MV.loop) MV.loopI = +b.dataset.i; MV.stopAt = null; mvPlayAt(s.t); } }
+  else if(a === 'tr'){ const i = +b.dataset.i, s = MV.segs[i]; if(!s) return; mvPauseForBubble(); wtPhrase(s.x, b.getBoundingClientRect(), { src:mvSrc(), cat:MV.kind === 'audio' ? 'Mes audios' : 'Mes vidéos', sentence:s.x, play:() => mvPlaySeg(i) }); }
+  else if(a === 'follow'){ MV.follow = !MV.follow; MV.userScrollAt = 0; mvBtns(); if(MV.follow) mvCurDraw(); }
+  else if(a === 'more') mvMore();
+  else if(a === 'start') mvTrStart();
+  else if(a === 'subs') mvSubsPick();
+  else if(a === 'trstop'){ MV.trAll = null; MV.trQ = []; mvStatus(); }
+  else if(a === 'link'){ const L = document.getElementById('mvLink'); if(L){ L.hidden = !L.hidden; if(!L.hidden){ const u = document.getElementById('mvUrl'); if(u) u.focus(); } } }
+  else if(a === 'linkgo'){ const u = document.getElementById('mvUrl'); if(u) mvOpenUrl(u.value); }
+  else if(a === 'resume') mvMount();
+}
+function mvFrameLoupe(){
+  const el = MV.el; if(!el || !(el.videoWidth > 0)){ xToast('Pas encore d’image', 'Lance la vidéo, puis touche 🔍 sur l’image voulue.', '🔍'); return; }
+  try{ el.pause(); }catch(e){}
+  const c = document.createElement('canvas'); c.width = el.videoWidth; c.height = el.videoHeight;
+  try{ c.getContext('2d').drawImage(el, 0, 0); c.getContext('2d').getImageData(0, 0, 1, 1); }catch(e){ xToast('Image protégée', "Cette vidéo vient d'un site qui interdit d'en lire l'image.", '🔍'); return; }
+  lpOverlay({ canvas:c, title:MV.title + ' · ' + mvFmt(el.currentTime || 0), keep:true });
+}
+function mvFiles(list){
+  const L = [...(list || [])], m = L.find(mvIsMedia), s = L.filter(mvIsSubs);
+  if(m) mvOpenFile(m, s);
+  else if(s.length && MV.url) mvImportSubs(s[0]);
+  else if(s.length) xToast('Ouvre d’abord la vidéo', 'Choisis la vidéo (ou l’audio) et ses sous-titres ensemble, ou la vidéo puis ⋯ › 📄.', '📄');
+  else if(L.length) xToast('Format inconnu', 'Choisis une vidéo (.mp4, .webm, .mov…) ou un audio (.mp3, .m4a, .wav…).', '🎬');
+}
+function mvWireRoot(root){
+  root.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-mv]'); if(b){ mvAct(b.dataset.mv, b); return; }
+    const o = e.target.closest('[data-mv-open]'); if(o){ renderMediaView(o.dataset.mvOpen); return; }
+    if(MV.full) mvFullIdle();
+  });
+  root.addEventListener('change', (e) => {
+    const t = e.target;
+    if(t.id === 'mvFileIn'){ const f = t.files; mvFiles(f); t.value = ''; }
+    else if(t.id === 'mvReopenIn'){ const f = t.files && t.files[0]; t.value = ''; if(f){ if(MV.name && (f.name !== MV.name || (MV.size && f.size !== MV.size)) && !confirm(`Ce n'est pas « ${MV.name} » : l'ouvrir quand même ?`)) return; mvOpenFile(f); } }
+    else if(t.id === 'mvLangSel') xDevSet('mv.lang', t.value);
+    else if(t.id === 'mvModelSel') trxCfgSave({ model:t.value });
+    else if(t.id === 'mvResumeSw') xDevSet('mv.resume', !!t.checked);
+  });
+  root.addEventListener('input', (e) => { if(e.target.id === 'mvQ'){ clearTimeout(MV.qT); MV.qT = setTimeout(mvRenderText, 220); } });
+  root.addEventListener('keydown', (e) => { if(e.target.id === 'mvUrl' && e.key === 'Enter'){ e.preventDefault(); mvOpenUrl(e.target.value); } });
+  root.addEventListener('scroll', (e) => { if(e.target && e.target.id === 'mvText' && Date.now() - MV.progScrollAt > 400) MV.userScrollAt = Date.now(); }, true);
+  root.addEventListener('pointermove', () => { if(MV.full) mvFullIdle(); }, { passive:true });
+  root.addEventListener('dragover', (e) => { if([...(e.dataTransfer && e.dataTransfer.types || [])].includes('Files')){ e.preventDefault(); root.classList.add('drop'); } });
+  root.addEventListener('dragleave', (e) => { if(!root.contains(e.relatedTarget)) root.classList.remove('drop'); });
+  root.addEventListener('drop', (e) => { root.classList.remove('drop'); const f = e.dataTransfer && e.dataTransfer.files; if(f && f.length){ e.preventDefault(); mvFiles(f); } });
+}
+document.addEventListener('keydown', (e) => {
+  if(!mvOn() || !MV.el || e.ctrlKey || e.metaKey || e.altKey) return;
+  const t = e.target; if(t && t.closest && (t.closest('input, textarea, select, [contenteditable="true"]') || t === MV.el)) return;
+  if(document.querySelector('.crs-sh-ov, .wcp-ov, .lp-vov')) return;
+  const k = e.key;
+  if(k === ' ' || k === 'k'){ e.preventDefault(); mvAct('play'); }
+  else if(k === 'ArrowLeft' || k === 'ArrowRight'){ e.preventDefault(); if(e.shiftKey) mvAct(k === 'ArrowLeft' ? 'back5' : 'fwd5'); else mvGoSeg(k === 'ArrowLeft' ? -1 : 1); }
+  else if(k === 'r' || k === 'R') mvAct('loop');
+  else if(k === 'a' || k === 'A') mvAct('ar');
+  else if(k === 'c' || k === 'C') mvAct('cc');
+  else if((k === 'f' || k === 'F') && MV.kind !== 'audio') mvAct('full');
+});
+
+/* ---------- 🧭 les liens avec le reste de l'appli ---------- */
+(function mvHooks(){
+  try{ const sp = trxSegPlay; trxSegPlay = function(sg){ if(sg && sg.closest && sg.closest('.mv-root, .mv-stage')) return mvSegPlayFn(sg); return sp.apply(this, arguments); }; }catch(e){}
+  try{ if(typeof WT_SEL === 'string' && WT_SEL.indexOf('.mv-text') < 0) WT_SEL += ', .mv-text'; }catch(e){}
+  // « Mes transcriptions » : le texte d'une vidéo s'ouvre dans le lecteur des vidéos
+  try{ const tv = renderTrxView; renderTrxView = function(file){ if(/^mv:/.test(String(file || ''))) return renderMediaView(file); return tv.apply(this, arguments); }; }catch(e){}
+  try{ const tp = trxsPlayAt; trxsPlayAt = function(file, t){ if(/^mv:/.test(String(file || ''))){ if(MV.key === file && MV.el){ mvPlayAt(t); return; } MV.t0 = +t || 0; renderMediaView(file); return; } return tp.apply(this, arguments); }; }catch(e){}
+  // l'Audiothèque : un bouton vers les vidéos et les audios de l'appareil
+  try{ const ra = renderAudioLibrary; renderAudioLibrary = function(){ const r = ra.apply(this, arguments); try{ const b = document.getElementById('audioTrxLibBtn'); if(b && !document.getElementById('audioMvBtn')) b.insertAdjacentHTML('afterend', '<button class="audio-manage-btn mv-libbtn" id="audioMvBtn" data-x-go="video">🎬 Une vidéo ou un audio de l’appareil · sous-titres cliquables</button>'); }catch(e){} return r; }; }catch(e){}
+  // « Partager vers » : une vidéo, un audio, des sous-titres → le lecteur ; une seule image → la loupe ou la Tablette
+  try{
+    const sr = xShareRoute;
+    xShareRoute = function(meta, files){
+      const F = files || [], media = F.filter(mvIsMedia), subs = F.filter(mvIsSubs);
+      if(media.length){ renderMediaView(); setTimeout(() => mvOpenFile(media[0], subs), 60); return 'media'; }
+      const imgs = F.filter(f => /^image\//.test(f.type || '') || /\.(jpe?g|png|webp|heic|gif|bmp)$/i.test(f.name || ''));
+      if(imgs.length === 1 && F.length === 1){ lpShareChoice(imgs[0], () => sr.call(this, meta, files)); return 'image'; }
+      return sr.apply(this, arguments);
+    };
+  }catch(e){}
+  try{
+    Object.assign(XGO, { loupe:() => renderLoupe(), video:() => renderMediaView() });
+    if(!XF_TOOLS.some(x => x[0] === 'loupe')) XF_TOOLS.push(
+      ['loupe', '🔍', 'La loupe : toucher un mot sur une image', 'loupe image photo capture ecran ocr mot definition arabe scanner lire'],
+      ['video', '🎬', 'Vidéos & audios : les sous-titres cliquables', 'video audio sous titres srt vtt film transcription mp4 mp3 traduire arabe']);
+  }catch(e){}
+  try{ if(typeof VA_DEST !== 'undefined' && !VA_DEST.some(d => d.id === 'loupe')) VA_DEST.push(
+    { id:'loupe', icon:'🔍', label:'La loupe', ar:'المكبّرة', words:['loupe', 'la loupe', 'une photo', 'une image', 'lire une image', 'المكبرة'], go:() => renderLoupe(), say:'Voici la loupe : ouvre une image et touche un mot ! 🔍' },
+    { id:'video', icon:'🎬', label:'Vidéos', ar:'الفيديو', words:['video', 'une video', 'les videos', 'sous-titres', 'sous titres', 'الفيديو'], go:() => renderMediaView(), say:'Voici les vidéos : ouvre un fichier, les sous-titres s’écrivent ! 🎬' }); }catch(e){}
+})();
+function lpShareChoice(file, toTablette){
+  xSheet(`<div class="crs-sh-h"><span class="crs-sh-ic" style="--c:#7C3AED">📲</span><div><b>Une image reçue</b><small>${escapeHtml(file.name || 'image')}</small></div></div>
+    <div class="crs-sh-acts">
+      <button type="button" class="crs-act main" data-lpsh="loupe">🔍 <span class="crs-txt"><b>Toucher un mot</b><small>La loupe : le sens et l'arabe de chaque mot de l'image</small></span></button>
+      <button type="button" class="crs-act" data-lpsh="tab">📰 <span class="crs-txt"><b>Tout le texte dans la Tablette</b><small>Pour le lire, l'écouter, le garder</small></span></button>
+    </div>`, (sh) => sh.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-lpsh]'); if(!b) return;
+      xSheetClose();
+      if(b.dataset.lpsh === 'loupe') lpOpenBlob(file, (file.name || 'Image reçue').replace(/\.[a-z0-9]+$/i, ''));
+      else toTablette();
+    }));
+}
+
+/* ============ 🎓 1.0.72 : LA FORMATION — tes cours (Docker, Next.js, Nginx…) ============
+   Des catégories → des chapitres → des leçons (tes fichiers HTML, tels quels) → un quiz par leçon.
+   • Créer vite : plusieurs chapitres d'un coup (un par ligne) ; glisser des fichiers .html (ou .md), un dossier entier
+     ou un .zip : chapitres et leçons se créent seuls, images et styles du dossier compris.
+   • Les quiz : une ou plusieurs questions, une image possible ; sans mauvaises réponses écrites, l'appli les choisit parmi
+     les autres questions du cours ; ajout rapide (texte), import JSON, ou Claude qui crée le quiz depuis la leçon.
+   • Dans une leçon : toucher un mot → sa définition, l'arabe, « ➕ Ajouter à mes mots » ; sélectionner → la traduction.
+   Tout passe d'un appareil à l'autre par la synchro (la structure dans une petite donnée par catégorie ; les leçons, les
+   quiz et les images en morceaux de 30 000 caractères, comme les textes de la Tablette). */
+var FM = { cats:null, cu:'', lidx:null, progs:{}, pu:'', run:null, edit:null, pill:null, frame:null };
+var FM_PART = 30000;
+var FM_CAT = 'lexiqueQuiz::fmCat::', FM_DOC = 'lexiqueQuiz::fmDoc::', FM_QZ = 'lexiqueQuiz::fmQz::', FM_IMG = 'lexiqueQuiz::fmImg::';
+var FM_PROG = 'lexiqueQuiz::fmProg::', FM_LAST = 'lexiqueQuiz::fmLast', FM_GONE = 'lexiqueQuiz::fmGone';
+var FM_ICONS = ['🐳', '🌐', '⚛️', '🟢', '🔀', '🐧', '☁️', '🗄️', '🔐', '🧪', '⚙️', '🚀', '📦', '🐍', '☕', '🦀', '🐘', '🔥', '📊', '🤖', '🧠', '🛠️', '📱', '🎨', '🧩', '📡', '🔧', '📚'];
+var FM_COLORS = ['#2563EB', '#0EA5E9', '#0D9488', '#16A34A', '#CA8A04', '#EA580C', '#DC2626', '#DB2777', '#9333EA', '#6366F1', '#334155', '#0F766E'];
+function fmUid(){ return getCurrentUserId(); }
+function fmId(p){ return (p || 'f') + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function fmSK(pre, id, i){ return pre + id + (i ? '~' + i : '') + '::u:' + fmUid(); }
+function fmNow(){ return Date.now(); }
+
+/* ---------- 📚 la structure : une donnée par catégorie ---------- */
+function fmGone(){ return safeParse(localStorage.getItem(nsKey(FM_GONE)), null) || {}; }
+function fmGoneAdd(ids){ const g = fmGone(); ids.forEach(id => { g[id] = fmNow(); }); try{ localStorage.setItem(nsKey(FM_GONE), JSON.stringify(g)); }catch(e){} cloudAutoPush(); }
+function fmNorm(c){
+  c.ch = Array.isArray(c.ch) ? c.ch : []; c.del = c.del && typeof c.del === 'object' ? c.del : {};
+  c.ch = c.ch.filter(h => h && h.id && !c.del[h.id]);
+  const seen = new Set();
+  c.ch.forEach(h => { h.t = String(h.t || 'Chapitre'); h.ls = (Array.isArray(h.ls) ? h.ls : []).filter(l => l && l.id && !c.del[l.id] && !seen.has(l.id) && seen.add(l.id)); });
+  c.name = String(c.name || 'Formation'); c.icon = c.icon || '📚'; c.color = c.color || FM_COLORS[0];
+  return c;
+}
+function fmLoad(){
+  if(FM.cats && FM.cu === fmUid()) return FM.cats;
+  const suf = '::u:' + fmUid(), gone = fmGone(), out = [];
+  try{
+    for(let i = 0; i < localStorage.length; i++){
+      const k = localStorage.key(i); if(!k || !k.startsWith(FM_CAT) || !k.endsWith(suf)) continue;
+      const c = safeParse(localStorage.getItem(k), null);
+      if(c && c.id && !gone[c.id]) out.push(fmNorm(c));
+    }
+  }catch(e){}
+  out.sort((a, b) => (a.ord || 0) - (b.ord || 0) || (a.at || 0) - (b.at || 0));
+  FM.cats = out; FM.cu = fmUid();
+  FM.lidx = new Map(); out.forEach(c => c.ch.forEach(h => h.ls.forEach(l => FM.lidx.set(l.id, c.id))));
+  return out;
+}
+function fmCat(id){ return fmLoad().find(c => c.id === id) || null; }
+function fmSave(c){
+  c.upd = fmNow();
+  const lim = fmNow() - 90 * 864e5; Object.keys(c.del || {}).forEach(k => { if(c.del[k] < lim) delete c.del[k]; });   // (les traces de plus de 3 mois s'effacent)
+  try{ localStorage.setItem(nsKey(FM_CAT + c.id), JSON.stringify(c)); }
+  catch(e){ try{ memAutoFree(); localStorage.setItem(nsKey(FM_CAT + c.id), JSON.stringify(c)); }catch(err){ setStatus('⚠️ Plus de place sur cet appareil : la formation n’a pas pu être gardée.', 'err'); return false; } }
+  FM.cats = null; try{ cloudAutoPush(); }catch(e){}
+  return true;
+}
+function fmNewCat(name, icon, color){
+  const L = fmLoad(), c = { id:fmId('k'), name:String(name || 'Nouvelle formation').trim().slice(0, 60), icon:icon || '📚', color:color || FM_COLORS[L.length % FM_COLORS.length], desc:'', at:fmNow(), ord:(L.length ? Math.max(...L.map(x => x.ord || 0)) : 0) + 1, ch:[], del:{} };
+  fmSave(c); return fmCat(c.id);
+}
+function fmNewCh(c, t){ const h = { id:fmId('c'), t:String(t || 'Chapitre ' + (c.ch.length + 1)).trim().slice(0, 120), upd:fmNow(), ls:[] }; c.ch.push(h); return h; }
+/* où est une leçon : sa catégorie, son chapitre, sa place */
+function fmFind(lid){
+  for(const c of fmLoad()) for(let i = 0; i < c.ch.length; i++){ const h = c.ch[i], j = h.ls.findIndex(l => l.id === lid); if(j >= 0) return { c, h, l:h.ls[j], ci:i, li:j }; }
+  return null;
+}
+function fmAllLessons(c){ const out = []; c.ch.forEach((h, ci) => h.ls.forEach((l, li) => out.push({ c, h, l, ci, li }))); return out; }
+function fmDelCat(c){
+  fmAllLessons(c).forEach(x => fmDropLessonData(x.l));
+  const ks = [nsKey(FM_CAT + c.id), nsKey(FM_PROG + c.id)];
+  ks.forEach(k => { try{ localStorage.removeItem(k); }catch(e){} });
+  fmForgetKeys(ks, true);
+  delete FM.progs[c.id];
+  fmGoneAdd([c.id]); FM.cats = null;
+}
+/* les données d'une leçon (sa page, son quiz, ses images) → les questions qu'elle avait */
+function fmDropLessonData(l){
+  fmBlobDel(FM_DOC, l.id);
+  const qz = fmQzGet(l.id) || [];
+  qz.forEach(q => { if(q.img) fmBlobDel(FM_IMG, q.img); });
+  fmBlobDel(FM_QZ, l.id);
+  return qz.map(q => q.id);
+}
+function fmProgDrop(kid, lid, qids){ const P = fmProg(kid); delete P.ls[lid]; delete P.qz[lid]; (qids || []).forEach(q => { delete P.q[q]; }); }
+function fmDelLesson(c, lid){
+  const f = fmFind(lid); if(!f || f.c.id !== c.id) return;
+  const qids = fmDropLessonData(f.l); f.h.ls.splice(f.li, 1); c.del[lid] = fmNow();
+  fmProgDrop(c.id, lid, qids); fmProgSave(c.id);
+  fmSave(c);
+}
+function fmDelCh(c, hid){
+  const i = c.ch.findIndex(h => h.id === hid); if(i < 0) return;
+  c.ch[i].ls.forEach(l => { fmProgDrop(c.id, l.id, fmDropLessonData(l)); c.del[l.id] = fmNow(); });
+  c.ch.splice(i, 1); c.del[hid] = fmNow(); fmProgSave(c.id); fmSave(c);
+}
+
+/* ---------- 📦 les gros contenus en morceaux (leçons, quiz, images) : dans le grand stockage, et par la synchro ---------- */
+function fmBlobHead(pre, id){ try{ return JSON.parse(tbKvGet(fmSK(pre, id)) || 'null'); }catch(e){ return null; } }
+/* des morceaux d'au plus 30 000 signes… et d'au plus 42 000 une fois écrits (les guillemets, les « \ » d'un code comptent double) */
+function fmChunks(str){
+  const out = []; let i = 0;
+  while(i < str.length){ let n = FM_PART; while(n > 2000 && JSON.stringify(str.slice(i, i + n)).length > 42000) n = Math.floor(n * 0.75); out.push(str.slice(i, i + n)); i += n; }
+  return out.length ? out : [''];
+}
+function fmBlobPut(pre, id, str){
+  str = String(str); const old = fmBlobHead(pre, id), upd = Math.max(fmNow(), old ? (old.upd || 0) + 1 : 0), P = fmChunks(str), n = P.length;
+  try{ for(let i = n - 1; i >= 0; i--){ const d = P[i]; tbKvSet(fmSK(pre, id, i), JSON.stringify(i ? { upd, i, d } : { upd, n, d })); } }
+  catch(e){ setStatus('⚠️ Plus de place sur cet appareil pour garder la leçon.', 'err'); return false; }
+  const extra = []; for(let i = n; i < ((old && old.n) || 1); i++){ const k = fmSK(pre, id, i); extra.push(k); try{ tbKvDel(k); }catch(e){} }
+  if(extra.length) fmForgetKeys(extra, true);
+  return true;
+}
+/* → le texte ; null : absent ; false : pas encore arrivé en entier (la synchro est en route) */
+function fmBlobGet(pre, id){
+  const h = fmBlobHead(pre, id); if(!h) return null;
+  let s = h.d || '';
+  for(let i = 1; i < (h.n || 1); i++){ let c = null; try{ c = JSON.parse(tbKvGet(fmSK(pre, id, i)) || 'null'); }catch(e){} if(!c || c.upd !== h.upd) return false; s += c.d || ''; }
+  return s;
+}
+function fmBlobDel(pre, id){
+  const h = fmBlobHead(pre, id), keys = [];
+  for(let i = 0; i < Math.max((h && h.n) || 1, 1); i++){ const k = fmSK(pre, id, i); try{ if(tbKvGet(k) != null){ keys.push(k); tbKvDel(k); } }catch(e){} }
+  fmForgetKeys(keys, true);
+}
+function fmForgetKeys(keys, cloud){
+  if(!keys || !keys.length) return;
+  try{ const base = syncLoadBase(); let ch = false; keys.forEach(k => { if(k in base){ delete base[k]; ch = true; } }); if(ch) syncSaveBase(); }catch(e){}
+  if(cloud) try{ cloudDeleteKeys(keys); }catch(e){}
+}
+function fmDocGet(lid){ return fmBlobGet(FM_DOC, lid); }
+function fmDocPut(lid, html){ return fmBlobPut(FM_DOC, lid, html); }
+function fmQzGet(lid){ const s = fmBlobGet(FM_QZ, lid); if(s === false) return false; const a = s ? safeParse(s, []) : []; return Array.isArray(a) ? a.map(fmQNorm) : []; }
+function fmQzWrite(lid, arr){ arr = (arr || []).map(fmQNorm); return arr.length ? fmBlobPut(FM_QZ, lid, JSON.stringify(arr.map(q => { const o = Object.assign({}, q); delete o._l; delete o._k; return o; }))) : (fmBlobDel(FM_QZ, lid), true); }
+function fmQzPut(lid, arr){
+  arr = (arr || []).map(fmQNorm);
+  const ok = fmQzWrite(lid, arr);
+  const f = fmFind(lid); if(f && f.l.nq !== arr.length){ f.l.nq = arr.length; f.l.upd = fmNow(); fmSave(f.c); }
+  return ok;
+}
+function fmImgGet(id){ if(!id) return null; if(/^(https?:|data:)/.test(id)) return id; return fmBlobGet(FM_IMG, id); }
+async function fmImgPut(blob){
+  const small = await fmShrink(blob, 1400), url = await tbDataUrlOf(small);
+  if(!url) return '';
+  const id = fmId('i'); return fmBlobPut(FM_IMG, id, url) ? id : '';
+}
+async function fmShrink(blob, max){
+  max = max || 1400;
+  const ty = blob.type || '';
+  if(/svg/.test(ty) && blob.size < 500000) return blob;
+  if(/gif/.test(ty) && blob.size < 1500000) return blob;                           // (une image animée reste telle quelle)
+  try{
+    const bm = await createImageBitmap(blob); let w = bm.width, h = bm.height; const k = Math.min(1, max / Math.max(w, h));
+    if(k === 1 && blob.size < 260000 && /^image\/(png|jpeg|webp)$/.test(ty)){ try{ bm.close(); }catch(e){} return blob; }
+    w = Math.max(1, Math.round(w * k)); h = Math.max(1, Math.round(h * k));
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.getContext('2d').drawImage(bm, 0, 0, w, h);
+    let out = await new Promise(r => c.toBlob(r, 'image/webp', 0.84));
+    if(!out || out.type !== 'image/webp'){ const cx = c.getContext('2d'); cx.globalCompositeOperation = 'destination-over'; cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); out = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.86)); }
+    try{ bm.close(); }catch(e){}
+    return out && out.size && out.size < blob.size ? out : blob;
+  }catch(e){ return blob; }
+}
+
+/* ---------- ☁️ la synchro : fusionner sans rien perdre (deux appareils modifiés avant de se parler) ---------- */
+function fmMergeCat(lo, ro){
+  const del = Object.assign({}, lo.del || {});
+  Object.keys(ro.del || {}).forEach(k => { if((ro.del[k] || 0) > (del[k] || 0)) del[k] = ro.del[k]; });
+  const top = (lo.upd || 0) >= (ro.upd || 0) ? lo : ro, other = top === lo ? ro : lo;
+  const chs = new Map(), order = [];
+  [top, other].forEach(src => (src.ch || []).forEach(h => { if(!h || !h.id) return; if(!chs.has(h.id)){ chs.set(h.id, []); order.push(h.id); } chs.get(h.id).push(h); }));
+  const where = new Map();                                                         // une leçon déplacée d'un côté : sa place la plus récente
+  chs.forEach((vs, hid) => vs.forEach(h => (h.ls || []).forEach(l => { if(!l || !l.id) return; const w = where.get(l.id); if(!w || (l.upd || 0) > (w.l.upd || 0)) where.set(l.id, { hid, l }); })));
+  const ch = order.filter(id => !del[id]).map(id => {
+    const vs = chs.get(id), h = vs.length > 1 && (vs[1].upd || 0) > (vs[0].upd || 0) ? vs[1] : vs[0];
+    const ids = []; vs.forEach(v => (v.ls || []).forEach(l => { if(l && l.id && !ids.includes(l.id)) ids.push(l.id); }));
+    return Object.assign({}, h, { ls:ids.filter(x => !del[x] && where.get(x) && where.get(x).hid === id).map(x => where.get(x).l) });
+  });
+  return Object.assign({}, top, { del, ch, upd:Math.max(lo.upd || 0, ro.upd || 0) });
+}
+function fmMergeProg(lo, ro){
+  const out = Object.assign({}, ro, lo);
+  ['ls', 'qz', 'q'].forEach(m => {
+    const a = lo[m] || {}, b = ro[m] || {}, r = Object.assign({}, b, a);
+    Object.keys(b).forEach(id => { if(!(id in a)) return; const x = a[id] || {}, y = b[id] || {}, z = Object.assign({}, (y.at || 0) > (x.at || 0) ? x : y, (y.at || 0) > (x.at || 0) ? y : x);
+      ['done', 'seen', 'best', 'n', 'ok', 'at'].forEach(f => { if(x[f] != null || y[f] != null) z[f] = Math.max(+x[f] || 0, +y[f] || 0); });
+      r[id] = z; });
+    out[m] = r;
+  });
+  return out;
+}
+function fmMergeRemote(baseKey, lv, rv, dirty){
+  if(!dirty || lv == null) return rv;
+  try{
+    if(baseKey.startsWith(FM_CAT)){ const lo = JSON.parse(lv), ro = JSON.parse(rv); return JSON.stringify(fmMergeCat(lo, ro)); }
+    if(baseKey.startsWith(FM_PROG)){ return JSON.stringify(fmMergeProg(JSON.parse(lv), JSON.parse(rv))); }
+    if(baseKey === FM_LAST){ const a = JSON.parse(lv), b = JSON.parse(rv); return ((b && b.at) || 0) > ((a && a.at) || 0) ? rv : lv; }
+    if(baseKey === FM_GONE){ const a = JSON.parse(lv), b = JSON.parse(rv); Object.keys(b).forEach(k => { if((b[k] || 0) > (a[k] || 0)) a[k] = b[k]; }); return JSON.stringify(a); }
+    const l = JSON.parse(lv), r = JSON.parse(rv);                                  // un morceau : la version la plus récente gagne (tous ses morceaux ont la même date)
+    return (r.upd || 0) > (l.upd || 0) ? rv : lv;
+  }catch(e){ return rv; }
+}
+/* le ménage : ce qui ne sert plus (une catégorie, une leçon, une image supprimées sur l'autre appareil ; un morceau en trop).
+   Rien n'est effacé dès qu'il manque quelque chose : seulement ce qui ne sert à rien depuis plus d'un jour sur cet appareil
+   (une leçon arrive parfois avant sa catégorie). Ce qui a été supprimé exprès est aussi effacé du cloud. */
+function fmSweep(){
+  if(!TBKV.ready) return 0;
+  const suf = '::u:' + fmUid(), gone = fmGone(), now = fmNow(), dels = new Set();
+  try{
+    for(let i = localStorage.length - 1; i >= 0; i--){
+      const k = localStorage.key(i); if(!k || !k.endsWith(suf)) continue;
+      const pre = k.startsWith(FM_CAT) ? FM_CAT : k.startsWith(FM_PROG) ? FM_PROG : ''; if(!pre) continue;
+      const id = k.slice(pre.length, k.length - suf.length); if(!gone[id]) continue;
+      if(pre === FM_CAT){ const c = safeParse(localStorage.getItem(k), null); if(c && Array.isArray(c.ch)) c.ch.forEach(h => (h.ls || []).forEach(l => l && l.id && dels.add(l.id))); }
+      localStorage.removeItem(k); fmForgetKeys([k], false);
+    }
+  }catch(e){}
+  FM.cats = null; FM.progs = {};
+  const live = new Set(), imgs = new Set(); let unsure = false;
+  fmLoad().forEach(c => { Object.keys(c.del || {}).forEach(id => dels.add(id)); fmAllLessons(c).forEach(x => { live.add(x.l.id); const q = fmQzGet(x.l.id); if(!Array.isArray(q) || (x.l.nq && !q.length)) unsure = true; else q.forEach(z => { if(z.img) imgs.add(z.img); }); }); });
+  const seen = xDev('fm.sweep', {}) || {}, next = {}, heads = {}, cloud = []; let n = 0;
+  tbKvKeys().forEach(k => {
+    if(!k.endsWith(suf)) return;
+    const pre = k.startsWith(FM_DOC) ? FM_DOC : k.startsWith(FM_QZ) ? FM_QZ : k.startsWith(FM_IMG) ? FM_IMG : ''; if(!pre) return;
+    const m = /^(.*?)(?:~(\d+))?$/.exec(k.slice(pre.length, k.length - suf.length)), id = m[1], ix = +(m[2] || 0);
+    let keep = pre === FM_IMG ? (unsure || imgs.has(id)) : live.has(id);
+    if(keep && ix){ const hk = pre + id; if(!(hk in heads)) heads[hk] = fmBlobHead(pre, id); const h = heads[hk]; if(h && ix >= (h.n || 1)) keep = false; }
+    if(keep) return;
+    const sure = pre !== FM_IMG && dels.has(id) && !live.has(id);            // supprimée exprès : tout de suite, et du cloud aussi
+    const t = seen[k] || now;
+    if(sure || now - t >= 864e5){ try{ tbKvDel(k); }catch(e){} fmForgetKeys([k], false); if(sure) cloud.push(k); n++; }
+    else next[k] = t;
+  });
+  if(cloud.length) try{ cloudDeleteKeys(cloud); }catch(e){}
+  xDevSet('fm.sweep', Object.keys(next).length ? next : null);
+  return n;
+}
+
+/* ---------- 📈 la progression : une petite donnée par catégorie (les leçons lues, les scores, chaque question) ---------- */
+function fmProg(kid){
+  if(FM.pu !== fmUid()){ FM.progs = {}; FM.pu = fmUid(); }
+  if(!kid) return { ls:{}, qz:{}, q:{} };
+  if(FM.progs[kid]) return FM.progs[kid];
+  const P = safeParse(localStorage.getItem(nsKey(FM_PROG + kid)), null) || {};
+  P.ls = P.ls || {}; P.qz = P.qz || {}; P.q = P.q || {};
+  return (FM.progs[kid] = P);
+}
+function fmProgSave(kid, quiet){ if(!kid) return; try{ localStorage.setItem(nsKey(FM_PROG + kid), JSON.stringify(fmProg(kid))); }catch(e){} if(!quiet) try{ cloudAutoPush(); }catch(e){} }
+function fmLast(){ return safeParse(localStorage.getItem(nsKey(FM_LAST)), null); }
+function fmLidCat(lid){ fmLoad(); const k = FM.lidx && FM.lidx.get(lid); if(k) return k; const f = fmFind(lid); return f ? f.c.id : ''; }
+function fmSeen(c, l){ const P = fmProg(c.id), x = P.ls[l.id] || {}; x.seen = fmNow(); x.at = fmNow(); P.ls[l.id] = x; try{ localStorage.setItem(nsKey(FM_LAST), JSON.stringify({ k:c.id, l:l.id, at:fmNow() })); }catch(e){} fmProgSave(c.id); }
+function fmSetDone(l, on, kid){ kid = kid || fmLidCat(l.id); if(!kid) return; const P = fmProg(kid), x = P.ls[l.id] || {}; if(on) x.done = x.done || fmNow(); else delete x.done; x.at = fmNow(); P.ls[l.id] = x; fmProgSave(kid); }
+function fmIsDone(l, kid){ kid = kid || fmLidCat(l.id); const x = kid ? fmProg(kid).ls[l.id] : null; return !!(x && x.done); }
+function fmStats(c){
+  const L = fmAllLessons(c), P = fmProg(c.id);
+  const done = L.filter(x => fmIsDone(x.l, c.id)).length, nq = L.reduce((s, x) => s + (x.l.nq || 0), 0);
+  const qz = L.filter(x => x.l.nq && P.qz[x.l.id]), avg = qz.length ? Math.round(qz.reduce((s, x) => s + (P.qz[x.l.id].best || 0), 0) / qz.length) : null;
+  return { n:L.length, done, nq, avg, pct:L.length ? Math.round(done / L.length * 100) : 0, chs:c.ch.length };
+}
+
+/* ---------- 📥 importer : des fichiers, un dossier, un .zip → des leçons ---------- */
+var FM_MD_CSS = `:root{color-scheme:light}body{margin:0;background:#fff;color:#1e2433;font:17px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+main.fm-md{max-width:780px;margin:0 auto;padding:22px 20px 40px}h1,h2,h3,h4{line-height:1.25;color:#111827;margin:1.6em 0 .55em}h1{font-size:1.9em;margin-top:.4em}h2{font-size:1.45em;border-bottom:2px solid #EEF0F6;padding-bottom:.25em}h3{font-size:1.18em}
+p,ul,ol{margin:.7em 0}li{margin:.25em 0}a{color:#2563EB}img,video{max-width:100%;height:auto;border-radius:8px}
+code{font:.9em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:#F1F3F9;color:#B4235A;padding:.12em .38em;border-radius:6px}
+pre{background:#0F172A;color:#E2E8F0;padding:14px 16px;border-radius:12px;overflow:auto;line-height:1.5}pre code{background:none;color:inherit;padding:0;font-size:.88em}
+blockquote{margin:1em 0;padding:.6em 1em;border-left:4px solid #6366F1;background:#F5F6FF;border-radius:0 10px 10px 0;color:#374151}
+table{border-collapse:collapse;margin:1em 0;display:block;overflow:auto;max-width:100%}th,td{border:1px solid #E3E6EE;padding:7px 11px;text-align:left}th{background:#F6F7FB}hr{border:0;border-top:2px solid #EEF0F6;margin:2em 0}`;
+function fmMdDoc(inner, title){ return `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(title || '')}</title><style>${FM_MD_CSS}</style></head><body><main class="fm-md">${inner}</main></body></html>`; }
+function fmNiceName(n){
+  let s = String(n || '').split('/').pop().replace(/\.(quiz\.)?[a-z0-9]+$/i, '').replace(/^\s*\d+(\.\d+)*\s*[-_.)·]*\s*/, '').replace(/[_]+/g, ' ').replace(/\s*-\s*/g, ' ').replace(/\s+/g, ' ').trim();
+  return s ? s[0].toUpperCase() + s.slice(1) : '';
+}
+function fmNatSort(a, b){ return String(a).localeCompare(String(b), 'fr', { numeric:true, sensitivity:'base' }); }
+function fmIsLessonFile(f){ return /\.(html?|xhtml|md|markdown|mdown|mkd|txt)$/i.test(f.name || '') && !/\.quiz\.txt$/i.test(f.name || ''); }
+function fmIsQuizFile(f){ return /\.quiz\.(json|txt)$/i.test(f.name || '') || /\.json$/i.test(f.name || ''); }
+async function fmExpand(files){
+  let pool = [];
+  for(const f of [...(files || [])]){
+    if(/\.zip$/i.test(f.name || '')){ try{ pool = pool.concat(await tbUnzip(f)); }catch(e){ setStatus(`🗜 Impossible d'ouvrir « ${f.name} » : le .zip est abîmé.`, 'err'); } }
+    else { if(!f.relPath) try{ f.relPath = f.webkitRelativePath || f.name; }catch(e){} pool.push(f); }
+  }
+  pool.forEach(f => { f.relPath = String(f.relPath || f.name).replace(/\\/g, '/').replace(/^\/+/, ''); });
+  return pool.filter(f => !/(^|\/)(__MACOSX|\.DS_Store|Thumbs\.db)/.test(f.relPath));
+}
+/* un dossier glissé : on garde l'arborescence */
+async function fmReadDrop(dt){
+  const items = [...((dt && dt.items) || [])].map(it => it.webkitGetAsEntry ? it.webkitGetAsEntry() : null).filter(Boolean);
+  if(items.length && items.some(e => e.isDirectory)){
+    const out = [];
+    for(const en of items) await amReadEntry(en, '', out);
+    return out.map(x => { try{ x.file.relPath = x.rel; }catch(e){} return x.file; });
+  }
+  return [...((dt && dt.files) || [])];
+}
+function fmMime(name){
+  const x = (String(name || '').split('.').pop() || '').toLowerCase();
+  return tbMdMime(name) || ({ css:'text/css', js:'text/javascript', mjs:'text/javascript', json:'application/json', mp3:'audio/mpeg', m4a:'audio/mp4', wav:'audio/wav', ogg:'audio/ogg', oga:'audio/ogg', opus:'audio/ogg', mp4:'video/mp4', m4v:'video/mp4', webm:'video/webm', ogv:'video/ogg', woff:'font/woff', woff2:'font/woff2', ttf:'font/ttf', otf:'font/otf', ico:'image/x-icon', pdf:'application/pdf' })[x] || 'application/octet-stream';
+}
+async function fmDataUrl(f){
+  const ty = f.type || fmMime(f.name);
+  if(/^image\//.test(ty) && !/svg|gif|x-icon/.test(ty)) return tbDataUrlOf(await fmShrink(f.type ? f : new Blob([f], { type:ty }), 1600));
+  return tbDataUrlOf(f.type ? f : new Blob([f], { type:ty }));
+}
+/* les images, les styles et les scripts posés à côté de la page : rangés dedans (la leçon se suffit à elle-même) */
+async function fmInline(doc, pool, dir){
+  const rel = (s) => s && !/^(data:|https?:|blob:|mailto:|tel:|#|javascript:|\/\/)/i.test(s.trim());
+  for(const el of [...doc.querySelectorAll('img[src], source[src], video[poster], audio[src], video[src], input[type=image][src]')]){
+    const at = el.hasAttribute('poster') && el.localName === 'video' && !el.hasAttribute('src') ? 'poster' : 'src', s = el.getAttribute(at);
+    if(!rel(s)) continue; const f = tbMdFindImg(pool, s, dir); if(!f) continue;
+    if(/^(audio|video)$/i.test(el.localName) && f.size > 4e6) continue;            // (une grosse vidéo ne va pas dans la leçon)
+    try{ el.setAttribute(at, await fmDataUrl(f)); }catch(e){}
+  }
+  for(const el of [...doc.querySelectorAll('image[href], image[*|href]')]){ const s = el.getAttribute('href') || el.getAttribute('xlink:href'); if(!rel(s)) continue; const f = tbMdFindImg(pool, s, dir); if(f) try{ el.setAttribute('href', await fmDataUrl(f)); }catch(e){} }
+  const cssFix = async (css, cdir) => {
+    const refs = [...new Set([...String(css).matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g)].map(m => m[2]).filter(rel))];
+    for(const r of refs){ const f = tbMdFindImg(pool, r, cdir); if(!f || f.size > 900000) continue; try{ const u = await fmDataUrl(f); css = css.split(r).join(u); }catch(e){} }
+    return css;
+  };
+  for(const l of [...doc.querySelectorAll('link[rel~="stylesheet"][href]')]){
+    const h = l.getAttribute('href'); if(!rel(h)) continue; const f = tbMdFindImg(pool, h, dir); if(!f) continue;
+    try{ const st = doc.createElement('style'); st.textContent = await cssFix(await tbMdText(f), (f.relPath || '').split('/').slice(0, -1).join('/')); l.replaceWith(st); }catch(e){}
+  }
+  for(const st of [...doc.querySelectorAll('style')]){ if(/url\(/.test(st.textContent || '')) try{ st.textContent = await cssFix(st.textContent, dir); }catch(e){} }
+  for(const s of [...doc.querySelectorAll('script[src]')]){
+    const h = s.getAttribute('src'); if(!rel(h)) continue; const f = tbMdFindImg(pool, h, dir); if(!f) continue;
+    try{ const n = doc.createElement('script'); [...s.attributes].forEach(a => { if(a.name !== 'src') n.setAttribute(a.name, a.value); }); n.textContent = await tbMdText(f); s.replaceWith(n); }catch(e){}
+  }
+}
+function fmHasStyle(doc){ return !!doc.querySelector('style, link[rel~="stylesheet"]') || !!(doc.body && doc.body.getAttribute('style')); }
+async function fmLessonFromFile(f, pool){
+  const raw = await tbMdText(f), kind = tbMdKind(f), dir = (f.relPath || '').split('/').slice(0, -1).join('/');
+  let html = raw, title = '';
+  if(kind === 'md'){ const r = tbMdToHtml(raw), m = /^\s{0,3}#\s+(.+?)\s*#*\s*$/m.exec(String(raw)); title = (r.meta && r.meta.title) || (m ? m[1].replace(/[*_`]/g, '').trim() : ''); html = fmMdDoc(r.html, title); }
+  else if(kind === 'txt') html = fmMdDoc(String(raw).split(/\n\s*\n/).map(p => `<p>${escapeHtml(p.trim()).replace(/\n/g, '<br>')}</p>`).join(''));
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  if(!title){
+    const t = ((doc.querySelector('title') || {}).textContent || '').replace(/\s+/g, ' ').trim(), h1 = doc.querySelector('h1');
+    title = t && !/^(document|untitled|sans titre|index|page|lesson|leçon)$/i.test(t) ? t : (h1 ? h1.textContent.replace(/\s+/g, ' ').trim() : '');
+  }
+  if(!title) title = fmNiceName(f.name) || 'Leçon';
+  if(kind === 'html' && !fmHasStyle(doc)){ const st = doc.createElement('style'); st.textContent = FM_MD_CSS; (doc.head || doc.documentElement).appendChild(st); if(doc.body && !doc.body.querySelector('main')){ const m = doc.createElement('main'); m.className = 'fm-md'; while(doc.body.firstChild) m.appendChild(doc.body.firstChild); doc.body.appendChild(m); } }
+  await fmInline(doc, pool, dir);
+  const out = '<!doctype html>\n' + doc.documentElement.outerHTML;
+  return { title:title.slice(0, 140), html:out, src:f.name, rel:/\//.test(f.relPath || '') ? f.relPath : '' };
+}
+/* une leçon toute neuve (depuis un fichier, ou du texte collé) */
+function fmAddLesson(c, h, x){
+  const l = { id:fmId('l'), t:x.title || 'Leçon', src:x.src || '', rel:x.rel || '', upd:fmNow(), sz:(x.html || '').length, nq:0 };
+  if(x.html != null && !fmDocPut(l.id, x.html)) return null;
+  h.ls.push(l);
+  return l;
+}
+/* les quiz posés à côté (« 01-intro.quiz.json », « 01-intro.quiz.txt ») */
+async function fmQuizFromFile(f){
+  const txt = await tbMdText(f);
+  if(/\.json$/i.test(f.name)){ const data = safeParse(txt, null); if(data && data.fmt === 'aiov-formation') return { formation:data }; return { qs:fmFromQcmJson(data, f.name) }; }
+  return { qs:fmParseQuick(txt).qs };
+}
+/* le gros morceau : des fichiers (ou un dossier, ou un .zip) dans une catégorie.
+   opts.h : le chapitre où tout va ; sinon les sous-dossiers deviennent des chapitres (et le reste va dans opts.loose) */
+async function fmImport(c, files, opts){
+  opts = opts || {};
+  const pool = await fmExpand(files), docs = pool.filter(fmIsLessonFile), quizzes = pool.filter(fmIsQuizFile);
+  const rep = { ls:0, ch:0, q:0, bad:[], big:0, ids:[] };
+  if(!docs.length && !quizzes.length){ rep.empty = true; return rep; }
+  // le dossier commun (« Docker/ ») ne compte pas comme un chapitre
+  const segs = docs.map(f => f.relPath.split('/'));
+  let root = 0; while(segs.length && segs.every(s => s.length > root + 1 && s[root] === segs[0][root])) root++;
+  const groups = new Map();
+  docs.sort((a, b) => fmNatSort(a.relPath, b.relPath)).forEach(f => {
+    const s = f.relPath.split('/'), key = opts.h ? '' : (s.length > root + 1 ? s[root] : '');
+    if(!groups.has(key)) groups.set(key, []); groups.get(key).push(f);
+  });
+  const subs = [...groups.keys()].some(k => k);
+  for(const [key, list] of groups){
+    let h = opts.h || null;
+    if(!h && key){ const t = fmNiceName(key) || key; h = c.ch.find(x => x.t.toLowerCase() === t.toLowerCase()) || (rep.ch++, fmNewCh(c, t)); }
+    if(!h) h = opts.loose || (subs ? c.ch.find(x => /^introduction$/i.test(x.t)) : c.ch[c.ch.length - 1]) || (rep.ch++, fmNewCh(c, subs ? 'Introduction' : 'Chapitre 1'));
+    if(!opts.h && !key && subs && c.ch[0] !== h){ c.ch.splice(c.ch.indexOf(h), 1); c.ch.unshift(h); }   // (les pages posées à la racine : en premier)
+    for(const f of list){
+      try{
+        if(opts.onStep) opts.onStep(f.name);
+        const x = await fmLessonFromFile(f, pool);
+        if(x.html.length > 12e6){ rep.bad.push(f.name + ' (trop gros)'); continue; }
+        if(x.html.length > 3e6) rep.big++;
+        const l = fmAddLesson(c, h, x); if(!l){ rep.bad.push(f.name); continue; }
+        rep.ls++; rep.ids.push(l.id);
+        const base = f.relPath.replace(/\.[^./]+$/, '').toLowerCase();
+        const qf = quizzes.find(z => z.relPath.toLowerCase().replace(/\.quiz\.(json|txt)$|\.json$/i, '') === base);
+        if(qf){ try{ const r = await fmQuizFromFile(qf); if(r.qs && r.qs.length && fmQzWrite(l.id, r.qs)){ l.nq = r.qs.length; rep.q += r.qs.length; } }catch(e){} }
+      }catch(e){ console.warn('formation : leçon', e); rep.bad.push(f.name); }
+    }
+  }
+  fmSave(c);
+  return rep;
+}
+/* un dossier (ou un .zip) glissé sur la page d'accueil : une catégorie par dossier */
+async function fmImportNew(files, onStep){
+  const pool = await fmExpand(files);
+  const forms = pool.filter(f => /\.json$/i.test(f.name) && !/\.quiz\.json$/i.test(f.name));
+  const out = [];
+  for(const f of forms){ try{ const d = safeParse(await tbMdText(f), null); if(d && d.fmt === 'aiov-formation'){ const c = await fmImportPack(d); if(c) out.push({ c, rep:{ ls:fmAllLessons(c).length, ch:c.ch.length, q:0, bad:[] } }); } }catch(e){} }
+  const rest = pool.filter(f => !out.length || !forms.includes(f));
+  const docs = rest.filter(fmIsLessonFile); if(!docs.length) return out;
+  const tops = new Map();
+  rest.forEach(f => { const s = f.relPath.split('/'), k = s.length > 1 ? s[0] : ''; if(!tops.has(k)) tops.set(k, []); tops.get(k).push(f); });
+  for(const [k, list] of tops){
+    if(!list.some(fmIsLessonFile)) continue;
+    const name = k ? (fmNiceName(k) || k) : (fmNiceName(list.filter(fmIsLessonFile)[0].name) || 'Nouvelle formation');
+    const c = fmNewCat(name);
+    const rep = await fmImport(c, list, { onStep });
+    out.push({ c:fmCat(c.id) || c, rep });
+  }
+  return out;
+}
+
+/* ---------- 📝 les quiz ---------- */
+function fmQNorm(q){
+  q = q || {};
+  const L = (a) => (Array.isArray(a) ? a : (a == null || a === '' ? [] : [a])).map(s => String(s == null ? '' : s).trim()).filter(Boolean);
+  return { id:q.id || fmId('q'), q:String(q.q || '').trim(), img:String(q.img || ''), ok:L(q.ok), ko:L(q.ko), ex:String(q.ex || '').trim(), t:q.t === 'txt' ? 'txt' : '', upd:q.upd || fmNow() };
+}
+/* l'ajout rapide : « ? la question », « = bonne réponse », « - mauvaise », « > explication » ; une ligne vide entre deux questions.
+   Marche aussi : « Q: / R: », « 1. … » avec « a) … * », et le format des QCM « question ; *bonne ; mauvaise ; ##explication ». */
+function fmParseQuick(text){
+  const qs = [], errs = [];
+  const T = String(text || '').replace(/\r/g, '');
+  const push = (b, n) => { if(!b) return; b.q = b.q.trim(); if(!b.q){ return; } if(!b.ok.length && b.opts.length){ const m = b.opts.filter(o => o.good); if(m.length){ b.ok = m.map(o => o.t); b.ko = b.ko.concat(b.opts.filter(o => !o.good).map(o => o.t)); } else if(b.ans){ const ix = b.ans.toLowerCase().split(/[\s,]+/).map(x => x.charCodeAt(0) - 97).filter(i => i >= 0 && i < b.opts.length); b.ok = ix.map(i => b.opts[i].t); b.ko = b.ko.concat(b.opts.filter((o, i) => !ix.includes(i)).map(o => o.t)); } }
+    else if(b.opts.length) b.ko = b.ko.concat(b.opts.map(o => o.t));
+    if(!b.ok.length){ errs.push(`Question ${n} : pas de bonne réponse (« = … »)`); return; }
+    qs.push(fmQNorm({ q:b.q, ok:b.ok, ko:b.ko, ex:b.ex })); };
+  // une question par ligne, au format des QCM (avec des « ; »)
+  const lines = T.split('\n');
+  if(lines.filter(l => l.trim()).every(l => (l.match(/;/g) || []).length >= 2 && /;\s*\*/.test(l))){
+    lines.filter(l => l.trim()).forEach((l, i) => { const p = l.split(';').map(s => s.trim()).filter(Boolean), q = p.shift(); const ex = (p.find(s => s.startsWith('##')) || '').slice(2).trim(); const o = p.filter(s => !s.startsWith('##')); push({ q, ok:o.filter(s => s.startsWith('*')).map(s => s.slice(1).trim()), ko:o.filter(s => !s.startsWith('*')), ex, opts:[] }, i + 1); });
+    return { qs, errs };
+  }
+  let b = null, n = 0, lastKind = '';
+  const start = (q) => { if(b) push(b, n); n++; b = { q, ok:[], ko:[], ex:'', opts:[], ans:'' }; lastKind = 'q'; };
+  lines.forEach(raw => {
+    const l = raw.trim();
+    if(!l){ if(b && (b.ok.length || b.opts.length || b.ko.length)){ push(b, n); b = null; } lastKind = ''; return; }
+    let m;
+    if((m = /^(?:\?|q\s*[:.)-]|question\s*\d*\s*[:.)-])\s*(.*)$/i.exec(l))) return start(m[1]);
+    if((m = /^\d{1,3}\s*[.)-]\s+(.+)$/.exec(l)) && (!b || b.ok.length || b.opts.length || b.ko.length)) return start(m[1]);
+    if(!b) return start(l);
+    if((m = /^(?:=|\+|\*|✓|✔|✅|r\s*[:.)-]|réponse\s*[:.)-]|reponse\s*[:.)-]|bonne\s*réponse\s*[:.)-])\s*(.+)$/i.exec(l))){
+      if(/^(r|réponse|reponse)/i.test(l) && b.opts.length && /^[a-h](\s*[,et ]+\s*[a-h])*$/i.test(m[1].trim())) b.ans = m[1]; else b.ok.push(m[1]);
+      lastKind = 'a'; return;
+    }
+    if((m = /^(?:-|–|x\s|✗|✘|❌)\s*(.+)$/i.exec(l))){ b.ko.push(m[1]); lastKind = 'a'; return; }
+    if((m = /^(?:>|!|e\s*[:.)-]|explication\s*[:.)-]|pourquoi\s*[:.)-])\s*(.+)$/i.exec(l))){ b.ex += (b.ex ? ' ' : '') + m[1]; lastKind = 'e'; return; }
+    if((m = /^\(?([a-h])[).]\s+(.+)$/i.exec(l))){ let t = m[2].trim(), good = false; if(/\s\*$|\(\s*[x✓✔]\s*\)$|✓$|✔$/.test(t)){ good = true; t = t.replace(/\s*(\*|\(\s*[x✓✔]\s*\)|✓|✔)$/, '').trim(); } if(/^\*/.test(t)){ good = true; t = t.slice(1).trim(); } b.opts.push({ t, good }); lastKind = 'a'; return; }
+    if(lastKind === 'q') b.q += ' ' + l; else if(lastKind === 'e') b.ex += ' ' + l; else if(lastKind === '') start(l);
+    else b.q += ' ' + l;
+  });
+  if(b) push(b, n);
+  return { qs, errs };
+}
+/* un fichier JSON de QCM (les formats que QcmVISION connaît) → des questions */
+function fmFromQcmJson(data, name){
+  const out = [];
+  try{
+    const decks = qcmjDecks(data, name || 'quiz.json');
+    decks.forEach(d => (d.items || []).forEach((o, i) => {
+      if(o && (o.ok || o.ko) && (o.q || o.question)){ out.push(fmQNorm({ q:o.q || o.question, ok:o.ok, ko:o.ko, ex:o.ex || o.explanation, img:/^https?:|^data:/.test(o.img || o.image || '') ? (o.img || o.image) : '' })); return; }
+      const r = qcmjQuestion(o, i); if(!r || !r.q) return;
+      const q = r.q, opts = q.options || [], good = new Set(q.correct || []);
+      if(q.type === 'text') out.push(fmQNorm({ q:q.text, ok:q.answers || opts, ex:q.explanation, t:'txt', img:/^https?:|^data:/.test(q.image || '') ? q.image : '' }));
+      else if(q.type === 'single' || q.type === 'multi' || q.type === 'yesno' || !q.type) out.push(fmQNorm({ q:q.text, ok:opts.filter((x, k) => good.has(k)), ko:opts.filter((x, k) => !good.has(k)), ex:q.explanation, img:/^https?:|^data:/.test(q.image || '') ? q.image : '' }));
+    }));
+  }catch(e){ console.warn('formation : quiz json', e); }
+  return out.filter(q => q.q && q.ok.length);
+}
+/* les mauvaises réponses « dynamiques » : prises parmi les bonnes réponses des autres questions (la même leçon, puis le chapitre,
+   puis toute la catégorie), en préférant celles qui ressemblent à la bonne (même premier mot, même longueur, même genre) */
+function fmNormAns(s){ return String(s == null ? '' : s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').replace(/[\s.;:!?]+$/, '').trim(); }
+function fmShape(s){ s = String(s || '').trim(); return /^[-+]?\d+([.,]\d+)?\s*%?$/.test(s) ? 'num' : /[`$<>{}=\/\\|]|^\S+(\s+-{1,2}\S+)+|^[a-z][\w.-]*\s+[a-z-]/.test(s) && !/\s[a-zàâéèêëîïôûùç]{3,}\s[a-zàâéèêëîïôûùç]{3,}\s/i.test(s) ? 'code' : (s.split(/\s+/).length <= 2 ? 'word' : 'text'); }
+var FM_YESNO = /^(vrai|faux|oui|non|true|false|yes|no)$/i;
+function fmPickWrong(q, pools, n){
+  const goods = new Set(q.ok.map(fmNormAns)), a = q.ok[0] || '', sh = fmShape(a), first = fmNormAns(a).split(' ')[0];
+  const seen = new Set(), C = [];
+  pools.forEach((pool, level) => pool.forEach(x => {
+    if(x.id === q.id) return;
+    x.ok.forEach(o => { const k = fmNormAns(o); if(!k || goods.has(k) || seen.has(k) || FM_YESNO.test(k)) return; seen.add(k);   // (« Vrai », « Non »… ne vont pas ailleurs)
+      const ln = Math.min(o.length, a.length) / Math.max(1, o.length, a.length);
+      let sc = (3 - level) * 1.2 + ln * 2 + (fmShape(o) === sh ? 2.5 : 0) + (first && fmNormAns(o).split(' ')[0] === first ? 2 : 0) + Math.random() * 1.4;
+      C.push({ o, sc }); });
+  }));
+  return C.sort((x, y) => y.sc - x.sc).slice(0, n).map(x => x.o);
+}
+function fmShuffle(a){ a = a.slice(); for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+/* une question prête à jouer : les choix mélangés (ou la réponse à écrire) */
+function fmPrep(q, pools){
+  const yes = /^(vrai|faux|oui|non|true|false|yes|no)$/i;
+  if(q.t === 'txt') return { mode:'txt', choices:[], good:[] };
+  let wrong = q.ko.slice();
+  if(q.ok.length === 1 && !wrong.length && yes.test(q.ok[0])){ const m = { vrai:'Faux', faux:'Vrai', oui:'Non', non:'Oui', true:'False', false:'True', yes:'No', no:'Yes' }; wrong = [m[q.ok[0].toLowerCase()]]; }
+  const want = Math.max(1, Math.min(5 - q.ok.length, 3));
+  if(!wrong.length) wrong = fmPickWrong(q, pools, want);                          // tes mauvaises réponses écrites sont gardées telles quelles ; sinon l'appli les choisit
+  if(!wrong.length) return { mode:'txt', choices:[], good:[] };                    // seule de son espèce : on écrit la réponse
+  wrong = fmShuffle(wrong).slice(0, Math.max(want, Math.min(wrong.length, 5 - q.ok.length)));
+  const all = q.ok.map(t => ({ t, g:1 })).concat(wrong.map(t => ({ t, g:0 })));
+  const ord = yes.test(q.ok[0] || '') && all.length === 2 ? all.sort((x, y) => /^(vrai|oui|true|yes)$/i.test(x.t) ? -1 : 1) : fmShuffle(all);
+  return { mode:q.ok.length > 1 ? 'many' : 'one', choices:ord.map(x => x.t), good:ord.map((x, i) => x.g ? i : -1).filter(i => i >= 0) };
+}
+function fmLev(a, b){ if(a === b) return 0; const m = a.length, n = b.length; if(Math.abs(m - n) > 2) return 3; let p = Array.from({ length:n + 1 }, (_, j) => j); for(let i = 1; i <= m; i++){ const c = [i]; for(let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; }
+function fmJudgeTxt(q, ans){ const a = fmNormAns(ans); if(!a) return 0; for(const o of q.ok){ const k = fmNormAns(o); if(k === a) return 2; if(k.length >= 6 && fmLev(k, a) <= 1) return 1; } return 0; }
+/* les questions d'un quiz : une leçon, un chapitre, toute une catégorie, ou mes erreurs */
+function fmSpec(spec){ const p = String(spec || '').split('|'); return { t:p[0], k:p[1], x:p[2] }; }
+function fmGather(spec){
+  const S = fmSpec(spec), c = fmCat(S.k); if(!c) return null;
+  const qzOf = (l) => { const a = fmQzGet(l.id); return Array.isArray(a) ? a.map(q => Object.assign(q, { _l:l.id, _k:c.id })) : []; };
+  const all = fmAllLessons(c), byL = new Map(all.map(x => [x.l.id, qzOf(x.l)]));
+  let L = [], title = '', back = null;
+  if(S.t === 'l'){ const f = all.find(x => x.l.id === S.x); if(!f) return null; L = byL.get(f.l.id); title = f.l.t; back = ['renderFmLesson', c.id, f.l.id]; }
+  else if(S.t === 'c'){ const h = c.ch.find(x => x.id === S.x); if(!h) return null; h.ls.forEach(l => { L = L.concat(byL.get(l.id) || []); }); title = h.t; back = ['renderFmCat', c.id]; }
+  else if(S.t === 'e'){ const P = fmProg(c.id).q; all.forEach(x => (byL.get(x.l.id) || []).forEach(q => { const s = P[q.id]; if(s && s.last === 0) L.push(q); })); title = 'Mes erreurs · ' + c.name; back = ['renderFmCat', c.id]; }
+  else { all.forEach(x => { L = L.concat(byL.get(x.l.id) || []); }); title = 'Tout ' + c.name; back = ['renderFmCat', c.id]; if(L.length > 20) L = fmShuffle(L).slice(0, 20); }
+  const pools = (q) => { const f = all.find(x => x.l.id === q._l); const same = byL.get(q._l) || []; const ch = f ? [].concat(...f.h.ls.map(l => byL.get(l.id) || [])) : []; const cat = [].concat(...[...byL.values()]); return [same, ch, cat]; };
+  return { c, title, back, qs:L, pools };
+}
+function fmRecordQ(q, ok){ const kid = q._k || fmLidCat(q._l); if(!kid) return; const P = fmProg(kid), s = P.q[q.id] || { n:0, ok:0 }; s.n++; if(ok) s.ok++; s.last = ok ? 1 : 0; s.at = fmNow(); P.q[q.id] = s; fmProgSave(kid, true); }
+function fmErrCount(c){ const P = fmProg(c.id).q; let n = 0; fmAllLessons(c).forEach(x => { const a = fmQzGet(x.l.id); if(Array.isArray(a)) a.forEach(q => { const s = P[q.id]; if(s && s.last === 0) n++; }); }); return n; }
+
+/* le texte d'une page, vite (pour « Rechercher partout ») */
+function fmPlain(html){ return String(html || '').replace(/<(script|style|svg|template|noscript)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim(); }
+
+/* ---------- 🤖 Claude crée le quiz d'une leçon ---------- */
+function fmText(html){
+  try{ const d = new DOMParser().parseFromString(String(html || ''), 'text/html'); d.querySelectorAll('script, style, noscript, template, svg, nav, footer').forEach(x => x.remove()); return (d.body ? d.body.innerText || d.body.textContent : '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim(); }catch(e){ return ''; }
+}
+async function fmAiQuiz(l, n){
+  const html = fmDocGet(l.id); const txt = fmText(html || '').slice(0, 14000);
+  if(txt.length < 80) throw new Error("la leçon n'a pas assez de texte");
+  const out = aiJson(await aiCall({ max:3500, temp:0.4, system:"Tu écris des questions de quiz pour vérifier qu'on a compris une leçon technique. Chaque question a UNE bonne réponse courte et trois mauvaises réponses plausibles (du même genre, de la même longueur), et une explication d'une phrase. Écris dans la langue de la leçon. Réponds uniquement avec un tableau JSON d'objets {\"q\":\"…\",\"ok\":[\"…\"],\"ko\":[\"…\",\"…\",\"…\"],\"ex\":\"…\"}.",
+    msgs:[{ role:'user', content:`Leçon : « ${l.t} »\n\n${txt}\n\nÉcris ${n} questions variées (notions, commandes, pièges courants).` }] }));
+  if(!Array.isArray(out)) throw new Error('réponse inattendue');
+  return out.map(o => fmQNorm({ q:o.q || o.question, ok:o.ok || o.answer, ko:o.ko || o.wrong, ex:o.ex || o.explanation })).filter(q => q.q && q.ok.length).slice(0, n);
+}
+
+/* ---------- ⬇️ exporter / importer une catégorie entière (un seul fichier) ---------- */
+async function fmExportPack(c){
+  const pack = { fmt:'aiov-formation', v:1, at:fmNow(), cat:{ name:c.name, icon:c.icon, color:c.color, desc:c.desc || '', ch:c.ch.map(h => ({ t:h.t, ls:h.ls.map(l => ({ t:l.t, src:l.src || '', id:l.id })) })) }, docs:{}, qz:{}, img:{} };
+  fmAllLessons(c).forEach(x => { const d = fmDocGet(x.l.id); if(d) pack.docs[x.l.id] = d; const q = fmQzGet(x.l.id); if(Array.isArray(q) && q.length){ pack.qz[x.l.id] = q.map(z => ({ q:z.q, ok:z.ok, ko:z.ko, ex:z.ex, t:z.t, img:z.img })); q.forEach(z => { if(z.img && !/^(https?:|data:)/.test(z.img)){ const u = fmImgGet(z.img); if(u) pack.img[z.img] = u; } }); } });
+  return pack;
+}
+async function fmImportPack(p){
+  if(!p || p.fmt !== 'aiov-formation' || !p.cat) return null;
+  const c = fmNewCat(p.cat.name, p.cat.icon, p.cat.color); c.desc = p.cat.desc || '';
+  const imgMap = {};
+  for(const k of Object.keys(p.img || {})){ const id = fmId('i'); if(fmBlobPut(FM_IMG, id, p.img[k])) imgMap[k] = id; }
+  (p.cat.ch || []).forEach(h0 => {
+    const h = fmNewCh(c, h0.t);
+    (h0.ls || []).forEach(l0 => {
+      const l = fmAddLesson(c, h, { title:l0.t, src:l0.src, html:(p.docs || {})[l0.id] || fmMdDoc('<p>(leçon vide)</p>') }); if(!l) return;
+      const qs = ((p.qz || {})[l0.id] || []).map(z => fmQNorm(Object.assign({}, z, { id:'', img:z.img ? (imgMap[z.img] || (/^(https?:|data:)/.test(z.img) ? z.img : '')) : '' })));
+      if(qs.length && fmQzWrite(l.id, qs)) l.nq = qs.length;
+    });
+  });
+  fmSave(c); return fmCat(c.id);
+}
+function fmDownload(name, text, type){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type:type || 'application/json' }));
+  a.download = String(name).replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 90);
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+
+/* ============ 🎓 La Formation : les pages ============ */
+function fmEsc(s){ return escapeHtml(String(s == null ? '' : s)); }
+function fmIcon(c, cls){ return `<span class="${cls || 'fm-ic'}" style="--c:${tbAttr(c.color)}" aria-hidden="true">${fmEsc(c.icon)}</span>`; }
+function fmPlural(n, one, many){ return n + ' ' + (n > 1 ? (many || one + 's') : one); }
+function fmBar(p){ return `<span class="fm-bar" role="progressbar" aria-valuenow="${p}" aria-valuemin="0" aria-valuemax="100"><i style="width:${Math.max(0, Math.min(100, p))}%"></i></span>`; }
+function fmGoto(fn){ const a = [].slice.call(arguments, 1); try{ window[fn].apply(null, a); }catch(e){ console.warn('formation', e); } }
+function fmInput(id, accept, multi, dir){
+  let i = document.getElementById(id); if(i) i.remove();
+  i = document.createElement('input'); i.type = 'file'; i.id = id; i.hidden = true; if(accept) i.accept = accept; if(multi) i.multiple = true;
+  if(dir){ i.setAttribute('webkitdirectory', ''); i.setAttribute('directory', ''); }
+  document.body.appendChild(i); return i;
+}
+function fmPick(accept, multi, dir){ return new Promise(res => { const i = fmInput('fmPickIn', accept, multi, dir); i.addEventListener('change', () => { const L = [...(i.files || [])]; L.forEach(f => { try{ if(f.webkitRelativePath) f.relPath = f.webkitRelativePath; }catch(e){} }); i.remove(); res(L); }, { once:true }); i.click(); }); }
+function fmToast(t){ try{ lexSnack(t); }catch(e){ setStatus(t, 'ok'); } }
+function fmRep(rep){
+  if(!rep) return;
+  if(rep.empty){ xToast('Rien à ajouter', 'Glisse des pages .html (ou .md), un dossier ou un .zip de cours.', '📄'); return; }
+  const parts = [];
+  if(rep.ls) parts.push(fmPlural(rep.ls, 'leçon ajoutée', 'leçons ajoutées'));
+  if(rep.ch) parts.push(fmPlural(rep.ch, 'chapitre créé', 'chapitres créés'));
+  if(rep.q) parts.push(fmPlural(rep.q, 'question', 'questions') + ' de quiz');
+  if(rep.bad && rep.bad.length) parts.push(rep.bad.length + ' fichier(s) illisible(s)');
+  fmToast('📥 ' + (parts.join(' · ') || 'Rien de nouveau'));
+  if(rep.big) setTimeout(() => xToast('Grosse leçon', "Une leçon fait plus de 3 Mo (des images ?) : elle mettra un peu de temps à arriver sur ton autre appareil.", '📦'), 1200);
+  try{ playCorrectSound(); }catch(e){}
+}
+/* les quiz et les leçons sont dans le grand stockage : au démarrage (une page rouverte au rechargement), on l'attend
+   un instant — sinon un quiz paraîtrait vide, et une question ajoutée là effacerait les autres */
+function fmWaitKv(fn, args){
+  if(typeof TBKV === 'undefined' || TBKV.ready || FM.kvWaited) return false;
+  const card = xScreen(); card.innerHTML = '<div class="fm-root" id="fmRoot" data-wait="1"><div class="fm-none"><i class="lp-spin dark"></i> Un instant…</div></div>';
+  tbKvWait(6000).then(() => { FM.kvWaited = true; const r = document.getElementById('fmRoot'); if(r && r.dataset.wait) fmGoto.apply(null, [fn].concat(args)); });
+  return true;
+}
+/* quitter une page de la formation : le quiz en cours s'arrête, la bulle aussi */
+function fmLeaveRun(){ FM.run = null; FM.frame = null; fmPillHide(); document.body.classList.remove('quiz-active'); }
+function fmCatCard(c){
+  const S = fmStats(c);
+  return `<button type="button" class="fm-card" data-fm="cat" data-k="${tbAttr(c.id)}" style="--c:${tbAttr(c.color)}">
+    ${fmIcon(c, 'fm-card-ic')}
+    <span class="fm-card-t"><b>${fmEsc(c.name)}</b><small>${fmPlural(S.chs, 'chapitre')} · ${fmPlural(S.n, 'leçon')}${S.nq ? ' · ' + fmPlural(S.nq, 'question') : ''}</small></span>
+    ${fmBar(S.pct)}
+    <span class="fm-card-p">${S.n ? `${S.pct} % lu` : 'Pas encore de leçon'}${S.avg != null ? ` · quiz ${S.avg} %` : ''}</span>
+  </button>`;
+}
+
+/* ---------- 🏠 l'accueil de la formation ---------- */
+function renderFormation(){
+  fmLeaveRun();
+  const card = xScreen(), L = fmLoad(), lst = fmLast(), last = lst && lst.l ? fmFind(lst.l) : null;
+  card.innerHTML = `<div class="fm-root" id="fmRoot">
+    ${xHead('🎓 La Formation', 'Tes cours', "Docker, Next.js, Nginx… : des chapitres, tes leçons (des pages HTML) et un quiz par leçon. Dans une leçon, touche un mot : sa définition, l'arabe, et dans ton dictionnaire.")}
+    ${last ? `<button type="button" class="fm-cont" data-fm="open" data-k="${tbAttr(last.c.id)}" data-l="${tbAttr(last.l.id)}" style="--c:${tbAttr(last.c.color)}">${fmIcon(last.c)}<span><small>▶ Continuer</small><b>${fmEsc(last.l.t)}</b><em>${fmEsc(last.c.name)} · ${fmEsc(last.h.t)}</em></span></button>` : ''}
+    ${L.length ? `<div class="fm-grid">${L.map(fmCatCard).join('')}<button type="button" class="fm-new" data-fm="newcat"><span>＋</span><b>Nouvelle catégorie</b><small>Une technologie, un sujet</small></button></div>`
+      : `<div class="x-card fm-empty"><b>Crée ta première catégorie</b><p>Un toucher suffit pour commencer :</p>
+        <div class="fm-quick">${[['Docker', '🐳', '#2563EB'], ['Next.js', '⚛️', '#334155'], ['Nginx', '🟢', '#16A34A'], ['Linux', '🐧', '#CA8A04']].map(([n, i, c]) => `<button type="button" class="fm-qk" data-fm="quickcat" data-n="${n}" data-i="${i}" data-c="${c}" style="--c:${c}">${i} ${n}</button>`).join('')}<button type="button" class="fm-qk other" data-fm="newcat">＋ Autre…</button></div></div>`}
+    <div class="fm-drop" id="fmHomeDrop">
+      <b>📂 Un cours déjà prêt ?</b>
+      <span><span class="fm-pc">Glisse ici un dossier (ou un .zip) : </span><span class="fm-touch">Un dossier (ou un .zip) : </span>une catégorie par dossier, ses sous-dossiers deviennent les chapitres, ses pages les leçons (images et styles compris).</span>
+      <span class="x-row"><button type="button" class="x-btn sm" data-fm="pickdir">📂 Choisir un dossier</button><button type="button" class="x-btn sm" data-fm="pickzip">🗜 Un .zip ou un fichier</button></span>
+    </div>
+  </div>`;
+  fmWire(card.querySelector('#fmRoot'));
+}
+
+/* ---------- 📚 une catégorie : ses chapitres et leurs leçons ---------- */
+function renderFmCat(kid){
+  fmLeaveRun();
+  const c = fmCat(kid); if(!c){ renderFormation(); return; }
+  const card = xScreen(), S = fmStats(c), err = fmErrCount(c);
+  const all = fmAllLessons(c), nextL = all.find(x => !fmIsDone(x.l, c.id)) || all[0];
+  const fold = xDev('fm.fold', {}) || {};
+  card.innerHTML = `<div class="fm-root fm-catpage" id="fmRoot" data-k="${tbAttr(c.id)}" style="--c:${tbAttr(c.color)}">
+    <nav class="fm-crumbs" aria-label="Où je suis"><button type="button" data-fm="home">🎓 La Formation</button></nav>
+    <div class="fm-chead">${fmIcon(c, 'fm-ic-big')}<div class="fm-chead-t"><h2>${fmEsc(c.name)}</h2>${c.desc ? `<p>${fmEsc(c.desc)}</p>` : ''}<div class="fm-meta">${fmPlural(S.chs, 'chapitre')} · ${fmPlural(S.n, 'leçon')} · ${fmPlural(S.nq, 'question')}</div></div><button type="button" class="x-mini" data-fm="catmenu" aria-label="Modifier la catégorie">⋯</button></div>
+    ${S.n ? `<div class="fm-prog">${fmBar(S.pct)}<small>${S.done}/${S.n} leçons lues${S.avg != null ? ` · quiz ${S.avg} %` : ''}</small></div>` : ''}
+    <div class="fm-acts">
+      ${nextL ? `<button type="button" class="x-btn pri" data-fm="open" data-l="${tbAttr(nextL.l.id)}">▶ ${S.done ? 'Continuer' : 'Commencer'}</button>` : ''}
+      ${S.nq ? `<button type="button" class="x-btn" data-fm="playall">📝 Quiz : tout ${fmEsc(c.name)}</button>` : ''}
+      ${err ? `<button type="button" class="x-btn" data-fm="playerr">🎯 Mes erreurs (${err})</button>` : ''}
+    </div>
+    <div class="fm-chs" id="fmChs">${c.ch.map((h, i) => fmChHtml(c, h, i, fold[h.id])).join('') || `<div class="fm-none">Pas encore de chapitre : écris-les ci-dessous (un par ligne), ou ajoute un dossier de cours.</div>`}</div>
+    <div class="x-card fm-addch">
+      <label for="fmChIn"><b>＋ Ajouter des chapitres</b> <small>un par ligne</small></label>
+      <textarea id="fmChIn" rows="3" placeholder="Les bases&#10;Les images et les conteneurs&#10;Le réseau"></textarea>
+      <div class="x-row"><button type="button" class="x-btn pri sm" data-fm="addch">＋ Ajouter</button><button type="button" class="x-btn sm" data-fm="pickdir">📂 Un dossier de cours</button></div>
+    </div>
+  </div>`;
+  fmWire(card.querySelector('#fmRoot'));
+}
+function fmChHtml(c, h, i, folded){
+  const P = fmProg(c.id), done = h.ls.filter(l => fmIsDone(l, c.id)).length;
+  return `<section class="fm-ch${folded ? ' fold' : ''}" data-h="${tbAttr(h.id)}">
+    <div class="fm-ch-h"><span class="fm-ch-n">${i + 1}</span><button type="button" class="fm-ch-t" data-fm="fold" aria-expanded="${!folded}">${fmEsc(h.t)}</button><span class="fm-ch-p">${h.ls.length ? `${done}/${h.ls.length}` : ''}</span><button type="button" class="x-mini" data-fm="chmenu" aria-label="Le chapitre">⋯</button></div>
+    <div class="fm-ls">${h.ls.map((l, j) => { const q = P.qz[l.id], d = fmIsDone(l, c.id); return `<div class="fm-l${d ? ' done' : ''}" data-l="${tbAttr(l.id)}">
+        <button type="button" class="fm-l-st" data-fm="done" aria-label="${d ? 'Lue (toucher pour enlever)' : 'Marquer comme lue'}" aria-pressed="${d}">${d ? '✓' : ''}</button>
+        <button type="button" class="fm-l-t" data-fm="open"><span>${j + 1}.</span> ${fmEsc(l.t)}</button>
+        ${l.nq ? `<button type="button" class="fm-l-q${q ? (q.best >= 80 ? ' ok' : ' mid') : ''}" data-fm="playl" title="Le quiz de la leçon">📝 ${l.nq}${q ? ` · ${q.best} %` : ''}</button>` : ''}
+        <button type="button" class="x-mini" data-fm="lmenu" aria-label="La leçon">⋯</button></div>`; }).join('')}</div>
+    <div class="fm-ch-drop"><span><span class="fm-pc">📄 Glisse ici les pages HTML de ce chapitre</span><span class="fm-touch">📄 Les pages HTML de ce chapitre</span></span><span class="x-row"><button type="button" class="x-btn sm" data-fm="pick">📂 Choisir des fichiers</button><button type="button" class="x-btn sm" data-fm="write">✍️ Écrire une leçon</button></span></div>
+  </section>`;
+}
+
+/* ---------- 📖 une leçon : la page telle quelle, et ses mots touchables ---------- */
+var FM_FRAME_CSS = 'html{-webkit-text-size-adjust:100%}img,video,canvas{max-width:100%;height:auto}pre{max-width:100%;overflow:auto}::highlight(fmw){background-color:rgba(250,204,21,.62);color:inherit}html.fm-dark{filter:invert(.92) hue-rotate(180deg);background:#fff}html.fm-dark img,html.fm-dark video,html.fm-dark picture,html.fm-dark canvas,html.fm-dark iframe{filter:invert(1) hue-rotate(180deg)}';
+function fmBridge(T, TAP){
+  var P = window.parent, lastH = 0, grow = 0;
+  function post(o){ o.fm = T; try{ P.postMessage(o, '*'); }catch(e){} }
+  function H(){ var d = document.documentElement, b = document.body; return Math.ceil(Math.max(d ? d.scrollHeight : 0, b ? b.scrollHeight : 0)); }
+  function sendH(){ var h = H(); if(Math.abs(h - lastH) > 3){ if(lastH && h > lastH && h - lastH < 60) grow++; if(grow > 40) return; lastH = h; post({ t:'h', h:h }); } }
+  window.addEventListener('load', function(){ sendH(); setTimeout(sendH, 250); setTimeout(sendH, 1200); setTimeout(sendH, 3500); });
+  document.addEventListener('DOMContentLoaded', sendH);
+  try{ new ResizeObserver(function(){ sendH(); }).observe(document.documentElement); }catch(e){ setInterval(sendH, 1500); }
+  var SKIP = 'a,button,input,textarea,select,option,label,summary,pre,code,kbd,samp,var,[contenteditable],[onclick],[role=button],[role=link],[role=tab],svg,canvas,video,audio,iframe,math';
+  var WR = /[\p{L}\p{N}'’\-]/u, LR = /\p{L}/u;
+  function caret(x, y){ try{ if(document.caretPositionFromPoint){ var p = document.caretPositionFromPoint(x, y); if(p) return { n:p.offsetNode, o:p.offset }; } if(document.caretRangeFromPoint){ var r = document.caretRangeFromPoint(x, y); if(r) return { n:r.startContainer, o:r.startOffset }; } }catch(e){} return null; }
+  function rc(q){ return { l:q.left, t:q.top, w:q.width, h:q.height }; }
+  function blockOf(el){ return el && el.closest ? el.closest('p,li,td,th,h1,h2,h3,h4,h5,h6,dd,dt,blockquote,figcaption,caption') : null; }
+  document.addEventListener('click', function(e){
+    if(e.defaultPrevented || e.button) return;
+    var t = e.target, a = t && t.closest ? t.closest('a[href]') : null;
+    if(a){
+      var href = a.getAttribute('href') || '';
+      if(href.charAt(0) === '#'){ var id = ''; try{ id = decodeURIComponent(href.slice(1)); }catch(x){ id = href.slice(1); } var el = id ? (document.getElementById(id) || document.getElementsByName(id)[0]) : null; if(el){ e.preventDefault(); post({ t:'go', y:el.getBoundingClientRect().top + (window.scrollY || 0) }); } return; }
+      if(!/^(https?:|mailto:|tel:|data:|blob:|javascript:|\/\/)/i.test(href)){ e.preventDefault(); post({ t:'lnk', href:href }); }
+      return;
+    }
+    if(!TAP || (t && t.closest && t.closest(SKIP))){ post({ t:'tap0' }); return; }
+    var s = window.getSelection(); if(s && !s.isCollapsed && String(s).trim()) return;
+    var c = caret(e.clientX, e.clientY); if(!c || !c.n || c.n.nodeType !== 3){ post({ t:'tap0' }); return; }
+    var tx = c.n.textContent, i = c.o, j = c.o;
+    while(i > 0 && WR.test(tx.charAt(i - 1))) i--;
+    while(j < tx.length && WR.test(tx.charAt(j))) j++;
+    if(j <= i){ post({ t:'tap0' }); return; }
+    var w = tx.slice(i, j).replace(/^['’\-]+|['’\-]+$/g, ''); if(w.length < 2 || !LR.test(w)){ post({ t:'tap0' }); return; }
+    var r = document.createRange(); r.setStart(c.n, i); r.setEnd(c.n, j); var q = r.getBoundingClientRect();
+    if(e.clientX < q.left - 4 || e.clientX > q.right + 4 || e.clientY < q.top - 4 || e.clientY > q.bottom + 4){ post({ t:'tap0' }); return; }
+    var host = blockOf(c.n.parentElement) || c.n.parentElement || document.body;
+    var off = 0, it = document.createTreeWalker(host, NodeFilter.SHOW_TEXT), n; while((n = it.nextNode())){ if(n === c.n) break; off += n.textContent.length; }
+    post({ t:'w', w:tx.slice(i, j), x:(host.textContent || '').slice(0, 4000), a:off + i, z:off + j, r:rc(q) });
+    try{ if(window.CSS && CSS.highlights && window.Highlight) CSS.highlights.set('fmw', new Highlight(r)); }catch(e2){}
+  });
+  var selT = 0;
+  function selEnd(){ clearTimeout(selT); selT = setTimeout(function(){
+    var s = window.getSelection(); if(!s || s.isCollapsed || !s.rangeCount){ post({ t:'sel0' }); return; }
+    var x = String(s).replace(/\s+/g, ' ').trim(); if(!x || x.length > 2000 || !LR.test(x)) return;
+    var rg = s.getRangeAt(0), an = rg.commonAncestorContainer, el = an.nodeType === 1 ? an : an.parentElement;
+    if(el && el.closest && el.closest('pre,code,input,textarea')) return;
+    var rs = rg.getClientRects(), q = rs.length ? rs[rs.length - 1] : rg.getBoundingClientRect(), b = blockOf(el);
+    post({ t:'sel', x:x, s:b ? (b.textContent || '').slice(0, 4000) : '', r:rc(q) });
+  }, 80); }
+  document.addEventListener('mouseup', selEnd); document.addEventListener('touchend', selEnd);
+  document.addEventListener('keyup', function(e){ if(e.shiftKey || e.key === 'Shift') selEnd(); });
+  document.addEventListener('selectionchange', function(){ var s = window.getSelection(); if(!s || s.isCollapsed) post({ t:'sel0' }); });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') post({ t:'esc' }); });
+  window.addEventListener('message', function(e){
+    var d = e.data || {}; if(d.fm !== T) return;
+    if(d.t === 'clear'){ try{ CSS.highlights.delete('fmw'); }catch(x){} }
+    else if(d.t === 'dark') document.documentElement.classList.toggle('fm-dark', !!d.on);
+    else if(d.t === 'tap') TAP = !!d.on;
+    else if(d.t === 'text') post({ t:'text', x:(document.body ? document.body.innerText : '').slice(0, 300000) });
+  });
+}
+function fmFrameDoc(html, tok){
+  const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
+  let head = doc.head; if(!head){ head = doc.createElement('head'); doc.documentElement.insertBefore(head, doc.documentElement.firstChild); }
+  const st = doc.createElement('style'); st.textContent = FM_FRAME_CSS; head.insertBefore(st, head.firstChild);
+  const base = doc.createElement('base'); base.setAttribute('target', '_blank'); head.insertBefore(base, head.firstChild);
+  if(!doc.querySelector('meta[charset]')){ const m = doc.createElement('meta'); m.setAttribute('charset', 'utf-8'); head.insertBefore(m, head.firstChild); }
+  if(!doc.querySelector('meta[name="viewport"]')){ const m = doc.createElement('meta'); m.setAttribute('name', 'viewport'); m.setAttribute('content', 'width=device-width,initial-scale=1'); head.appendChild(m); }
+  const s = doc.createElement('script'); s.textContent = '(' + fmBridge.toString() + ')(' + JSON.stringify(tok) + ', ' + (xDev('fm.tap', true) ? 'true' : 'false') + ');';
+  (doc.body || doc.documentElement).appendChild(s);
+  return '<!doctype html>' + doc.documentElement.outerHTML;
+}
+var FM_ZOOMS = [0.8, 0.9, 1, 1.15, 1.3, 1.5];
+function fmZoom(){ const z = +xDev('fm.zoom', 1); return FM_ZOOMS.includes(z) ? z : 1; }
+function fmFrameFit(){
+  const F = FM.frame; if(!F || !F.el) return;
+  const z = F.z || 1;
+  F.el.style.width = (100 / z) + '%'; F.el.style.height = Math.round(F.h || 600) + 'px';
+  F.el.style.transform = z === 1 ? '' : `scale(${z})`;
+  F.wrap.style.height = Math.round((F.h || 600) * z) + 'px';
+}
+async function renderFmLesson(kid, lid){
+  fmLeaveRun();
+  const f = fmFind(lid); if(!f || f.c.id !== kid){ if(fmCat(kid)) renderFmCat(kid); else renderFormation(); return; }
+  const { c, h, l } = f, all = fmAllLessons(c), at = all.findIndex(x => x.l.id === lid), prev = all[at - 1], next = all[at + 1];
+  const card = xScreen();
+  card.innerHTML = `<div class="fm-root fm-lesson" id="fmRoot" data-k="${tbAttr(c.id)}" data-l="${tbAttr(l.id)}" style="--c:${tbAttr(c.color)}">
+    <nav class="fm-crumbs" aria-label="Où je suis"><button type="button" data-fm="home">🎓</button><span>›</span><button type="button" data-fm="cat">${fmEsc(c.icon)} ${fmEsc(c.name)}</button><span>›</span><em>${fmEsc(h.t)}</em></nav>
+    <div class="fm-lhead"><h2>${fmEsc(l.t)}</h2><div class="fm-lmeta">Leçon ${at + 1} sur ${all.length} · <button type="button" class="fm-donetag" id="fmDoneTag" data-fm="done" aria-pressed="${fmIsDone(l, c.id)}" title="Marquer comme lue (ou pas)">${fmIsDone(l, c.id) ? '✓ lue' : 'pas encore lue'}</button></div></div>
+    <div class="fm-ltb no-lud" role="toolbar" aria-label="La leçon">
+      <button type="button" class="x-mini" data-fm="zo" title="Plus petit" aria-label="Texte plus petit">A−</button><button type="button" class="x-mini" data-fm="zi" title="Plus grand" aria-label="Texte plus grand">A+</button>
+      <button type="button" class="x-mini${xDev('fm.dark', false) ? ' on' : ''}" data-fm="dark" title="Lecture sombre" aria-label="Lecture sombre" aria-pressed="${!!xDev('fm.dark', false)}">🌙</button>
+      <button type="button" class="x-mini${xDev('fm.tap', true) ? ' on' : ''}" data-fm="tap" title="Toucher un mot pour son sens (à couper pour une leçon interactive)" aria-label="Toucher un mot pour son sens" aria-pressed="${!!xDev('fm.tap', true)}">👆</button>
+      <span class="fm-ltb-sp"></span>
+      <button type="button" class="x-btn sm" data-fm="totab" title="Lire, écouter, surligner dans la Tablette">📰 Dans la Tablette</button>
+      <button type="button" class="x-mini" data-fm="lmenu" aria-label="La leçon">⋯</button>
+    </div>
+    <div class="fm-frame-wrap" id="fmWrap"><div class="fm-frame-ld" id="fmLd"><i class="lp-spin dark"></i> J'ouvre la leçon…</div></div>
+    <div class="fm-end" id="fmEnd" aria-hidden="true"></div>
+    <div class="fm-tip fm-ltip">👆 Touche un mot de la leçon : sa définition et l'arabe · sélectionne une phrase pour la traduire</div>
+    <div id="fmLQ"></div>
+    <div class="fm-lnav">${prev ? `<button type="button" class="x-btn" data-fm="open" data-l="${tbAttr(prev.l.id)}">‹ ${fmEsc(prev.l.t.slice(0, 38))}</button>` : '<span></span>'}${next ? `<button type="button" class="x-btn pri" data-fm="open" data-l="${tbAttr(next.l.id)}">${fmEsc(next.l.t.slice(0, 38))} ›</button>` : `<button type="button" class="x-btn" data-fm="cat">✓ Fin de ${fmEsc(c.name)}</button>`}</div>
+  </div>`;
+  const root = card.querySelector('#fmRoot');
+  fmWire(root);
+  fmLqDraw(c, l);
+  fmSeen(c, l);
+  try{ await tbKvWait(4000); }catch(e){}
+  if(!root.isConnected) return;
+  fmLoadFrame(c, l);
+}
+function fmLoadFrame(c, l){
+  const wrap = document.getElementById('fmWrap'); if(!wrap) return;
+  const html = fmDocGet(l.id);
+  if(html === false){ wrap.innerHTML = `<div class="fm-frame-ld">⏳ Cette leçon arrive de ton autre appareil… <button type="button" class="x-link" data-fm="reload">Réessayer</button></div>`; FM.frame = { pending:l.id }; return; }
+  if(!html){ wrap.innerHTML = `<div class="fm-frame-ld fm-nodoc">📄 Pas encore de contenu : glisse ici le fichier HTML de cette leçon, ou <button type="button" class="x-link" data-fm="replace">choisis-le</button>.</div>`; FM.frame = null; return; }
+  const tok = 'fm' + Math.random().toString(36).slice(2, 10);
+  const fr = document.createElement('iframe');
+  fr.className = 'fm-frame'; fr.title = l.t; fr.setAttribute('sandbox', 'allow-scripts allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox');   // (jamais allow-same-origin : la leçon ne voit pas l'appli) fr.setAttribute('referrerpolicy', 'no-referrer');
+  FM.frame = { el:fr, wrap, tok, c:c.id, l:l.id, h:600, z:fmZoom(), auto:!fmIsDone(l, c.id), t0:Date.now() };
+  wrap.innerHTML = ''; wrap.appendChild(fr);
+  fmFrameFit();
+  fr.srcdoc = fmFrameDoc(html, tok);
+  fr.addEventListener('load', () => { if(xDev('fm.dark', false)) fmFramePost({ t:'dark', on:true }); });
+  fmWatchEnd();
+}
+function fmFramePost(o){ const F = FM.frame; if(!F || !F.el || !F.el.contentWindow) return; o.fm = F.tok; try{ F.el.contentWindow.postMessage(o, '*'); }catch(e){} }
+window.addEventListener('message', (e) => {
+  const d = e.data, F = FM.frame;
+  if(!d || typeof d !== 'object' || !F || !F.el || d.fm !== F.tok || e.source !== F.el.contentWindow) return;
+  const z = F.z || 1, R = () => F.el.getBoundingClientRect(), toP = (r) => { const B = R(); return lpRect(B.left + r.l * z, B.top + r.t * z, B.left + (r.l + r.w) * z, B.top + (r.t + r.h) * z); };
+  const f = fmFind(F.l); if(!f) return;
+  const ctx = (sent) => ({ sentence:sent || '', src:'🎓 ' + f.l.t, cat:'Formation · ' + f.c.name, xs:1 });
+  if(d.t === 'h'){ F.h = Math.max(220, Math.min(90000, +d.h || 0)); fmFrameFit(); const ld = document.getElementById('fmLd'); if(ld) ld.remove(); if(!F.hs){ F.hs = 1; if(F.io){ const e = document.getElementById('fmEnd'); if(e){ F.io.unobserve(e); F.io.observe(e); } } } }
+  else if(d.t === 'w'){ fmPillHide(); const w = String(d.w || '').slice(0, 80); if(!w) return; FM.keepHl = 1; try{ wtShow(w, toP(d.r || {}), ctx(lpSentAround(String(d.x || ''), +d.a || 0, +d.z || 0))); }finally{ FM.keepHl = 0; } }
+  else if(d.t === 'sel'){ fmPillShow(String(d.x || ''), toP(d.r || {}), ctx(String(d.s || '').replace(/\s+/g, ' ').trim().slice(0, 600))); }
+  else if(d.t === 'sel0') fmPillHide();
+  else if(d.t === 'tap0' || d.t === 'esc'){ fmPillHide(); if(WT.el) wtClose(); }
+  else if(d.t === 'go'){ const B = R(); window.scrollTo({ top:Math.max(0, B.top + window.scrollY + (+d.y || 0) * z - 80), behavior:'smooth' }); }
+  else if(d.t === 'lnk'){ const href = String(d.href || '').split(/[?#]/)[0]; let nm = href.split('/').pop(); try{ nm = decodeURIComponent(nm); }catch(x){} nm = nm.toLowerCase();
+    const to = fmAllLessons(f.c).find(x => nm && ((x.l.src || '').toLowerCase() === nm || (x.l.rel || '').toLowerCase().endsWith('/' + nm) || (x.l.rel || '').toLowerCase() === nm));
+    if(to) renderFmLesson(f.c.id, to.l.id); else xToast('Lien introuvable', `« ${nm || href} » n'est pas parmi les leçons de ${f.c.name}.`, '🔗'); }
+  else if(d.t === 'text' && FM.onText){ const cb = FM.onText; FM.onText = null; cb(String(d.x || '')); }
+});
+/* la fin de la leçon à l'écran : elle compte comme lue */
+/* la fin de la leçon à l'écran (et au moins quelques secondes passées dessus) : elle compte comme lue */
+var FM_READ_MS = 5000;
+function fmWatchEnd(){
+  const end = document.getElementById('fmEnd'); if(!end || typeof IntersectionObserver === 'undefined') return;
+  let tm = 0, vis = false;
+  const F = FM.frame;
+  const check = () => {
+    if(FM.frame !== F || !F.auto || !vis || !end.isConnected) return;
+    const x = fmFind(F.l); if(!x) return; F.auto = false; io.disconnect();
+    fmSetDone(x.l, true, x.c.id); const t = document.getElementById('fmDoneTag'); if(t){ t.textContent = '✓ lue'; t.setAttribute('aria-pressed', 'true'); }
+    fmToast('✓ Leçon lue');
+  };
+  const io = new IntersectionObserver((es) => {
+    if(FM.frame !== F || !F.auto || !end.isConnected){ io.disconnect(); return; }
+    vis = es.some(x => x.isIntersecting);
+    clearTimeout(tm);
+    if(vis && F.hs) tm = setTimeout(check, Math.max(1200, FM_READ_MS - (Date.now() - F.t0)));
+  }, { threshold:0 });
+  F.io = io;
+  io.observe(end);
+}
+function fmLqDraw(c, l){
+  const box = document.getElementById('fmLQ'); if(!box) return;
+  const q = fmProg(c.id).qz[l.id], ai = typeof aiReady === 'function' && aiReady();
+  box.innerHTML = `<div class="x-card fm-lq"><div class="fm-lq-h"><span class="fm-lq-ic">📝</span><div><b>Le quiz de la leçon</b><small>${l.nq ? `${fmPlural(l.nq, 'question')}${q ? ` · meilleur score ${q.best} %` : ''}` : "Pas encore de question : ajoute-en une, ou plusieurs d'un coup."}</small></div></div>
+    <div class="x-row">${l.nq ? `<button type="button" class="x-btn pri" data-fm="playl">▶ Faire le quiz</button><button type="button" class="x-btn" data-fm="qedit">✏️ Les questions</button>` : `<button type="button" class="x-btn pri" data-fm="qedit">➕ Ajouter des questions</button>${ai ? '<button type="button" class="x-btn" data-fm="qai">🤖 Créer avec Claude</button>' : ''}`}</div></div>`;
+}
+/* une phrase sélectionnée dans la leçon : 🔎 Définition (un mot) ou 🌐 Traduire */
+function fmPillShow(x, rect, ctx){
+  if(!x) return fmPillHide();
+  let p = document.getElementById('fmPill');
+  if(!p){ p = document.createElement('div'); p.id = 'fmPill'; p.className = 'fm-pill'; p.setAttribute('role', 'toolbar'); document.body.appendChild(p);
+    p.addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if(!b || !FM.pill) return; const P = FM.pill; fmPillHide(); if(b.dataset.p === 'def') wtShow(P.x, P.r, P.ctx); else wtPhrase(P.x, P.r, P.ctx); }); }
+  const words = x.split(/\s+/).filter(Boolean).length;
+  FM.pill = { x, r:rect, ctx };
+  p.innerHTML = (words <= 3 ? '<button type="button" data-p="def">🔎 Définition</button>' : '') + '<button type="button" data-p="tr">🌐 Traduire</button>';
+  p.hidden = false;
+  const w = p.offsetWidth || 180, left = Math.max(8, Math.min(window.innerWidth - w - 8, rect.left + rect.width / 2 - w / 2));
+  let top = rect.bottom + 10; if(top + 48 > window.innerHeight) top = Math.max(8, rect.top - 52);
+  p.style.left = Math.round(left) + 'px'; p.style.top = Math.round(top) + 'px';
+}
+function fmPillHide(){ const p = document.getElementById('fmPill'); if(p) p.hidden = true; FM.pill = null; }
+window.addEventListener('scroll', () => { if(FM.pill) fmPillHide(); }, { passive:true });
+
+/* ---------- ✏️ le quiz d'une leçon : ses questions ---------- */
+function renderFmQuizEdit(kid, lid){
+  fmLeaveRun();
+  if(fmWaitKv('renderFmQuizEdit', [kid, lid])) return;
+  const f = fmFind(lid); if(!f || f.c.id !== kid){ if(fmCat(kid)) renderFmCat(kid); else renderFormation(); return; }
+  const { c, l } = f, ai = typeof aiReady === 'function' && aiReady();
+  const card = xScreen();
+  card.innerHTML = `<div class="fm-root fm-qedit" id="fmRoot" data-k="${tbAttr(c.id)}" data-l="${tbAttr(l.id)}" style="--c:${tbAttr(c.color)}">
+    <nav class="fm-crumbs" aria-label="Où je suis"><button type="button" data-fm="home">🎓</button><span>›</span><button type="button" data-fm="cat">${fmEsc(c.icon)} ${fmEsc(c.name)}</button><span>›</span><button type="button" data-fm="open" data-l="${tbAttr(l.id)}">${fmEsc(l.t)}</button></nav>
+    <h2 class="fm-h2">📝 Le quiz de la leçon</h2>
+    <div class="fm-acts">
+      <button type="button" class="x-btn pri" data-fm="playl" id="fmTry">▶ Essayer le quiz</button>
+      <button type="button" class="x-btn" data-fm="quick">⚡ Ajout rapide</button>
+      <button type="button" class="x-btn" data-fm="qjson">📥 Importer (JSON)</button>
+      ${ai ? '<button type="button" class="x-btn" data-fm="qai">🤖 Créer avec Claude</button>' : ''}
+    </div>
+    <div id="fmQList" class="fm-qlist"></div>
+    <form class="x-card fm-qform" id="fmQForm" autocomplete="off">
+      <b id="fmQFormT">➕ Une nouvelle question</b>
+      <label class="fm-f"><span>La question</span><textarea name="q" rows="2" required placeholder="Quelle commande affiche les conteneurs en cours ?"></textarea></label>
+      <div class="fm-qimg" id="fmQImg" tabindex="0" role="button" aria-label="Ajouter une image à la question"></div>
+      <label class="fm-f"><span>✓ La bonne réponse <small>(une par ligne s'il y en a plusieurs)</small></span><textarea name="ok" rows="1" required placeholder="docker ps"></textarea></label>
+      <label class="fm-f"><span>✗ Les mauvaises réponses <small>facultatif : sinon je les choisis parmi tes autres questions</small></span><textarea name="ko" rows="2" placeholder="docker ls&#10;docker images"></textarea></label>
+      <label class="fm-f"><span>💡 L'explication <small>facultatif, montrée après la réponse</small></span><textarea name="ex" rows="1" placeholder="docker ps -a montre aussi les conteneurs arrêtés."></textarea></label>
+      <label class="x-set fm-txtsw"><span>Réponse à écrire<small>Pas de choix : on tape la réponse</small></span><input type="checkbox" class="x-sw" name="txt"></label>
+      <div class="x-row"><button type="submit" class="x-btn pri" id="fmQSave">✓ Ajouter la question</button><button type="button" class="x-btn" data-fm="qreset">Effacer</button></div>
+    </form>
+  </div>`;
+  FM.edit = { k:c.id, l:l.id, qid:'', img:'' };
+  const root = card.querySelector('#fmRoot');
+  fmWire(root);
+  fmQListDraw();
+  fmQImgDraw();
+  const form = root.querySelector('#fmQForm');
+  form.addEventListener('submit', (e) => { e.preventDefault(); fmQSave(form); });
+  form.addEventListener('paste', (e) => { const it = [...((e.clipboardData && e.clipboardData.items) || [])].find(x => x.kind === 'file' && /^image\//.test(x.type)); const file = it && it.getAsFile(); if(file){ e.preventDefault(); fmQImgSet(file); } });
+  const zone = root.querySelector('#fmQImg');
+  zone.addEventListener('dragover', (e) => { e.preventDefault(); e.stopPropagation(); zone.classList.add('over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+  zone.addEventListener('drop', (e) => { e.preventDefault(); e.stopPropagation(); zone.classList.remove('over'); const file = [...((e.dataTransfer && e.dataTransfer.files) || [])].find(x => /^image\//.test(x.type)); if(file) fmQImgSet(file); });
+  const pickImg = () => fmPick('image/*').then(L => { if(L[0]) fmQImgSet(L[0]); });
+  zone.addEventListener('click', (e) => { if(e.target.closest('[data-fm]')) return; pickImg(); });
+  zone.addEventListener('keydown', (e) => { if(e.target === zone && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); pickImg(); } });
+}
+function fmQImgDraw(){
+  const z = document.getElementById('fmQImg'), E = FM.edit; if(!z || !E) return;
+  const u = E.file ? E.url : (E.img ? fmImgGet(E.img) : '');
+  z.classList.toggle('has', !!u);
+  z.innerHTML = u ? `<img src="${tbAttr(u)}" alt="L'image de la question"><button type="button" class="fm-qimg-x" data-fm="qimgx" aria-label="Enlever l'image">✕</button>`
+    : `<span>🖼️ <b>Une image avec la question</b> <small>(facultatif) : touche, glisse, ou colle (Ctrl+V)</small></span>`;
+}
+function fmQImgSet(file){ const E = FM.edit; if(!E || !file) return; if(E.url) try{ URL.revokeObjectURL(E.url); }catch(e){} E.file = file; E.url = URL.createObjectURL(file); fmQImgDraw(); }
+function fmQImgClear(){ const E = FM.edit; if(!E) return; if(E.url) try{ URL.revokeObjectURL(E.url); }catch(e){} E.file = null; E.url = ''; E.img = ''; }
+function fmQListDraw(){
+  const box = document.getElementById('fmQList'), E = FM.edit; if(!box || !E) return;
+  const qs = fmQzGet(E.l);
+  if(qs === false){ box.innerHTML = '<div class="fm-none">⏳ Les questions arrivent de ton autre appareil…</div>'; return; }
+  const btn = document.getElementById('fmTry'); if(btn) btn.disabled = !qs.length;
+  box.innerHTML = qs.length ? qs.map((q, i) => { const u = q.img ? fmImgGet(q.img) : ''; return `<div class="fm-q${E.qid === q.id ? ' edit' : ''}" data-q="${tbAttr(q.id)}">
+      <span class="fm-q-n">${i + 1}</span>
+      <div class="fm-q-b">${u ? `<img class="fm-q-img" src="${tbAttr(u)}" alt="">` : ''}<div class="fm-q-t">${fmEsc(q.q)}</div>
+        <div class="fm-q-a">${q.ok.map(a => `<span class="ok">✓ ${fmEsc(a)}</span>`).join('')}${q.t === 'txt' ? '<span class="auto">✍️ à écrire</span>' : q.ko.length ? q.ko.map(a => `<span class="ko">✗ ${fmEsc(a)}</span>`).join('') : '<span class="auto">✗ choisies automatiquement</span>'}</div>
+        ${q.ex ? `<div class="fm-q-ex">💡 ${fmEsc(q.ex)}</div>` : ''}</div>
+      <div class="fm-q-act no-lud"><button type="button" class="x-mini" data-fm="qup" aria-label="Monter" ${i ? '' : 'disabled'}>↑</button><button type="button" class="x-mini" data-fm="qdn" aria-label="Descendre" ${i < qs.length - 1 ? '' : 'disabled'}>↓</button><button type="button" class="x-mini" data-fm="qed" aria-label="Modifier">✏️</button><button type="button" class="x-mini" data-fm="qdel" aria-label="Supprimer">🗑</button></div>
+    </div>`; }).join('') : '<div class="fm-none">Pas encore de question. Écris-en une ci-dessous, ou ⚡ plusieurs d\'un coup.</div>';
+}
+async function fmQSave(form){
+  const E = FM.edit; if(!E || E.busy) return;
+  const v = (n) => (form.elements[n].value || '').trim(), lines = (n) => v(n).split('\n').map(s => s.trim()).filter(Boolean);
+  if(!v('q') || !lines('ok').length){ xToast('Il manque…', 'La question et sa bonne réponse.', '📝'); return; }
+  if(E.file){ E.busy = 1; let id = ''; try{ id = await fmImgPut(E.file); }catch(e){} E.busy = 0; if(!id){ xToast('Image illisible', "Cette image n'a pas pu être gardée.", '🖼️'); return; } if(FM.edit !== E) return; if(E.url) try{ URL.revokeObjectURL(E.url); }catch(e){} E.file = null; E.url = ''; E.img = id; }
+  const qs = fmQzGet(E.l); if(qs === false) return;
+  const q = fmQNorm({ id:E.qid || '', q:v('q'), ok:lines('ok'), ko:lines('ko'), ex:v('ex'), img:E.img, t:form.elements.txt.checked ? 'txt' : '', upd:fmNow() });
+  const i = qs.findIndex(x => x.id === q.id);
+  if(i >= 0){ if(qs[i].img && qs[i].img !== q.img) fmBlobDel(FM_IMG, qs[i].img); qs[i] = q; } else qs.push(q);
+  fmQzPut(E.l, qs);
+  fmToast(i >= 0 ? '✓ Question modifiée' : `✓ Question ${qs.length} ajoutée`);
+  fmQReset(form); fmQListDraw();
+  try{ form.elements.q.focus(); }catch(e){}
+}
+function fmQReset(form){
+  form = form || document.getElementById('fmQForm'); if(!form || !FM.edit) return;
+  form.reset(); FM.edit.qid = ''; fmQImgClear(); fmQImgDraw();
+  const t = document.getElementById('fmQFormT'); if(t) t.textContent = '➕ Une nouvelle question';
+  const b = document.getElementById('fmQSave'); if(b) b.textContent = '✓ Ajouter la question';
+  fmQListDraw();
+}
+function fmQEdit(qid){
+  const E = FM.edit, form = document.getElementById('fmQForm'); if(!E || !form) return;
+  const qs = fmQzGet(E.l) || [], q = qs.find(x => x.id === qid); if(!q) return;
+  fmQImgClear(); E.qid = q.id; E.img = q.img;
+  form.elements.q.value = q.q; form.elements.ok.value = q.ok.join('\n'); form.elements.ko.value = q.ko.join('\n'); form.elements.ex.value = q.ex; form.elements.txt.checked = q.t === 'txt';
+  fmQImgDraw();
+  document.getElementById('fmQFormT').textContent = '✏️ Modifier la question ' + (qs.indexOf(q) + 1);
+  document.getElementById('fmQSave').textContent = '✓ Enregistrer';
+  fmQListDraw();
+  try{ form.scrollIntoView({ block:'center', behavior:'smooth' }); form.elements.q.focus({ preventScroll:true }); }catch(e){}
+}
+function fmQuick(){
+  const E = FM.edit; if(!E) return;
+  xSheet(`<div class="crs-sh-h"><span class="crs-sh-ic" style="--c:#F59E0B">⚡</span><div><b>Ajout rapide</b><small>Plusieurs questions d'un coup ; une ligne vide entre deux questions</small></div></div>
+    <textarea class="fm-quick-ta" id="fmQuickTa" rows="10" placeholder="? Quelle commande liste les conteneurs en cours ?&#10;= docker ps&#10;- docker ls&#10;- docker images&#10;> docker ps -a montre aussi les arrêtés.&#10;&#10;? Le port par défaut de Nginx ?&#10;= 80"></textarea>
+    <p class="fm-quick-help"><b>?</b> la question · <b>=</b> une bonne réponse · <b>-</b> une mauvaise (facultatif) · <b>&gt;</b> l'explication. Marche aussi : « 1. … » avec « a) … * », ou « question ; *bonne ; mauvaise ; ##explication ».</p>
+    <div class="fm-quick-st" id="fmQuickSt">0 question</div>
+    <div class="crs-sh-acts"><button type="button" class="crs-act main" id="fmQuickGo" disabled>✓ <span class="crs-txt"><b>Ajouter les questions</b></span></button></div>`, (sh) => {
+      const ta = sh.querySelector('#fmQuickTa'), st = sh.querySelector('#fmQuickSt'), go = sh.querySelector('#fmQuickGo');
+      const upd = () => { const r = fmParseQuick(ta.value); st.innerHTML = `${fmPlural(r.qs.length, 'question')} prête${r.qs.length > 1 ? 's' : ''}${r.errs.length ? ` · <span class="fm-err">${fmEsc(r.errs.slice(0, 2).join(' · '))}</span>` : ''}`; go.disabled = !r.qs.length; go.querySelector('b').textContent = r.qs.length ? `Ajouter ${fmPlural(r.qs.length, 'question')}` : 'Ajouter les questions'; };
+      ta.addEventListener('input', upd); setTimeout(() => ta.focus(), 50);
+      go.addEventListener('click', () => { const r = fmParseQuick(ta.value); if(!r.qs.length) return; const qs = fmQzGet(E.l) || []; fmQzPut(E.l, qs.concat(r.qs)); xSheetClose(); fmQListDraw(); fmToast(`⚡ ${fmPlural(r.qs.length, 'question ajoutée', 'questions ajoutées')}`); });
+    });
+}
+async function fmQJson(){
+  const E = FM.edit; if(!E) return;
+  const L = await fmPick('.json,.txt,application/json'); if(!L.length) return;
+  let add = [];
+  for(const f of L){ try{ const t = await tbMdText(f); const d = /\.json$/i.test(f.name) ? safeParse(t, null) : null; add = add.concat(d ? fmFromQcmJson(d, f.name) : fmParseQuick(t).qs); }catch(e){} }
+  if(!add.length){ xToast('Rien trouvé', "Je n'ai pas trouvé de questions dans ce fichier.", '📥'); return; }
+  const qs = fmQzGet(E.l) || []; fmQzPut(E.l, qs.concat(add)); fmQListDraw(); fmToast(`📥 ${fmPlural(add.length, 'question importée', 'questions importées')}`);
+}
+function fmQAi(kid, lid){
+  const f = fmFind(lid); if(!f) return;
+  xSheet(`<div class="crs-sh-h"><span class="crs-sh-ic" style="--c:#7C3AED">🤖</span><div><b>Claude crée le quiz</b><small>À partir du texte de « ${fmEsc(f.l.t)} »</small></div></div>
+    <div class="x-chips fm-ain">${[3, 5, 10].map(n => `<button type="button" class="mode-chip${n === 5 ? ' active' : ''}" data-n="${n}">${n} questions</button>`).join('')}</div>
+    <div id="fmAiOut" class="fm-aiout"></div>
+    <div class="crs-sh-acts"><button type="button" class="crs-act main" id="fmAiGo">🤖 <span class="crs-txt"><b>Créer les questions</b><small>Avec ta clé Claude (le texte de la leçon est envoyé à Claude)</small></span></button></div>`, (sh) => {
+      let n = 5, got = null;
+      sh.querySelectorAll('[data-n]').forEach(b => b.addEventListener('click', () => { n = +b.dataset.n; sh.querySelectorAll('[data-n]').forEach(x => x.classList.toggle('active', x === b)); }));
+      const go = sh.querySelector('#fmAiGo'), out = sh.querySelector('#fmAiOut');
+      go.addEventListener('click', async () => {
+        if(got){ const qs = fmQzGet(lid) || [], pick = got.filter((q, i) => { const cb = out.querySelector(`[data-ai="${i}"]`); return !cb || cb.checked; }); fmQzPut(lid, qs.concat(pick)); xSheetClose(); fmToast(`🤖 ${fmPlural(pick.length, 'question ajoutée', 'questions ajoutées')}`); if(document.getElementById('fmQList')) fmQListDraw(); else renderFmQuizEdit(kid, lid); return; }
+        go.disabled = true; out.innerHTML = '<div class="fm-none"><i class="lp-spin dark"></i> Claude lit la leçon et écrit les questions…</div>';
+        try{
+          got = await fmAiQuiz(f.l, n);
+          out.innerHTML = got.map((q, i) => `<label class="fm-aiq"><input type="checkbox" data-ai="${i}" checked><span><b>${fmEsc(q.q)}</b><small>✓ ${fmEsc(q.ok.join(' · '))}${q.ko.length ? ' · ✗ ' + fmEsc(q.ko.join(' · ')) : ''}</small></span></label>`).join('') || '<div class="fm-none">Aucune question.</div>';
+          go.querySelector('b').textContent = `Ajouter ces questions`; go.disabled = !got.length;
+        }catch(e){ out.innerHTML = `<div class="fm-none fm-err">⚠️ ${fmEsc((e && e.message) || 'Claude ne répond pas')}</div>`; go.disabled = false; }
+      });
+    });
+}
+
+/* ---------- ▶ le quiz ---------- */
+function renderFmQuiz(spec){
+  fmLeaveRun();
+  if(fmWaitKv('renderFmQuiz', [spec])) return;
+  const G = fmGather(spec);
+  if(!G || !G.qs.length){ xToast('Pas de question', "Ce quiz n'a pas encore de question.", '📝'); if(G && G.back) fmGoto.apply(null, G.back); else renderFormation(); return; }
+  const items = fmShuffle(G.qs).map(q => ({ q, p:fmPrep(q, G.pools(q)) }));
+  FM.run = { spec, G, items, i:0, ok:0, t0:Date.now(), wrong:[], answered:false, sel:new Set() };
+  const card = xScreen();
+  card.innerHTML = `<div class="fm-root fm-play" id="fmRoot" style="--c:${tbAttr(G.c.color)}">
+    <div class="fm-ptop"><button type="button" class="x-mini" data-fm="quit" aria-label="Arrêter le quiz">✕</button><div class="fm-pbar" aria-hidden="true"><i id="fmPBar"></i></div><span class="fm-pn" id="fmPN"></span></div>
+    <div class="fm-ptitle">${fmEsc(G.c.icon)} ${fmEsc(G.title)}</div>
+    <div class="fm-qcard" id="fmQCard" aria-live="polite"></div>
+  </div>`;
+  document.body.classList.add('quiz-active');
+  fmWire(card.querySelector('#fmRoot'));
+  fmQDraw();
+}
+function fmQDraw(){
+  const R = FM.run, box = document.getElementById('fmQCard'); if(!R || !box) return;
+  const it = R.items[R.i], q = it.q, p = it.p, u = q.img ? fmImgGet(q.img) : '';
+  R.answered = false; R.sel = new Set(); R.ts = Date.now();
+  document.getElementById('fmPBar').style.width = Math.round(R.i / R.items.length * 100) + '%';
+  document.getElementById('fmPN').textContent = (R.i + 1) + ' / ' + R.items.length;
+  box.innerHTML = `${u ? `<button type="button" class="fm-qc-img" data-fm="zoomimg" aria-label="Agrandir l'image"><img src="${tbAttr(u)}" alt=""></button>` : ''}
+    <div class="fm-qc-q">${fmEsc(q.q)}</div>
+    ${p.mode === 'many' ? '<div class="fm-qc-hint">Plusieurs bonnes réponses : coche-les toutes, puis « Valider ».</div>' : ''}
+    ${p.mode === 'txt' ? `<form class="fm-qc-txt" id="fmTxt" autocomplete="off"><input type="text" id="fmTxtIn" placeholder="Ta réponse…" autocapitalize="off" spellcheck="false" aria-label="Ta réponse"><button type="submit" class="x-btn pri">Valider</button></form>`
+      : `<div class="fm-chs-g${p.choices.length === 2 ? ' two' : ''}">${p.choices.map((t, i) => `<button type="button" class="fm-c" data-fm="ans" data-i="${i}"><span class="fm-c-k">${String.fromCharCode(65 + i)}</span><span class="fm-c-t">${fmEsc(t)}</span></button>`).join('')}</div>
+        ${p.mode === 'many' ? '<button type="button" class="x-btn pri fm-val" data-fm="val">Valider</button>' : ''}`}
+    <div class="fm-fb" id="fmFb"></div>`;
+  const tf = box.querySelector('#fmTxt');
+  if(tf){ tf.addEventListener('submit', (e) => { e.preventDefault(); fmAnswer(); }); setTimeout(() => { try{ box.querySelector('#fmTxtIn').focus(); }catch(e){} }, 60); }
+}
+function fmAnswer(i){
+  const R = FM.run; if(!R || R.answered) return;
+  const it = R.items[R.i], q = it.q, p = it.p, box = document.getElementById('fmQCard'); if(!box) return;
+  let ok = false, near = false;
+  if(p.mode === 'txt'){ const v = (box.querySelector('#fmTxtIn') || {}).value || ''; if(!v.trim()) return; const j = fmJudgeTxt(q, v); ok = j > 0; near = j === 1; box.querySelector('#fmTxtIn').disabled = true; }
+  else if(p.mode === 'many'){ if(i != null){ const b = box.querySelector(`.fm-c[data-i="${i}"]`); if(R.sel.has(i)) R.sel.delete(i); else R.sel.add(i); if(b) b.classList.toggle('on', R.sel.has(i)); return; } if(!R.sel.size) return; ok = R.sel.size === p.good.length && p.good.every(g => R.sel.has(g)); }
+  else { if(i == null) return; R.sel = new Set([i]); ok = p.good.includes(i); }
+  R.answered = true;
+  if(ok) R.ok++; else R.wrong.push(q);
+  fmRecordQ(q, ok);
+  box.querySelectorAll('.fm-c').forEach(b => { const k = +b.dataset.i; b.disabled = true; if(p.good.includes(k)) b.classList.add('good'); else if(R.sel.has(k)) b.classList.add('bad'); });
+  const v = box.querySelector('.fm-val'); if(v) v.remove();
+  try{ ok ? playCorrectSound() : playWrongSound(); }catch(e){}
+  try{ haptic(ok ? 'success' : 'error'); }catch(e){}
+  const fb = box.querySelector('#fmFb'), last = R.i >= R.items.length - 1;
+  fb.className = 'fm-fb ' + (ok ? 'ok' : 'ko');
+  fb.innerHTML = `<div class="fm-fb-t">${ok ? (near ? '✅ Presque parfait (une petite faute)' : ['✅ Bravo !', '✅ Exact !', '✅ Bien vu !'][R.ok % 3]) : '❌ Pas tout à fait'}</div>
+    ${!ok || near ? `<div class="fm-fb-a">La bonne réponse : <b>${fmEsc(q.ok.join(' · '))}</b></div>` : ''}
+    ${q.ex ? `<div class="fm-fb-ex fm-ex" lang="fr">💡 ${fmEsc(q.ex)}</div>` : ''}
+    <button type="button" class="x-btn pri fm-next" data-fm="next">${last ? 'Voir mon score' : 'Suivant ›'}</button>`;
+  setTimeout(() => { try{ fb.querySelector('.fm-next').focus({ preventScroll:true }); fb.scrollIntoView({ block:'nearest', behavior:'smooth' }); }catch(e){} }, 30);
+}
+function fmNextQ(){ const R = FM.run; if(!R || !R.answered) return; if(R.i < R.items.length - 1){ R.i++; fmQDraw(); window.scrollTo({ top:0, behavior:'smooth' }); } else fmQEnd(); }
+function fmQEnd(){
+  const R = FM.run, box = document.getElementById('fmQCard'); if(!R || !box) return;
+  document.body.classList.remove('quiz-active');
+  const n = R.items.length, pct = Math.round(R.ok / n * 100), sec = Math.round((Date.now() - R.t0) / 1000), S = fmSpec(R.spec);
+  document.getElementById('fmPBar').style.width = '100%';
+  if(S.t === 'l'){ const P = fmProg(S.k), x = P.qz[S.x] || { best:0, n:0 }; x.best = Math.max(x.best || 0, pct); x.last = pct; x.n = (x.n || 0) + 1; x.at = fmNow(); P.qz[S.x] = x; }
+  fmProgSave(S.k);
+  try{ recordDailyStats(Math.min(sec, 900), pct >= 90, R.ok * 2 + (pct >= 90 ? 5 : 0), 'qcm'); }catch(e){}
+  if(pct >= 90) try{ launchConfetti(); }catch(e){}
+  const f = S.t === 'l' ? fmFind(S.x) : null, all = f ? fmAllLessons(f.c) : [], at = f ? all.findIndex(x => x.l.id === S.x) : -1, next = at >= 0 ? all[at + 1] : null;
+  const msg = pct === 100 ? 'Parfait !' : pct >= 80 ? 'Très bien !' : pct >= 50 ? 'Pas mal, encore un effort' : 'On relit la leçon et on recommence ?';
+  box.innerHTML = `<div class="fm-res">
+    <div class="fm-res-sc" style="--p:${pct}"><b>${pct} %</b></div>
+    <div class="fm-res-m">${msg}</div>
+    <div class="fm-res-d">${R.ok} bonne${R.ok > 1 ? 's' : ''} réponse${R.ok > 1 ? 's' : ''} sur ${n} · ${sec >= 60 ? Math.floor(sec / 60) + ' min ' : ''}${sec % 60} s</div>
+    ${R.wrong.length ? `<div class="fm-res-w"><b>À revoir</b>${R.wrong.map(q => `<div class="fm-res-q"><span>${fmEsc(q.q)}</span><em>✓ ${fmEsc(q.ok.join(' · '))}</em>${q.ex ? `<small class="fm-ex" lang="fr">💡 ${fmEsc(q.ex)}</small>` : ''}</div>`).join('')}</div>` : ''}
+    <div class="fm-res-b">${R.wrong.length ? '<button type="button" class="x-btn pri" data-fm="redo1">🔁 Refaire mes erreurs</button>' : ''}<button type="button" class="x-btn" data-fm="redo">🔁 Tout refaire</button>
+      ${next ? `<button type="button" class="x-btn${R.wrong.length ? '' : ' pri'}" data-fm="open" data-k="${tbAttr(f.c.id)}" data-l="${tbAttr(next.l.id)}">➡️ Leçon suivante</button>` : ''}
+      <button type="button" class="x-btn" data-fm="back">← ${S.t === 'l' ? 'La leçon' : 'La catégorie'}</button></div>
+  </div>`;
+}
+function fmRedo(onlyWrong){
+  const R = FM.run; if(!R) return;
+  const qs = onlyWrong ? R.wrong.slice() : R.items.map(x => x.q);
+  R.items = fmShuffle(qs).map(q => ({ q, p:fmPrep(q, R.G.pools(q)) })); R.i = 0; R.ok = 0; R.wrong = []; R.t0 = Date.now();
+  document.body.classList.add('quiz-active'); fmQDraw();
+}
+document.addEventListener('keydown', (e) => {
+  const R = FM.run; if(!R || !document.getElementById('fmQCard') || e.ctrlKey || e.metaKey || e.altKey) return;
+  if(e.target && e.target.closest && e.target.closest('input, textarea')) { return; }
+  if(document.querySelector('.crs-sh-ov, .wcp-ov') || WT.el) return;
+  const it = R.items[R.i]; if(!it) return;
+  if(!R.answered && it.p.mode !== 'txt'){ const k = e.key.length === 1 ? e.key.toUpperCase() : ''; let i = -1; if(/^[1-6]$/.test(k)) i = +k - 1; else if(/^[A-F]$/.test(k)) i = k.charCodeAt(0) - 65; if(i >= 0 && i < it.p.choices.length){ e.preventDefault(); fmAnswer(i); return; } if(e.key === 'Enter' && it.p.mode === 'many'){ e.preventDefault(); fmAnswer(); } }
+  else if(R.answered && (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight')){ if(e.key !== 'ArrowRight' && e.target && e.target.closest && e.target.closest('button, a')) return; e.preventDefault(); fmNextQ(); }
+});
+
+/* ---------- 🧭 les menus ---------- */
+function fmCatSheet(c){
+  const isNew = !c, C = c || { name:'', icon:'🐳', color:FM_COLORS[fmLoad().length % FM_COLORS.length], desc:'' };
+  let icon = C.icon, color = C.color;
+  xSheet(`<div class="crs-sh-h"><span class="crs-sh-ic" style="--c:${tbAttr(color)}" id="fmCsIc">${fmEsc(icon)}</span><div><b>${isNew ? 'Nouvelle catégorie' : 'Modifier la catégorie'}</b><small>Une technologie, un sujet : Docker, Next.js, Nginx…</small></div></div>
+    <label class="fm-f"><span>Le nom</span><input type="text" id="fmCsName" maxlength="60" value="${tbAttr(C.name)}" placeholder="Docker"></label>
+    <div class="fm-f"><span>L'icône</span><div class="fm-icons" id="fmCsIcons">${FM_ICONS.map(i => `<button type="button" class="fm-icb${i === icon ? ' on' : ''}" data-i="${i}">${i}</button>`).join('')}<input type="text" id="fmCsOwn" maxlength="4" placeholder="Autre" aria-label="Une autre icône (emoji)"></div></div>
+    <div class="fm-f"><span>La couleur</span><div class="fm-colors" id="fmCsColors">${FM_COLORS.map(k => `<button type="button" class="fm-col${k === color ? ' on' : ''}" data-c="${k}" style="--c:${k}" aria-label="Couleur ${k}"></button>`).join('')}</div></div>
+    <label class="fm-f"><span>Une description <small>(facultatif)</small></span><input type="text" id="fmCsDesc" maxlength="160" value="${tbAttr(C.desc || '')}" placeholder="Conteneurs, images, réseaux, Compose…"></label>
+    <div class="crs-sh-acts"><button type="button" class="crs-act main" id="fmCsGo">✓ <span class="crs-txt"><b>${isNew ? 'Créer la catégorie' : 'Enregistrer'}</b></span></button></div>`, (sh) => {
+      const ic = sh.querySelector('#fmCsIc');
+      sh.querySelector('#fmCsIcons').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if(!b) return; icon = b.dataset.i; ic.textContent = icon; sh.querySelectorAll('.fm-icb').forEach(x => x.classList.toggle('on', x === b)); });
+      sh.querySelector('#fmCsOwn').addEventListener('input', (e) => { const v = e.target.value.trim(); if(v){ icon = v; ic.textContent = v; sh.querySelectorAll('.fm-icb').forEach(x => x.classList.remove('on')); } });
+      sh.querySelector('#fmCsColors').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if(!b) return; color = b.dataset.c; ic.style.setProperty('--c', color); sh.querySelectorAll('.fm-col').forEach(x => x.classList.toggle('on', x === b)); });
+      setTimeout(() => { try{ sh.querySelector('#fmCsName').focus(); }catch(e){} }, 60);
+      const go = () => {
+        const name = sh.querySelector('#fmCsName').value.trim(); if(!name){ sh.querySelector('#fmCsName').focus(); return; }
+        xSheetClose();
+        if(isNew){ const n = fmNewCat(name, icon, color); n.desc = sh.querySelector('#fmCsDesc').value.trim(); fmSave(n); renderFmCat(n.id); }
+        else { const c2 = fmCat(c.id); Object.assign(c2, { name, icon, color, desc:sh.querySelector('#fmCsDesc').value.trim() }); fmSave(c2); renderFmCat(c2.id); }
+      };
+      sh.querySelector('#fmCsGo').addEventListener('click', go);
+      sh.querySelector('#fmCsName').addEventListener('keydown', (e) => { if(e.key === 'Enter'){ e.preventDefault(); go(); } });
+    });
+}
+function fmMenu(title, sub, acts, on){
+  xSheet(`<div class="crs-sh-h"><span class="crs-sh-ic" style="--c:#6366F1">⋯</span><div><b>${fmEsc(title)}</b>${sub ? `<small>${fmEsc(sub)}</small>` : ''}</div></div>
+    <div class="crs-sh-acts">${acts.filter(Boolean).map(a => `<button type="button" class="crs-act${a.main ? ' main' : ''}${a.danger ? ' fm-danger' : ''}" data-a="${a.id}" ${a.off ? 'disabled' : ''}>${a.ic} <span class="crs-txt"><b>${fmEsc(a.t)}</b>${a.s ? `<small>${fmEsc(a.s)}</small>` : ''}</span></button>`).join('')}</div>`,
+    (sh) => sh.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if(!b) return; xSheetClose(); on(b.dataset.a); }));
+}
+function fmAsk(title, label, val, cb){
+  xSheet(`<div class="crs-sh-h"><span class="crs-sh-ic" style="--c:#6366F1">✏️</span><div><b>${fmEsc(title)}</b></div></div>
+    <label class="fm-f"><span>${fmEsc(label)}</span><input type="text" id="fmAskIn" maxlength="140" value="${tbAttr(val || '')}"></label>
+    <div class="crs-sh-acts"><button type="button" class="crs-act main" id="fmAskGo">✓ <span class="crs-txt"><b>Enregistrer</b></span></button></div>`, (sh) => {
+      const i = sh.querySelector('#fmAskIn'), go = () => { const v = i.value.trim(); if(!v) return; xSheetClose(); cb(v); };
+      sh.querySelector('#fmAskGo').addEventListener('click', go); i.addEventListener('keydown', (e) => { if(e.key === 'Enter'){ e.preventDefault(); go(); } });
+      setTimeout(() => { try{ i.focus(); i.select(); }catch(e){} }, 60);
+    });
+}
+function fmWrite(c, h){
+  xSheet(`<div class="crs-sh-h"><span class="crs-sh-ic" style="--c:#0D9488">✍️</span><div><b>Écrire une leçon</b><small>Dans « ${fmEsc(h.t)} » : colle du HTML, ou écris en Markdown</small></div></div>
+    <label class="fm-f"><span>Le titre</span><input type="text" id="fmWrT" maxlength="140" placeholder="Les volumes"></label>
+    <label class="fm-f"><span>Le contenu</span><textarea id="fmWrX" rows="9" placeholder="# Les volumes&#10;&#10;Un **volume** garde les données d'un conteneur…&#10;&#10;    docker volume create mes-donnees"></textarea></label>
+    <div class="crs-sh-acts"><button type="button" class="crs-act main" id="fmWrGo">✓ <span class="crs-txt"><b>Créer la leçon</b></span></button></div>`, (sh) => {
+      sh.querySelector('#fmWrGo').addEventListener('click', () => {
+        const t = sh.querySelector('#fmWrT').value.trim(), x = sh.querySelector('#fmWrX').value;
+        if(!x.trim()){ sh.querySelector('#fmWrX').focus(); return; }
+        let html, title = t;
+        if(/<\s*(html|body|div|p|h[1-6]|section|article|ul|table|style)\b/i.test(x)) html = /<html[\s>]/i.test(x) ? x : fmMdDoc(x, t);
+        else { const r = tbMdToHtml(x); html = fmMdDoc(r.html, t || (r.meta && r.meta.title)); if(!title){ const m = /^\s*#\s+(.+)$/m.exec(x); title = m ? m[1].trim() : ''; } }
+        const c2 = fmCat(c.id), h2 = c2 && c2.ch.find(z => z.id === h.id); if(!h2) return;
+        const l = fmAddLesson(c2, h2, { title:title || 'Leçon ' + (h2.ls.length + 1), html, src:'' }); if(!l) return;
+        fmSave(c2); xSheetClose(); renderFmLesson(c2.id, l.id);
+      });
+      setTimeout(() => { try{ sh.querySelector('#fmWrT').focus(); }catch(e){} }, 60);
+    });
+}
+function fmMoveL(c, l){
+  fmMenu('Déplacer « ' + l.t + ' »', 'Vers quel chapitre ?', c.ch.map(h => ({ id:h.id, ic:'📁', t:h.t, off:h.ls.some(x => x.id === l.id) })), (hid) => {
+    const c2 = fmCat(c.id), f = fmFind(l.id), to = c2.ch.find(h => h.id === hid); if(!f || !to) return;
+    const C = f.c; const i = C.ch.findIndex(x => x.id === f.h.id), j = C.ch[i].ls.findIndex(x => x.id === l.id); const [it] = C.ch[i].ls.splice(j, 1); it.upd = fmNow();
+    C.ch.find(h => h.id === hid).ls.push(it); fmSave(C); renderFmCat(C.id); fmToast('📁 Leçon déplacée');
+  });
+}
+async function fmReplace(c, l){
+  const L = await fmPick('.html,.htm,.md,.markdown,.txt,.zip'); if(!L.length) return;
+  const pool = await fmExpand(L), f = pool.find(fmIsLessonFile); if(!f){ xToast('Pas une page', 'Choisis un fichier .html (ou .md).', '📄'); return; }
+  const x = await fmLessonFromFile(f, pool), c2 = fmCat(c.id), F = fmFind(l.id); if(!F) return;
+  if(!fmDocPut(l.id, x.html)) return;
+  F.l.src = x.src; F.l.rel = x.rel; F.l.sz = x.html.length; F.l.upd = fmNow(); fmSave(F.c);
+  fmToast('🔁 Le contenu de la leçon est remplacé'); renderFmLesson(F.c.id, l.id);
+}
+function fmLessonMenu(c, l){
+  const F = fmFind(l.id); if(!F) return;
+  const at = F.h.ls.findIndex(x => x.id === l.id), onLesson = !!document.querySelector('.fm-lesson');
+  fmMenu(l.t, F.h.t, [
+    { id:'qz', ic:'📝', t:l.nq ? `Les questions du quiz (${l.nq})` : 'Ajouter des questions', main:true },
+    { id:'ren', ic:'✏️', t:'Renommer' },
+    { id:'rep', ic:'🔁', t:'Remplacer le fichier', s:'Une nouvelle version de la page (le quiz reste)' },
+    !onLesson ? { id:'up', ic:'↑', t:'Monter', off:at <= 0 } : null,
+    !onLesson ? { id:'dn', ic:'↓', t:'Descendre', off:at >= F.h.ls.length - 1 } : null,
+    c.ch.length > 1 ? { id:'mv', ic:'📁', t:'Déplacer vers un autre chapitre' } : null,
+    { id:'dl', ic:'⬇️', t:'Télécharger la page (.html)' },
+    { id:'del', ic:'🗑️', t:'Supprimer la leçon', s:'Et son quiz', danger:true },
+  ], (a) => {
+    const C = fmCat(c.id), G = fmFind(l.id); if(!C || !G) return;
+    if(a === 'qz') renderFmQuizEdit(C.id, l.id);
+    else if(a === 'ren') fmAsk('Renommer la leçon', 'Le titre', G.l.t, (v) => { G.l.t = v.slice(0, 140); G.l.upd = fmNow(); fmSave(G.c); onLesson ? renderFmLesson(C.id, l.id) : renderFmCat(C.id); });
+    else if(a === 'rep') fmReplace(C, G.l);
+    else if(a === 'up' || a === 'dn'){ const L = G.h.ls, i = G.li, j = a === 'up' ? i - 1 : i + 1; if(j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; L[i].upd = L[j].upd = fmNow(); fmSave(G.c); renderFmCat(C.id); }
+    else if(a === 'mv') fmMoveL(C, G.l);
+    else if(a === 'dl'){ const d = fmDocGet(l.id); if(d) fmDownload((G.l.src && /\.html?$/i.test(G.l.src) ? G.l.src : G.l.t + '.html'), d, 'text/html'); }
+    else if(a === 'del'){ if(!confirm(`Supprimer la leçon « ${G.l.t} » et son quiz ?`)) return; fmDelLesson(G.c, l.id); fmToast('🗑️ Leçon supprimée'); renderFmCat(C.id); }
+  });
+}
+function fmChMenu(c, h){
+  const i = c.ch.findIndex(x => x.id === h.id), nq = h.ls.reduce((s, l) => s + (l.nq || 0), 0);
+  fmMenu(h.t, fmPlural(h.ls.length, 'leçon'), [
+    nq ? { id:'qz', ic:'📝', t:`Le quiz du chapitre (${nq} questions)`, main:true } : null,
+    { id:'ren', ic:'✏️', t:'Renommer' },
+    { id:'add', ic:'📂', t:'Ajouter des leçons (fichiers)' },
+    { id:'up', ic:'↑', t:'Monter', off:i <= 0 },
+    { id:'dn', ic:'↓', t:'Descendre', off:i >= c.ch.length - 1 },
+    { id:'del', ic:'🗑️', t:'Supprimer le chapitre', s:h.ls.length ? `Et ses ${fmPlural(h.ls.length, 'leçon')}` : '', danger:true },
+  ], (a) => {
+    const C = fmCat(c.id), H = C && C.ch.find(x => x.id === h.id); if(!H) return;
+    if(a === 'qz') renderFmQuiz('c|' + C.id + '|' + H.id);
+    else if(a === 'ren') fmAsk('Renommer le chapitre', 'Le titre', H.t, (v) => { H.t = v.slice(0, 120); H.upd = fmNow(); fmSave(C); renderFmCat(C.id); });
+    else if(a === 'add') fmPickInto(C, H);
+    else if(a === 'up' || a === 'dn'){ const k = C.ch.indexOf(H), j = a === 'up' ? k - 1 : k + 1; if(j < 0 || j >= C.ch.length) return; [C.ch[k], C.ch[j]] = [C.ch[j], C.ch[k]]; C.ch[k].upd = C.ch[j].upd = fmNow(); fmSave(C); renderFmCat(C.id); }
+    else if(a === 'del'){ if(!confirm(`Supprimer le chapitre « ${H.t} »${H.ls.length ? ` et ses ${H.ls.length} leçon(s)` : ''} ?`)) return; fmDelCh(C, H.id); renderFmCat(C.id); }
+  });
+}
+function fmCatMenu(c){
+  const L = fmLoad(), i = L.findIndex(x => x.id === c.id);
+  fmMenu(c.name, '', [
+    { id:'ed', ic:'✏️', t:'Modifier', s:'Le nom, l’icône, la couleur', main:true },
+    { id:'up', ic:'↑', t:'Avant dans la liste', off:i <= 0 },
+    { id:'dn', ic:'↓', t:'Après dans la liste', off:i >= L.length - 1 },
+    { id:'dir', ic:'📂', t:'Ajouter un dossier de cours', s:'Ses sous-dossiers deviennent des chapitres' },
+    { id:'exp', ic:'⬇️', t:'Exporter la catégorie', s:'Un seul fichier : leçons, quiz et images (sauvegarde, partage)' },
+    { id:'del', ic:'🗑️', t:'Supprimer la catégorie', s:'Avec ses chapitres, ses leçons et ses quiz', danger:true },
+  ], async (a) => {
+    const C = fmCat(c.id); if(!C) return;
+    if(a === 'ed') fmCatSheet(C);
+    else if(a === 'up' || a === 'dn'){ const M = fmLoad(), k = M.findIndex(x => x.id === C.id), j = a === 'up' ? k - 1 : k + 1; if(j < 0 || j >= M.length) return; M.forEach((x, n) => { x.ord = n + 1; }); const o = M[k].ord; M[k].ord = M[j].ord; M[j].ord = o; fmSave(M[k]); fmSave(M[j]); renderFormation(); }
+    else if(a === 'dir'){ const L2 = await fmPick('', true, true); if(L2.length) fmDoImport(C, L2, {}); }
+    else if(a === 'exp'){ const p = await fmExportPack(C); fmDownload('Formation - ' + C.name + '.json', JSON.stringify(p)); fmToast('⬇️ La catégorie est exportée'); }
+    else if(a === 'del'){ if(!confirm(`Supprimer « ${C.name} » avec ses ${fmAllLessons(C).length} leçon(s) et leurs quiz ?`)) return; fmDelCat(C); fmToast('🗑️ Catégorie supprimée'); renderFormation(); }
+  });
+}
+async function fmPickInto(c, h){ const L = await fmPick('.html,.htm,.md,.markdown,.txt,.zip,.json', true); if(L.length) fmDoImport(c, L, { h }); }
+async function fmDoImport(c, files, opts){
+  const C = fmCat(c.id) || c;
+  const H = opts.h ? C.ch.find(x => x.id === opts.h.id) : null;
+  setStatus('📥 Je range les leçons…', 'ok');
+  const rep = await fmImport(C, files, { h:H, onStep:(n) => setStatus('📥 Je range « ' + n + ' »…', 'ok') });
+  setStatus('', 'ok');
+  fmRep(rep);
+  if(!rep.empty) renderFmCat(C.id);
+  return rep;
+}
+async function fmDoImportNew(files){
+  setStatus('📥 Je prépare le cours…', 'ok');
+  const out = await fmImportNew(files, (n) => setStatus('📥 Je range « ' + n + ' »…', 'ok'));
+  setStatus('', 'ok');
+  if(!out.length){ xToast('Rien à ajouter', 'Glisse un dossier de pages .html (ou .md), ou un .zip, ou un fichier exporté.', '📂'); return; }
+  const rep = out.reduce((a, x) => ({ ls:a.ls + (x.rep.ls || 0), ch:a.ch + (x.rep.ch || 0), q:a.q + (x.rep.q || 0), bad:a.bad.concat(x.rep.bad || []) }), { ls:0, ch:0, q:0, bad:[] });
+  fmRep(rep);
+  if(out.length === 1) renderFmCat(out[0].c.id); else renderFormation();
+}
+
+/* ---------- 🖱️ tous les boutons de la formation ---------- */
+function fmWire(root){
+  if(!root) return;
+  root.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-fm]'); if(!b || !root.contains(b)) return;
+    const a = b.dataset.fm, kid = b.dataset.k || root.dataset.k, row = b.closest('[data-l]'), lid = b.dataset.l || (row && row.dataset.l) || root.dataset.l, sec = b.closest('[data-h]');
+    const c = kid ? fmCat(kid) : null, h = c && sec ? c.ch.find(x => x.id === sec.dataset.h) : null, f = lid ? fmFind(lid) : null;
+    switch(a){
+      case 'home': renderFormation(); break;
+      case 'cat': if(kid) renderFmCat(kid); break;
+      case 'newcat': fmCatSheet(null); break;
+      case 'quickcat': { const n = fmNewCat(b.dataset.n, b.dataset.i, b.dataset.c); renderFmCat(n.id); break; }
+      case 'open': if(f) renderFmLesson(f.c.id, lid); break;
+      case 'done': if(f){ const on = !fmIsDone(f.l, f.c.id); fmSetDone(f.l, on, f.c.id); if(FM.frame && FM.frame.l === lid) FM.frame.auto = false;
+        if(root.classList.contains('fm-lesson')){ const t = root.querySelector('#fmDoneTag'); if(t){ t.textContent = on ? '✓ lue' : 'pas encore lue'; t.setAttribute('aria-pressed', String(on)); } } else renderFmCat(f.c.id); } break;
+      case 'fold': if(h){ const F = xDev('fm.fold', {}) || {}; if(F[h.id]) delete F[h.id]; else F[h.id] = 1; xDevSet('fm.fold', F); sec.classList.toggle('fold', !!F[h.id]); b.setAttribute('aria-expanded', String(!F[h.id])); } break;
+      case 'addch': { const ta = root.querySelector('#fmChIn'), L = (ta.value || '').split('\n').map(s => s.replace(/^\s*(\d+[.)-]|[-*•])\s*/, '').trim()).filter(Boolean); if(!L.length || !c){ ta.focus(); break; } L.forEach(t => fmNewCh(c, t)); fmSave(c); fmToast('📁 ' + fmPlural(L.length, 'chapitre ajouté', 'chapitres ajoutés')); renderFmCat(c.id); break; }
+      case 'chmenu': if(c && h) fmChMenu(c, h); break;
+      case 'lmenu': if(f) fmLessonMenu(f.c, f.l); break;
+      case 'catmenu': if(c) fmCatMenu(c); break;
+      case 'pick': if(c && h) fmPickInto(c, h); break;
+      case 'write': if(c && h) fmWrite(c, h); break;
+      case 'pickdir': fmPick('', true, true).then(L => { if(!L.length) return; if(c) fmDoImport(c, L, {}); else fmDoImportNew(L); }); break;
+      case 'pickzip': fmPick('.zip,.json,.html,.htm,.md,.markdown', true).then(L => { if(L.length) fmDoImportNew(L); }); break;
+      case 'playl': if(f) renderFmQuiz('l|' + f.c.id + '|' + lid); break;
+      case 'playall': if(c) renderFmQuiz('k|' + c.id); break;
+      case 'playerr': if(c) renderFmQuiz('e|' + c.id); break;
+      case 'qedit': if(f) renderFmQuizEdit(f.c.id, lid); break;
+      case 'qai': if(f) fmQAi(f.c.id, lid); break;
+      case 'zi': case 'zo': { const F = FM.frame, z = fmZoom(), i = FM_ZOOMS.indexOf(z), n = FM_ZOOMS[Math.max(0, Math.min(FM_ZOOMS.length - 1, i + (a === 'zi' ? 1 : -1)))]; xDevSet('fm.zoom', n); if(F && F.el){ F.z = n; fmFrameFit(); } fmToast('🔎 ' + Math.round(n * 100) + ' %'); break; }
+      case 'dark': { const on = !xDev('fm.dark', false); xDevSet('fm.dark', on); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); fmFramePost({ t:'dark', on }); break; }
+      case 'tap': { const on = !xDev('fm.tap', true); xDevSet('fm.tap', on); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); fmFramePost({ t:'tap', on }); if(!on && WT.el) wtClose(); fmToast(on ? '👆 Touche un mot : son sens et l’arabe' : '👆 Mots touchables coupés (pour les leçons interactives)'); break; }
+      case 'totab': if(f) fmToTablette(f); break;
+      case 'reload': if(f) fmLoadFrame(f.c, f.l); break;
+      case 'replace': if(f) fmReplace(f.c, f.l); break;
+      case 'quick': fmQuick(); break;
+      case 'qjson': fmQJson(); break;
+      case 'qreset': fmQReset(); break;
+      case 'qimgx': if(FM.edit){ fmQImgClear(); fmQImgDraw(); } break;
+      case 'qed': { const q = b.closest('[data-q]'); if(q) fmQEdit(q.dataset.q); break; }
+      case 'qup': case 'qdn': case 'qdel': {
+        const q = b.closest('[data-q]'), E = FM.edit; if(!q || !E) break;
+        const qs = fmQzGet(E.l) || [], i = qs.findIndex(x => x.id === q.dataset.q); if(i < 0) break;
+        if(a === 'qdel'){ if(!confirm('Supprimer cette question ?')) break; const [x] = qs.splice(i, 1); if(x.img) fmBlobDel(FM_IMG, x.img); if(E.qid === x.id) fmQReset(); }
+        else { const j = a === 'qup' ? i - 1 : i + 1; if(j < 0 || j >= qs.length) break; [qs[i], qs[j]] = [qs[j], qs[i]]; }
+        fmQzPut(E.l, qs); fmQListDraw(); break;
+      }
+      case 'quit': { const R = FM.run; if(R && R.i > 0 && !confirm('Arrêter le quiz ?')) break; const back = R && R.G.back; fmLeaveRun(); if(back) fmGoto.apply(null, back); else renderFormation(); break; }
+      case 'next': fmNextQ(); break;
+      case 'val': fmAnswer(); break;
+      case 'redo': fmRedo(false); break;
+      case 'redo1': fmRedo(true); break;
+      case 'back': { const R = FM.run, back = R && R.G.back; fmLeaveRun(); if(back) fmGoto.apply(null, back); else renderFormation(); break; }
+      case 'zoomimg': { const im = b.querySelector('img'); if(im) fmZoomImg(im.src); break; }
+      case 'ans': fmAnswer(+b.dataset.i); break;
+    }
+  });
+  // glisser des fichiers : sur un chapitre (ses leçons), ailleurs sur la page (dossier → chapitres), sur l'accueil (une catégorie)
+  root.addEventListener('dragover', (e) => { if(![...((e.dataTransfer && e.dataTransfer.types) || [])].includes('Files')) return; e.preventDefault(); root.querySelectorAll('.fm-ch.over').forEach(x => x.classList.remove('over')); const s = e.target.closest('.fm-ch'); if(s) s.classList.add('over'); else root.classList.add('drop'); });
+  root.addEventListener('dragleave', (e) => { if(!root.contains(e.relatedTarget)){ root.classList.remove('drop'); root.querySelectorAll('.fm-ch.over').forEach(x => x.classList.remove('over')); } });
+  root.addEventListener('drop', async (e) => {
+    if(!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
+    e.preventDefault(); root.classList.remove('drop'); root.querySelectorAll('.fm-ch.over').forEach(x => x.classList.remove('over'));
+    const files = await fmReadDrop(e.dataTransfer), kid = root.dataset.k, c = kid ? fmCat(kid) : null;
+    if(!c){ fmDoImportNew(files); return; }
+    if(root.classList.contains('fm-lesson')){ const f = fmFind(root.dataset.l); if(!f) return; const pool = await fmExpand(files), d = pool.find(fmIsLessonFile); if(!d) return; const x = await fmLessonFromFile(d, pool); if(fmDocPut(f.l.id, x.html)){ f.l.src = x.src; f.l.rel = x.rel; f.l.sz = x.html.length; f.l.upd = fmNow(); fmSave(f.c); fmToast('🔁 Contenu de la leçon remplacé'); renderFmLesson(f.c.id, f.l.id); } return; }
+    const s = e.target.closest('.fm-ch'), h = s ? c.ch.find(x => x.id === s.dataset.h) : null;
+    fmDoImport(c, files, { h });
+  });
+}
+/* 📰 la leçon dans la Tablette : lire à voix haute, surligner, ses mots… (une copie : la leçon reste ici) */
+async function fmToTablette(f){
+  const d = fmDocGet(f.l.id); if(!d) return;
+  const name = (f.l.t || 'Leçon').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 80) + '.html';
+  let ids = []; try{ ids = await tbMdImport([new File([d], name, { type:'text/html' })]); }catch(e){ console.warn('formation → tablette', e); }
+  if(ids && ids.length){ try{ renderTabletteHome(); setTimeout(() => { try{ const a = tbGet(ids[0]); if(a) tbOpen(a); }catch(e){} }, 80); }catch(e){} }
+}
+function fmZoomImg(src){
+  const ov = document.createElement('div'); ov.className = 'fm-zoom'; ov.innerHTML = `<img src="${tbAttr(src)}" alt=""><button type="button" aria-label="Fermer">✕</button>`;
+  document.body.appendChild(ov); const close = () => { ov.remove(); try{ bkPop('fmZoom'); }catch(e){} }; ov.addEventListener('click', close); try{ bkPush('fmZoom', close); }catch(e){}
+}
+
+/* ---------- 🧭 les liens avec le reste de l'appli ---------- */
+(function fmHooks(){
+  try{ const c0 = wtClose; wtClose = function(){ const r = c0.apply(this, arguments); try{ if(!FM.keepHl && FM.frame && FM.frame.el) fmFramePost({ t:'clear' }); }catch(e){} return r; }; }catch(e){}
+  try{ if(typeof WT_SEL === 'string' && WT_SEL.indexOf('.fm-ex') < 0) WT_SEL += ', .fm-ex'; }catch(e){}
+  try{
+    const sa = syncAfterRemoteChange;
+    syncAfterRemoteChange = function(){
+      FM.cats = null; FM.progs = {};
+      const r = sa.apply(this, arguments);
+      try{
+        const root = document.getElementById('fmRoot');
+        if(root && !document.body.classList.contains('quiz-active') && !document.querySelector('.crs-sh-ov')){
+          if(root.classList.contains('fm-catpage')){ const y = window.scrollY; renderFmCat(root.dataset.k); window.scrollTo(0, y); }
+          else if(!root.dataset.k && !root.classList.contains('fm-play')){ renderFormation(); }
+          else if(root.classList.contains('fm-lesson') && FM.frame && FM.frame.pending){ const f = fmFind(FM.frame.pending); if(f) fmLoadFrame(f.c, f.l); }
+        }
+      }catch(e){}
+      return r;
+    };
+  }catch(e){}
+  try{
+    XGO.formation = () => renderFormation();
+    if(!XF_TOOLS.some(x => x[0] === 'formation')) XF_TOOLS.push(['formation', '🎓', 'La Formation : mes cours (Docker, Next.js, Nginx…)', 'formation cours lecon lecons chapitre chapitres quiz docker nextjs nginx linux html technologie']);
+  }catch(e){}
+  try{ if(typeof VA_DEST !== 'undefined' && !VA_DEST.some(d => d.id === 'formation')) VA_DEST.push({ id:'formation', icon:'🎓', label:'La Formation', ar:'التكوين', words:['formation', 'la formation', 'ma formation', 'mes formations', 'mes cours techniques', 'التكوين'], go:() => renderFormation(), say:'Voici ta formation : tes cours et leurs quiz ! 🎓' }); }catch(e){}
+  try{
+    const D = hqDest(); if(!D.formation) D.formation = { l:'La Formation', i:'cap', g:['#0EA5E9', '#6366F1'] };
+    const d0 = hqDefault; hqDefault = function(){ const L = d0.apply(this, arguments); return L.includes('formation') ? L : L.slice(0, 1).concat(['formation'], L.slice(1)); };
+  }catch(e){}
+  // (une fois) l'accès rapide déjà choisi reçoit la formation, s'il y a de la place
+  setTimeout(() => { try{ if(xGet('fm.hq', 0)) return; const raw = localStorage.getItem('lexiqueQuiz::quickAccess'), L = safeParse(raw, null); if(Array.isArray(L) && L.length && L.length < 12 && !L.includes('formation')){ L.splice(1, 0, 'formation'); localStorage.setItem('lexiqueQuiz::quickAccess', JSON.stringify(L)); try{ hqRefresh(); }catch(e){} } xSet('fm.hq', 1); }catch(e){} }, 5000);
+  // le ménage des morceaux qui ne servent plus (une catégorie supprimée sur l'autre appareil…)
+  setTimeout(function sweep(){ try{ if(!TBKV.ready){ setTimeout(sweep, 15000); return; } fmSweep(); }catch(e){} }, 25000);
+})();
+
+/* ============ 🧩 1.0.73 : LES MODULES — l'administrateur choisit ce que chaque compte voit ============
+   Le choix vit dans Comptes.gs (version 4) : un compte a sa liste à lui, sinon « les modules des nouveaux comptes »,
+   sinon tout. Il arrive avec la session (connexion, vérification) et reste sur l'appareil (vocabVision.auth).
+   Un module désactivé disparaît du menu, de l'accueil, de l'accès rapide, de la recherche, du guide et du renard ;
+   s'il est ouvert quand même (un lien, un raccourci, l'écran rouvert au démarrage), un écran « 🔒 » le dit.
+   Un administrateur a toujours tout. Toujours là pour tout le monde : l'accueil, Mon compte, les mots, les réglages,
+   le guide, la synchro. (Fonctions et « var » seulement : ce module est chargé tard.) */
+var MD = { by:null, sig:'', quiet:false, wrapped:false, ed:null };
+var MD_GROUPS = [
+  ['apps', '🧭', 'Les applications'],
+  ['fr', '📖', 'Apprendre le français'],
+  ['lire', '📰', 'Lire, écouter, regarder'],
+  ['jeux', '🎮', 'Jouer et réviser'],
+  ['outils', '🧰', 'Les outils'],
+  ['ens', '👥', 'Ensemble'],
+];
+/* [id, groupe, icône, nom, description, ce qui en fait partie]
+   f : ses écrans · a : ses actions (une bulle « 🔒 » au lieu d'un écran) · s : ce que l'on cache · hq : l'accès rapide ·
+   go : les outils (☰, Ctrl K, raccourcis) · va : le renard · k : la recherche · sh : les fiches · gd : le guide · app : une application */
+var MD_LIST = [
+  ['vocab', 'apps', '📚', 'Le vocabulaire (blocs et quiz)', 'Les blocs de mots français ↔ arabe, les quiz, les révisions, les blocs perso', { f:['renderReviewIntro', 'renderCustomBlockBuilder', 'renderCustomBlockManage', 'renderSpeakBlocksSetup'], a:['startSRSReview', 'mbOpen'],
+    s:['#startNextBlockBtn', '#heroWord', '.home-stats', '#srsCard', '.home-review', '.lexicon-progress-card', '.home-sec.home-blocks', '.home-title:has(+ .home-blocks)', '#resumeSessionSlot', '.home-hero .hero-sub'], hq:['revision'], go:['revise'], va:['revision', 'vocabulaire', 'pronblocs'], gd:['mots', 'revise'] }],
+  ['course', 'apps', '🌍', 'Les autres langues', 'Les cours d’anglais et d’espagnol : leçons, grammaire, conjugaison', { app:'course', f:['renderCourseHome', 'renderCourseAdd', 'renderCourseGrammar', 'renderCourseVerb', 'startCourseLesson'],
+    s:['#crsMenuBtn', '#chooseCourseBtn', '#crsDd [data-crs-go]:not([data-crs-go="fr-ar"])', '#crsDd [data-crs-add]'], gd:['cours'] }],
+  ['qcm', 'apps', '📝', 'QcmVISION', 'Les QCM de certification (Azure, UiPath…) : sessions, rubriques, statistiques', { app:'qcm', f:['renderQcmHome', 'renderQcmSetManage', 'renderQcmRubric', 'renderQcmStats', 'renderQcmSearch', 'renderQcmSession', 'renderQcmSetBuilder', 'renderQcmSynth', 'startQcmPractice'],
+    s:['#chooseQcmBtn', '#crsDd [data-crs-qcm]', '#crsDd .crs-dd-h.sub', '#crsDd .crs-dd-h.sub + .crs-dd-l'], go:['qcm'], k:['qcm'], gd:['qcm'] }],
+  ['conjugaison', 'fr', '📖', 'Conjugaison', 'Les verbes, les tableaux, les temps, les pièges', { f:['renderConjugationHome', 'renderVerbTable', 'renderConjPracticeSetup', 'renderConjRules', 'renderConjListenSetup', 'renderConjTraps', 'renderTenseChoiceIntro', 'renderAddVerbScreen', 'renderConjugaisonHome', 'startConjugationQuiz', 'startTenseChoiceQuiz'],
+    s:['#conjugationBtn', '#conjugaisonBtn'], hq:['conjugaison'], va:['conjugaison'], k:['verb'], sh:['sec:conjugaison'], gd:['conj'], hide:['conjResumeBannerHtml'] }],
+  ['grammaire', 'fr', '📐', 'Grammaire', 'Les règles et leurs exercices (COD, accords, pluriels…)', { f:['renderGrammarHome', 'renderCodCoiIntro', 'renderSentenceTypeIntro', 'renderGenericRecoIntro', 'renderPluralPractice', 'renderAccordPractice', 'startCodCoiQuiz', 'startSentenceTypeQuiz', 'startGenericRecoQuiz', 'startAccordQuiz'],
+    s:['#grammarBtn'], hq:['grammaire'], va:['grammaire'], k:['gram'] }],
+  ['orthographe', 'fr', '✏️', 'Orthographe', 'Les pièges et les accords', { f:['renderOrthoHome', 'renderOrthoLesson'], s:['#orthoBtn'], hq:['orthographe'], va:['orthographe'] }],
+  ['fiches', 'fr', '📎', 'Fiches pratiques', 'Nuances, modèles, expression orale', { f:['renderPracticalSheetsHome'], s:['#practicalSheetsBtn'], hq:['fiches', 'oral'], va:['fiches', 'oral'], sh:['sec:pratique'] }],
+  ['atelier', 'fr', '🏛️', 'Atelier Français', 'Grammaire et orthographe en fiches', { f:['renderAtelierHome'], s:['#atelierBtn'], hq:['atelier'], va:['atelier'], sh:['sec:atelier'] }],
+  ['avance', 'fr', '🎓', 'Grammaire avancée', 'Le niveau C1-C2', { f:['renderGrammaireAvanceeHome'], s:['#avanceBtn'], hq:['avance'], va:['avance'], sh:['sec:avance'] }],
+  ['oratoire', 'fr', '🎤', 'Art oratoire', 'Parler en public', { f:['renderArtOratoireHome'], s:['#oratoireBtn'], hq:['oratoire'], va:['oratoire'], sh:['sec:oratoire'] }],
+  ['situations', 'fr', '💬', 'Expressions B2-C1', 'Les expressions en situations réelles', { f:['renderSituationsHome'], s:['#situationsBtn'], hq:['expressions', 'situations'], va:['expressions', 'situations'], sh:['sec:situations'] }],
+  ['entreprise', 'fr', '🏢', 'Français en entreprise', 'Les 8 unités A2/B1 et leurs missions', { f:['renderEntrepriseHub', 'startEntMission'], s:['#entrepriseBtn'], hq:['entreprise'], va:['entreprise'], sh:['hub:entreprise'] }],
+  ['redaction', 'fr', '✍️', 'Rédiger et communiquer', 'Mails, CV, rapports', { f:['renderRedactionHub'], s:['#redactionBtn'], hq:['redaction'], va:['redaction'], sh:['hub:redaction'] }],
+  ['bescherelle', 'fr', '📘', 'Bescherelle', 'Grammaire et conjugaison, façon Bescherelle', { f:['renderBescherelleHub', 'startBesConj'], s:['#bescherelleBtn'], hq:['bescherelle'], va:['bescherelle'], sh:['hub:bescherelle'] }],
+  ['tcf', 'fr', '🎓', 'TCF', 'L’entraînement au Test de connaissance du français', { f:['renderTCFQuiz'], hq:['tcf'], va:['tcf'] }],
+  ['centre', 'fr', '🏋️', 'Centre d’entraînement', 'Tous les exercices au même endroit', { f:['renderTrainingCenter', 'renderTrainingChunkPicker'], s:['#trainingCenterBtn'] }],
+  ['tablette', 'lire', '📰', 'La Tablette', 'Lire un texte, un PDF, un livre ; toucher les mots ; les extraits', { f:['renderTabletteHome', 'renderTabletteReader'], a:['tbExtOpen'],
+    s:['#tabletteBtn', '#tabletteMenuBtn', '#homeTabletteBtn', '.hq-tab'], hq:['tablette'], go:['tablette'], va:['tablette', 'extraits'], k:['tb'], gd:['tablette'], hide:['tbHomeCardHtml'] }],
+  ['bouquinage', 'lire', '📚', 'Bouquinage', 'Des textes à lire, du plus simple au plus riche', { f:['renderBouquinageHome', 'renderBouquinageDetail'], a:['bqOpenResume'], s:['#bouquinageBtn'], hq:['bouquinage'], va:['bouquinage'], k:['bq'] }],
+  ['lecturejour', 'lire', '🗞️', 'Lecture du jour', 'Un texte chaque jour', { f:['renderDailyReading'], s:['#dailyReadingBtn'], hq:['lecturejour'], va:['lecturejour'] }],
+  ['leconjour', 'lire', '☀️', 'Leçon du jour', 'L’arabe en dialogues, une leçon par jour', { f:['renderLessonList', 'renderDailyLesson'], s:['#dailyLessonBtn'], hq:['arabe'], va:['arabe'] }],
+  ['radio', 'lire', '🎧', 'Radio', 'Écouter les mots mains libres', { f:['renderRadioSetup'], s:['#radioBtn'], hq:['radio'], va:['radio'] }],
+  ['audio', 'lire', '🎵', 'Audiothèque', 'Les MP3, leurs transcriptions', { f:['renderAudioLibrary', 'renderTrxLibrary', 'renderAudioManager'], s:['#audioLibBtn', '#audioLibMenuBtn', '#heroAudioSlot'], hq:['audio'], va:['audio'], hide:['audioRenderHero'] }],
+  ['video', 'lire', '🎬', 'Vidéos et audios', 'Les sous-titres cliquables', { f:['renderMediaView'], s:['[data-x-go="video"]', '#audioMvBtn'], go:['video'], va:['video'] }],
+  ['loupe', 'lire', '🔍', 'La loupe', 'Toucher un mot sur une image (photo, capture)', { f:['renderLoupe'], a:['lpArm', 'lpOverlay'], s:['[data-x-go="loupe"]', '#lpFab', '.lp-hint'], go:['loupe'], va:['loupe'] }],
+  ['formation', 'lire', '🎓', 'La Formation', 'Les cours de technologie (Docker, Next.js…) et leurs quiz', { f:['renderFormation', 'renderFmCat', 'renderFmLesson', 'renderFmQuiz', 'renderFmQuizEdit'], s:['[data-x-go="formation"]'], hq:['formation'], go:['formation'], va:['formation'], k:['fm'], gd:['formation'] }],
+  ['rapide', 'jeux', '⚡', 'Révision rapide', 'Blitz, Swipe, Flashcards, Association', { f:['renderBlitzIntro', 'renderSwipeIntro', 'renderFlashcardsIntro', 'renderAssociationIntro'], s:['#blitzBtn', '#swipeBtn', '#flashcardsBtn', '#associationBtn'], hq:['blitz', 'flashcards'], va:['blitz', 'flashcards'] }],
+  ['defi', 'jeux', '📅', 'Défi du jour', 'Un nouveau défi chaque jour', { f:['renderDailyChallenge'], s:['#dailyChallengeBtn'], hq:['defi'], va:['defi'] }],
+  ['jeux', 'jeux', '🧩', 'Jeux de mots', 'Mots mêlés, anagrammes, charades, mot mystère…', { f:['renderJeuxMotsHome', 'renderMotsMeles', 'renderAnagrammeGame', 'renderCharadeGame', 'renderIntrusGame', 'renderMotMystere', 'renderTexteATrous', 'renderQCMFinal', 'renderConjugueGame'], s:['#jeuxMotsBtn'], hq:['jeux'], va:['jeux'] }],
+  ['trous', 'jeux', '🧩', 'Mes phrases à trous', 'Les phrases gardées en lisant, à compléter', { a:['pdxClozeOpen'], s:['[data-x-go="trous"]'], go:['trous'] }],
+  ['dictee', 'jeux', '🎧', 'Les dictées', 'Le renard lit, tu écris : français ou arabe, les fautes en couleur', { f:['renderDictee'], s:['[data-x-go="dictee"]'], go:['dictee'], va:['dictee'] }],
+  ['ecriture', 'jeux', '✍️', 'Écrire l’arabe au doigt', 'Tracer les lettres sur l’écran : le sens, les points, les étoiles', { f:['renderEcriture'], s:['[data-x-go="ecriture"]'], go:['ecriture'], va:['ecriture'] }],
+  ['carnet', 'jeux', '📕', 'Carnet d’erreurs', 'Revoir ses fautes', { f:['renderErrBook'], s:['[data-x-go="carnet"]'], go:['carnet'], hide:['xeHomeCard'] }],
+  ['journee', 'outils', '✅', 'Ma journée (to-do)', 'Les objectifs du jour, le calendrier', { f:['renderTodoView'], s:['#todoMenuBtn', '#tdWidget'], go:['journee'], va:['todo'], k:['td'], hide:['tdWidgetMount'] }],
+  ['focus', 'outils', '⏱️', 'Minuteur de concentration', 'Le minuteur façon Pomodoro', { f:['renderFocus'], s:['[data-x-go="focus"]'], go:['focus'] }],
+  ['role', 'outils', '🎭', 'Jeu de rôle', 'Parler dans une situation (au marché, chez le médecin…)', { f:['renderRolePlay', 'aiRoleStart'], s:['[data-x-go="role"]'], go:['role'] }],
+  ['coach', 'outils', '🎙️', 'Coach de prise de parole', 'Le débit, les « euh », le discours', { f:['renderCoach'], s:['[data-x-go="coach"]'], go:['coach'] }],
+  ['ia', 'outils', '🤖', 'L’assistant IA (Claude)', 'Corriger un texte, les questions faites par l’IA, la traduction par l’IA', { f:['renderAiSettings', 'renderAiWriter'], s:['[data-x-go="ia"]', '[data-x-go="corriger"]'], go:['ia', 'corriger'] }],
+  ['rappels', 'outils', '⏰', 'Rappels et notifications', 'Les rappels sur le téléphone', { f:['renderReminders'], s:['[data-x-go="rappels"]'], go:['rappels'] }],
+  ['bilan', 'outils', '📊', 'Mon bilan', 'La semaine, l’année, le calendrier', { f:['renderBilan'], s:['[data-x-go="bilan"]'], go:['bilan'], hide:['xbHomeCard'] }],
+  ['garde', 'outils', '👗', 'La garde-robe des renards', 'Habiller Souky et Abdel', { f:['renderWardrobe'], s:['[data-x-go="garde"]'], go:['garde'] }],
+  ['fetes', 'outils', '🌙', 'Ramadan et moments spéciaux', 'Les fêtes et leurs défis', { f:['renderFetes'], s:['[data-x-go="fetes"]'], go:['fetes'], hide:['xfHomeCard'] }],
+  ['ensemble', 'ens', '🏆', 'Ensemble', 'La compétition, les messages, les membres, le fil du groupe', { f:['renderScHub', 'renderScDefi', 'renderScDuels', 'renderScPlay', 'renderScMembers', 'renderScInbox', 'renderScChat', 'renderScFeed', 'renderScSettings', 'renderScAdmin', 'renderScHof'],
+    s:['#scMenuGroup', '.sc-hc'], go:['competition', 'groupe', 'duels', 'messages', 'membres', 'fil', 'social'], gd:['ensemble'], hide:['scHomeCard'] }],
+];
+function mdIds(){ return MD_LIST.map(m => m[0]); }
+function mdGet(id){ return MD_LIST.find(m => m[0] === id) || null; }
+function mdEsc(s){ return escapeHtml(String(s == null ? '' : s)); }
+
+/* ---------- ce que ce compte a le droit de voir ---------- */
+function mdCfg(){
+  let raw = '', url = '', role = '';
+  try{ raw = localStorage.getItem(AC_SESS) || ''; url = getSyncUrl(); role = (AC && AC.me && AC.me.role) || ''; }catch(e){}
+  const key = raw + '|' + url + '|' + role;
+  if(MD.ck === key) return MD.cv;
+  let s = null, out = null;
+  try{ s = typeof acSess === 'function' ? acSess() : null; }catch(e){}
+  if(s){                                                                    // sans compte (ou comptes pas installés) : tout
+    let admin = false; try{ admin = acIsAdmin(); }catch(e){}                // un administrateur : tout
+    const m = s.mods;
+    if(!admin && m && typeof m === 'object' && !Array.isArray(m)) out = m;
+  }
+  MD.ck = key; MD.cv = out;
+  return out;
+}
+function mdOnIn(c, id){ if(!c) return true; if((c.on || []).indexOf(id) >= 0) return true; if((c.off || []).indexOf(id) >= 0) return false; return c.nu !== 0; }
+function mdOn(id){ return mdOnIn(mdCfg(), id); }
+function mdOff(){ const c = mdCfg(); return c ? mdIds().filter(id => !mdOnIn(c, id)) : []; }
+function mdSig(){ const c = mdCfg(); return c ? JSON.stringify([c.on || [], c.off || [], c.nu, c.sp || 0, c.rd || null]) : ''; }
+/* 🧒 1.0.74 : les profils types — des modules et des réglages en un geste */
+var PRF_LIST = [
+  ['enfant', '🧒', 'Enfant', 'Les mots, la conjugaison, les jeux, les dictées, l’arabe au doigt ; pas de QcmVISION ni de Formation ; texte un peu plus grand',
+    { on:['vocab', 'conjugaison', 'grammaire', 'orthographe', 'tablette', 'bouquinage', 'lecturejour', 'leconjour', 'radio', 'audio', 'video', 'loupe', 'rapide', 'defi', 'jeux', 'trous', 'dictee', 'ecriture', 'carnet', 'journee', 'focus', 'rappels', 'bilan', 'garde', 'fetes', 'ensemble'], nu:0, rd:{ z:1.15 } }],
+  ['maman', '👵', 'Maman (mode simple)', 'L’accueil simple à 4 grandes tuiles, imposé ; lire, écouter, l’arabe ; grandes lettres et plus de contraste',
+    { on:['vocab', 'tablette', 'lecturejour', 'leconjour', 'radio', 'audio', 'video', 'loupe', 'dictee', 'ecriture', 'defi', 'journee', 'rappels', 'fetes', 'ensemble'], nu:0, sp:1, rd:{ f:'atk', z:1.15, c:1 } }],
+  ['certif', '🎓', 'Certification (UiPath…)', 'QcmVISION, la Formation, la Tablette, Ma journée, le minuteur, le bilan, l’assistant IA',
+    { on:['qcm', 'formation', 'tablette', 'loupe', 'video', 'audio', 'journee', 'focus', 'rappels', 'bilan', 'carnet', 'ia', 'ensemble'], nu:0 }],
+  ['langues', '🌍', 'Langues', 'Tout pour le français, l’arabe, l’anglais et l’espagnol ; sans QcmVISION ni Formation',
+    { on:['vocab', 'course', 'conjugaison', 'grammaire', 'orthographe', 'fiches', 'atelier', 'avance', 'oratoire', 'situations', 'entreprise', 'redaction', 'bescherelle', 'tcf', 'centre', 'tablette', 'bouquinage', 'lecturejour', 'leconjour', 'radio', 'audio', 'video', 'loupe', 'rapide', 'defi', 'jeux', 'trous', 'dictee', 'ecriture', 'carnet', 'journee', 'focus', 'role', 'coach', 'ia', 'rappels', 'bilan', 'garde', 'fetes', 'ensemble'], nu:1 }],
+  ['tout', '✨', 'Tout', 'Tous les modules, ceux qui arriveront aussi', { all:1 }],
+];
+function prfGet(id){ return PRF_LIST.find(p => p[0] === id) || null; }
+/* les index : un outil, une rubrique du renard, une tuile, une fiche… → son module */
+function mdBy(){
+  if(MD.by) return MD.by;
+  const B = { fn:{}, go:{}, va:{}, hq:{}, k:{}, sh:{}, gd:{}, menu:{}, hide:{} };
+  MD_LIST.forEach(([id, , , , , o]) => {
+    (o.f || []).forEach(n => { B.fn[n] = id; }); (o.a || []).forEach(n => { B.fn[n] = id; });
+    (o.go || []).forEach(n => { B.go[n] = id; }); (o.va || []).forEach(n => { B.va[n] = id; }); (o.hq || []).forEach(n => { B.hq[n] = id; });
+    (o.k || []).forEach(n => { B.k[n] = id; }); (o.sh || []).forEach(n => { B.sh[n] = id; }); (o.gd || []).forEach(n => { B.gd[n] = id; });
+    (o.hide || []).forEach(n => { B.hide[n] = id; });
+    (o.s || []).forEach(sel => { const m = /^#([A-Za-z0-9_-]+)$/.exec(sel); if(m) B.menu[m[1]] = id; });
+  });
+  return (MD.by = B);
+}
+/* une entrée de « Rechercher partout » ou de la recherche de l'accueil : son module est-il là ? */
+function mdEntryOn(e){
+  if(!e || !mdCfg()) return true;
+  const B = mdBy(), key = String(e.key || ''), kind = e.kind;
+  let id = B.k[kind];
+  if(kind === 'sheet') id = B.sh[e.sec];
+  else if(kind === 'dest') id = B.va[key.slice(5)];
+  else if(kind === 'tool') id = key.indexOf('tool:') === 0 ? B.go[key.slice(5)] : key.indexOf('menu:') === 0 ? B.menu[key.slice(5)] : null;
+  else if(kind === 'gd') id = B.gd[key.slice(3).split('.')[0]];
+  return !id || mdOn(id);
+}
+
+/* ---------- 🔒 un module fermé que l'on ouvre quand même ---------- */
+function mdBlockedScreen(m){
+  const card = xScreen();
+  card.innerHTML = `<div class="x-page md-block" id="mdBlock" data-md="${mdEsc(m[0])}">
+    ${xHead('🔒 Module non activé', m[3], '')}
+    <div class="x-card md-block-c"><span class="md-block-ic" aria-hidden="true">${m[2]}</span>
+      <p>« <b>${mdEsc(m[3])}</b> » n’est pas activé pour ton compte.</p>
+      <p class="x-p">Si tu en as besoin, demande à ton administrateur de l’activer (il choisit les modules de chaque compte).</p>
+      <div class="x-row"><button type="button" class="x-btn pri" data-md-home="1">🏠 Retour à l’accueil</button></div></div></div>`;
+  card.querySelector('[data-md-home]').addEventListener('click', () => { try{ appMode = 'vocab'; saveAppMode('vocab'); crsChipPaint(); }catch(e){} renderBlockSelect(); });
+}
+function mdBlockedToast(m){ try{ xToast('🔒 ' + m[3], 'Ce module n’est pas activé pour ton compte.', '🔒'); }catch(e){} }
+/* une application fermée (QcmVISION, les autres langues) : on revient à l'accueil d'AllInOneVision */
+function mdAppHome(m){
+  try{ if(appMode !== 'vocab'){ appMode = 'vocab'; saveAppMode('vocab'); } crsChipPaint(); }catch(e){}
+  renderBlockSelect();
+  if(!MD.quiet) mdBlockedToast(m);
+}
+function mdBlocked(id, fn){
+  const m = mdGet(id); if(!m) return;
+  const o = m[5];
+  if((o.a || []).indexOf(fn) >= 0){ mdBlockedToast(m); return; }
+  if(o.app && (fn === 'renderQcmHome' || fn === 'renderCourseHome' || fn === 'xGo')){ mdAppHome(m); return; }
+  mdBlockedScreen(m);
+}
+
+/* ---------- les gardes : chaque entrée d'un module vérifie d'abord qu'il est activé ---------- */
+function mdWrap(name, guard){
+  const o = window[name]; if(typeof o !== 'function' || o.__md) return false;
+  const w = function(){ return guard.call(this, o, arguments); };
+  try{ Object.keys(o).forEach(k => { w[k] = o[k]; }); }catch(e){}
+  w.__md = 1;
+  try{ window[name] = w; }catch(e){ return false; }
+  return window[name] === w;
+}
+function mdWrapAll(){
+  if(MD.wrapped) return; MD.wrapped = true;
+  const B = mdBy(), miss = [];
+  Object.keys(B.fn).forEach(fn => {
+    const id = B.fn[fn];
+    if(!mdWrap(fn, function(o, args){ if(!mdOn(id)){ mdBlocked(id, fn); return; } return o.apply(this, args); })) miss.push(fn);
+  });
+  // ce qui se montre tout seul (une carte de l'accueil, le widget, le lecteur) : rien quand le module est fermé
+  Object.keys(B.hide).forEach(fn => {
+    const id = B.hide[fn];
+    if(!mdWrap(fn, function(o, args){ if(!mdOn(id)) return /Html$|Card$/.test(fn) ? '' : undefined; return o.apply(this, args); })) miss.push(fn);
+  });
+  // l'appli de départ : ni QcmVISION ni les autres langues si elles sont fermées
+  mdWrap('renderAppSwitcher', function(o, args){ if(!mdOn('qcm') && !mdOn('course')){ mdAppHome(mdGet('qcm')); return; } return o.apply(this, args); });
+  // le retour sur un écran (au rechargement, ‹ › du navigateur) : un module fermé ne se rouvre pas par là non plus
+  mdWrap('navRestore', function(o, args){
+    const e = args[0] || {}, id = mdBy().fn[e.n];
+    if(!id || mdOn(id)) return o.apply(this, args);
+    const m = mdGet(id), q0 = MD.quiet;
+    try{ navRestoring = true; }catch(x){}
+    try{ MD.quiet = true; if(m[5].app) mdAppHome(m); else mdBlockedScreen(m); }
+    catch(x){ console.warn('modules', x); }
+    finally{ MD.quiet = q0; try{ navRestoring = false; }catch(x){} }
+  });
+  // ☰, Ctrl K, les raccourcis de l'icône (?go=…)
+  mdWrap('xGo', function(o, args){ const id = B.go[args[0]]; if(id && !mdOn(id)){ try{ closeMenu(); }catch(e){} mdBlocked(id, 'xGo'); return true; } return o.apply(this, args); });
+  // l'IA : fermée, plus de « 🤖 » nulle part ; Ensemble : plus de compétition ni de messages (ni de demandes au serveur)
+  mdWrap('aiReady', function(o, args){ return mdOn('ia') && o.apply(this, args); });
+  mdWrap('vaAct', function(o, args){
+    const it = args[0] || {}; let id = null;
+    if(it.kind === 'go' && it.dest) id = mdBy().va[it.dest.id];
+    else if(it.kind === 'readme') id = 'bouquinage';
+    if(id && !mdOn(id)){ const m = mdGet(id); try{ vaReply({ fr:`« ${m[3]} » n’est pas activé pour ton compte. Si tu en as besoin, demande à ton administrateur. 🔒`, ar:'هذا القسم غير مفعّل في حسابك. 🔒' }); }catch(e){ mdBlockedToast(m); } return; }
+    return o.apply(this, args);
+  });
+  // les défis du jour : pas de défi sur un module fermé (on ne pourrait pas le réussir)
+  mdWrap('getDailyQuests', function(o, args){
+    const L = o.apply(this, args); if(!Array.isArray(L) || !mdCfg()) return L;
+    const subj = ['vocab', 'conjugaison', 'grammaire', 'orthographe'].filter(mdOn).length;
+    return L.filter(q => {
+      const k = String((q && q.key) || '');
+      if(k === 'section:bouquinage') return mdOn('bouquinage');
+      if(k.indexOf('section:') === 0){ const B = mdBy(), id = B.sh['sec:' + k.slice(8)] || B.sh['hub:' + k.slice(8)]; return !id || mdOn(id); }
+      if(/^(pass|mastery|modes)$/.test(k)) return mdOn('vocab');
+      if(k === 'subjects') return subj >= 2;                                   // « touche à 2 matières » : il en faut au moins deux
+      return true;
+    });
+  });
+  mdWrap('scOk', function(o, args){ return mdOn('ensemble') && o.apply(this, args); });
+  // l'accès rapide : seulement les tuiles des modules activés (l'objet partagé est gardé, il porte des tuiles ajoutées)
+  try{
+    const d0 = hqDest, memo = d0.d || d0();
+    hqDest = function(){ const D = hqDest.d || (hqDest.d = memo); if(!mdCfg()) return D; const out = {}; Object.keys(D).forEach(k => { const id = mdBy().hq[k]; if(!id || mdOn(id)) out[k] = D[k]; }); return out; };
+    hqDest.d = memo; hqDest.__md = 1;
+  }catch(e){ miss.push('hqDest'); }
+  mdWrap('hqList', function(o, args){ const L = o.apply(this, args); if(!Array.isArray(L) || !mdCfg()) return L; const D = hqDest(); return L.filter(id => D[id]); });   // (la liste par défaut aussi)
+  // la recherche de l'accueil et « Rechercher partout »
+  ['ssIndex', 'xFindIndex'].forEach(n => {
+    mdWrap(n, function(o, args){
+      const I = o.apply(this, args); if(!Array.isArray(I) || !mdCfg()) return I;
+      const sig = mdSig(); if(I.__mdS === sig && I.__mdV) return I.__mdV;
+      const v = I.filter(mdEntryOn);
+      try{ Object.defineProperty(I, '__mdS', { value:sig, writable:true, configurable:true }); Object.defineProperty(I, '__mdV', { value:v, writable:true, configurable:true }); }catch(e){}
+      return v;
+    });
+  });
+  MD.miss = miss;
+}
+
+/* ---------- ce qui se cache : une feuille de style, refaite quand les modules changent ---------- */
+function mdCss(){
+  const off = mdOff(); if(!off.length) return '';
+  const S = [], tiles = [];
+  off.forEach(id => { const o = mdGet(id)[5]; (o.s || []).forEach(sel => { S.push(sel); if(/^#[A-Za-z]+Btn$/.test(sel)) tiles.push(sel); }); (o.gd || []).forEach(g => S.push(`.gd-cc[data-gd-ch="${g}"]`)); });
+  if(!mdOn('course') && !mdOn('qcm')) S.push('#crsChip', '#switchAppBtn');
+  let css = S.map(sel => sel + '{ display:none !important; }').join('\n') + '\n';
+  if(tiles.length) css += `.home-sec:has(.tile-grid):not(:has(.tile-grid > .tile:not(${tiles.join(', ')}))){ display:none !important; }\n`;   // une rubrique de l'accueil sans tuile
+  if(off.indexOf('tablette') >= 0) css += '.hq{ grid-template-columns:minmax(0, 1fr) !important; }\n';
+  return css;
+}
+function mdApply(o){
+  o = o || {};
+  const sig = mdSig(), changed = sig !== MD.sig; MD.sig = sig;
+  let st = document.getElementById('mdStyle');
+  if(!st){ st = document.createElement('style'); st.id = 'mdStyle'; document.head.appendChild(st); }
+  st.textContent = mdCss();
+  document.body.classList.toggle('md-on', !!mdCfg());
+  if(!changed && !o.force) return false;
+  try{ XF.idx = null; }catch(e){}
+  if(!mdOn('ensemble')) try{ document.body.classList.remove('sc-acct', 'sc-on'); }catch(e){}
+  if(o.render === false) return true;
+  // l'application de départ fermée → l'accueil d'AllInOneVision
+  let home = false;
+  try{ if((appMode === 'qcm' && !mdOn('qcm')) || (appMode === 'course' && !mdOn('course'))){ appMode = 'vocab'; saveAppMode('vocab'); crsChipPaint(); home = true; } }catch(e){}
+  try{
+    const cur = typeof navStack !== 'undefined' && navStack[navIdx], fn = cur && cur.n, id = fn && mdBy().fn[fn];
+    if(home || (typeof isHomeScreen !== 'undefined' && isHomeScreen)) renderBlockSelect();
+    else if(id && !mdOn(id)) mdBlocked(id, fn);
+    else if(document.getElementById('mdBlock') && mdOn(document.getElementById('mdBlock').dataset.md)) renderBlockSelect();   // il vient d'être activé
+  }catch(e){ console.warn('modules', e); }
+  if(o.say) try{ xToast('🧩 Tes modules ont changé', 'L’administrateur a choisi ce que tu vois dans l’appli.', '🧩'); }catch(e){}
+  return true;
+}
+/* les modules d'une liste choisie (pour l'administrateur) : combien sur combien */
+function mdCount(c){ const L = mdIds(); return { on:c ? L.filter(id => mdOnIn(c, id)).length : L.length, all:L.length }; }
+
+/* ============ 👥 l'administrateur : les modules d'un compte, et ceux des nouveaux comptes ============ */
+/* u : l'identifiant du compte ; '' : les modules des nouveaux comptes (et des comptes sans choix à eux) */
+async function acRenderMods(u){
+  u = String(u || '');
+  const card = xScreen();
+  if(!acIsAdmin()){ acRenderAccount(); return; }
+  card.innerHTML = `<div class="x-page ac-page md-page" id="mdPage">${xHead('🧩 Les modules', u ? 'Les modules du compte' : 'Les modules des nouveaux comptes', '')}<div id="mdBody">${aiWait('Je charge les comptes…')}</div></div>`;
+  try{
+    if(!ACA.list || !ACA.list.length || !ACA.v4 || ACA.mdAt < Date.now() - 60000){
+      const j = await acAdmin('list');
+      ACA.list = j.users || []; ACA.v4 = 'defmods' in j; ACA.def = j.defmods || null; ACA.mdAt = Date.now();
+    }
+  }catch(e){ const b = document.getElementById('mdBody'); if(b) b.innerHTML = `<div class="x-card">⚠️ ${acEsc(e.message || e)}</div>`; return; }
+  const body = document.getElementById('mdBody'); if(!body) return;
+  if(!ACA.v4){ body.innerHTML = mdOldServerHtml(); return; }
+  const U = u ? ACA.list.find(x => x.u === u) : null;
+  if(u && !U){ body.innerHTML = '<div class="x-card">⚠️ Compte introuvable.</div>'; return; }
+  const own = U ? U.mods : null, def = ACA.def;
+  const mode = !U ? (def ? 'pick' : 'all') : (!own ? 'def' : (own.off.length === 0 && own.nu !== 0 ? 'all' : 'pick'));
+  const base = mode === 'pick' ? (U ? own : def) : mode === 'def' ? def : null;
+  const ex = (mode === 'pick' || mode === 'all') ? (U ? own : def) : null;
+  MD.ed = { u, mode, on:new Set(mdIds().filter(id => mdOnIn(base, id))), nu:base ? (base.nu === 0 ? 0 : 1) : 1, admin:!!(U && U.role === 'admin'),
+    sp:ex && ex.sp ? 1 : 0, rd:ex && ex.rd ? Object.assign({}, ex.rd) : null, pf:ex && ex.pf ? ex.pf : '' };
+  mdEdPaint();
+}
+function mdOldServerHtml(){
+  return `<div class="x-card md-old"><b>🧩 Encore une petite étape</b>
+    <p class="x-p">Pour choisir les modules de chaque compte, ton Google Apps Script doit avoir <b>Comptes.gs version 4</b> (celui livré avec la 1.0.73).</p>
+    <ol class="ac-how"><li>Ouvre ton projet Apps Script (celui de la synchro), puis le fichier <b>Comptes</b>.</li><li>Remplace tout son contenu par le nouveau <b>Comptes.gs</b>, puis 💾 Enregistrer.</li>
+    <li>Déployer › Gérer les déploiements › ✏️ › Version : « Nouvelle version » › Déployer.</li><li>Reviens ici : ↻ actualise la page des comptes.</li></ol></div>`;
+}
+function mdEdPaint(){
+  const E = MD.ed, body = document.getElementById('mdBody'); if(!E || !body) return;
+  const U = E.u ? ACA.list.find(x => x.u === E.u) : null, who = U ? (U.name || U.n) : '';
+  const all = MD_LIST.length;
+  const lock = E.admin;
+  try{ const h = document.querySelector('#mdPage .x-head h2'); if(h) h.textContent = U ? 'Les modules de ' + who : 'Les modules des nouveaux comptes'; }catch(e){}
+  const modes = U ? [['def', '↩ Comme les nouveaux comptes'], ['all', '✅ Tous les modules'], ['pick', '🧩 Choisir']] : [['all', '✅ Tous les modules'], ['pick', '🧩 Choisir']];
+  const effOn = (id) => E.mode === 'all' ? true : E.mode === 'def' ? mdOnIn(ACA.def, id) : E.on.has(id);
+  const nOn = MD_LIST.filter(m => effOn(m[0])).length;
+  body.innerHTML = `
+    <p class="x-p md-intro">${U ? `Ce que <b>${acEsc(who)}</b> (@${acEsc(U.n)}) voit dans l’appli.` : 'Les modules d’un nouveau compte, et de chaque compte qui n’a pas de choix à lui.'} Un module désactivé disparaît de son menu, de son accueil, de sa recherche et du renard. <span class="md-always">Toujours là : l’accueil, Mon compte, les mots, les réglages, le guide, la synchro.</span></p>
+    ${lock ? `<div class="x-card md-note">👑 <b>${acEsc(who)}</b> est administrateur : il ou elle a toujours tous les modules. (Ce choix comptera s’il ou elle redevient utilisateur.)</div>` : ''}
+    <div class="md-modes x-chips" role="radiogroup" aria-label="Comment choisir">${modes.map(([k, t]) => `<button type="button" class="mode-chip${E.mode === k ? ' active' : ''}" role="radio" aria-checked="${E.mode === k}" data-mdm="${k}">${t}</button>`).join('')}</div>
+    ${lock ? '' : prfHtml(E)}
+    ${E.mode === 'def' ? `<p class="x-p md-hint">Aujourd’hui, les nouveaux comptes ont <b>${mdCount(ACA.def).on} modules sur ${all}</b>. Si tu changes leurs modules, ${acEsc(who)} suivra.</p>` : ''}
+    <div class="md-sum" aria-live="polite"><b>${nOn}</b> module${nOn > 1 ? 's' : ''} sur ${all}</div>
+    <div class="md-groups">${MD_GROUPS.map(([g, ic, t]) => { const L = MD_LIST.filter(m => m[1] === g), k = L.filter(m => effOn(m[0])).length; return `<section class="x-card md-g" data-mdg="${g}">
+      <div class="md-g-h"><span class="md-g-ic" aria-hidden="true">${ic}</span><b>${t}</b><span class="md-g-n">${k}/${L.length}</span><span class="md-g-a no-lud"><button type="button" class="x-mini" data-mdga="1" aria-label="Tout activer : ${t}">Tout</button><button type="button" class="x-mini" data-mdga="0" aria-label="Tout désactiver : ${t}">Rien</button></span></div>
+      ${L.map(m => `<label class="x-set md-r${effOn(m[0]) ? ' on' : ''}"><span><i class="md-ic" aria-hidden="true">${m[2]}</i><span class="md-t">${mdEsc(m[3])}<small>${mdEsc(m[4])}</small></span></span><input type="checkbox" class="x-sw" data-md="${m[0]}"${effOn(m[0]) ? ' checked' : ''}${lock ? ' disabled' : ''}></label>`).join('')}
+    </section>`; }).join('')}</div>
+    ${E.mode !== 'def' && !lock ? prfExtrasHtml(E) : ''}
+    ${E.mode === 'pick' ? `<label class="x-set x-card md-nu"><span>🆕 Les modules des prochaines mises à jour<small>${E.nu ? 'Activés tout de suite pour ce compte' : 'Désactivés : tu les activeras toi-même'}</small></span><input type="checkbox" class="x-sw" data-mdnu="1"${E.nu ? ' checked' : ''}></label>` : ''}
+    ${!mdOnIn(E.mode === 'all' ? null : E.mode === 'def' ? ACA.def : { on:[...E.on], off:mdIds().filter(id => !E.on.has(id)), nu:E.nu }, 'vocab') ? '<p class="x-p md-hint">📚 Sans « Le vocabulaire », l’accueil garde ses tuiles (la Tablette, la Formation…) sans les blocs de mots.</p>' : ''}
+    <div class="md-foot"><button type="button" class="x-btn pri" data-mds="1"${lock ? ' disabled' : ''}>✓ Enregistrer</button><button type="button" class="x-btn ghost" data-mdx="1">Annuler</button></div>`;
+  if(!body.__mdw){ body.__mdw = 1; body.addEventListener('click', mdEdClick); body.addEventListener('change', mdEdChange); }
+}
+function mdEdClick(e){
+  const E = MD.ed; if(!E) return;
+  const pf = e.target.closest('[data-prf]');
+  if(pf){ if(E.admin) return; prfApply(E, pf.dataset.prf); mdEdPaint(); return; }
+  const m = e.target.closest('[data-mdm]');
+  if(m){ const k = m.dataset.mdm; if(k === 'pick' && E.mode !== 'pick'){ const base = E.mode === 'def' ? ACA.def : null; E.on = new Set(mdIds().filter(id => mdOnIn(base, id))); E.nu = base ? (base.nu === 0 ? 0 : 1) : 1; } E.mode = k; mdEdPaint(); return; }
+  const ga = e.target.closest('[data-mdga]');
+  if(ga){ if(E.admin) return; mdEdToPick(); E.pf = ''; const g = ga.closest('[data-mdg]').dataset.mdg; MD_LIST.filter(x => x[1] === g).forEach(x => { if(ga.dataset.mdga === '1') E.on.add(x[0]); else E.on.delete(x[0]); }); mdEdPaint(); return; }
+  if(e.target.closest('[data-mdx]')){ acRenderAdmin(); return; }
+  const s = e.target.closest('[data-mds]'); if(s) mdEdSave(s);
+}
+function mdEdToPick(){ const E = MD.ed; if(E.mode === 'pick') return; const base = E.mode === 'def' ? ACA.def : null; E.on = new Set(mdIds().filter(id => mdOnIn(base, id))); E.nu = base ? (base.nu === 0 ? 0 : 1) : 1; E.mode = 'pick'; }
+function mdEdChange(e){
+  const E = MD.ed; if(!E) return;
+  const c = e.target.closest('[data-md]');
+  if(c){ mdEdToPick(); E.pf = ''; if(c.checked) E.on.add(c.dataset.md); else E.on.delete(c.dataset.md); mdEdPaint(); return; }
+  const n = e.target.closest('[data-mdnu]'); if(n){ E.nu = n.checked ? 1 : 0; mdEdPaint(); return; }
+  const x = e.target.closest('[data-prfx]');
+  if(x){ const k = x.dataset.prfx; E.pf = '';
+    if(k === 'sp') E.sp = x.checked ? 1 : 0;
+    else if(k === 'rd'){ const v = x.value; E.rd = v === '' ? null : v === 'z115' ? { z:1.15 } : v === 'z13' ? { z:1.3, c:1 } : v === 'atk' ? { f:'atk', z:1.15 } : v === 'dys' ? { f:'dys', z:1.15, sp:1 } : null; }
+    mdEdPaint(); }
+}
+async function mdEdSave(b){
+  const E = MD.ed; if(!E) return;
+  const ids = mdIds();
+  let mods;
+  if(E.mode === 'def') mods = null;
+  else if(E.mode === 'all') mods = (E.u || E.sp || E.rd) ? { on:ids, off:[], nu:1 } : null;
+  else mods = { on:ids.filter(id => E.on.has(id)), off:ids.filter(id => !E.on.has(id)), nu:E.nu };
+  if(mods && !E.admin){ if(E.sp) mods.sp = 1; if(E.rd) mods.rd = E.rd; if(E.pf) mods.pf = E.pf; }   // 🧒 1.0.74 : le profil type
+  b.disabled = true; b.innerHTML = '<span class="x-dots"><i></i><i></i><i></i></span>';
+  try{
+    if(E.u){ const j = await acAdmin('mods', { u:E.u, mods }); const i = ACA.list.findIndex(x => x.u === E.u); if(i >= 0 && j.user) ACA.list[i] = Object.assign({}, ACA.list[i], j.user); }
+    else { const j = await acAdmin('defmods', { mods }); ACA.def = j.defmods || null; }
+    const U = E.u ? ACA.list.find(x => x.u === E.u) : null;
+    try{ xToast('🧩 Modules enregistrés', U ? `${U.name || U.n} les verra à sa prochaine ouverture de l’appli.` : 'Pour les nouveaux comptes et ceux qui n’ont pas de choix à eux.', '🧩'); }catch(x){}
+    try{ playCorrectSound(); }catch(x){}
+    MD.ed = null;
+    acRenderAdmin();
+  }catch(x){ b.disabled = false; b.textContent = '✓ Enregistrer'; try{ xToast('⚠️ Pas enregistré', String(x.message || x), '⚠️'); }catch(y){} }
+}
+/* la pastille « 🧩 » d'un compte dans la liste */
+function mdChipHtml(u){
+  if(!ACA.v4 || !acIsAdmin()) return '';
+  if(u.role === 'admin') return '<span class="md-chip all" title="Un administrateur a tous les modules">🧩 Modules : tous</span>';
+  const c = u.mods || ACA.def, n = mdCount(c);
+  return `<button type="button" class="x-btn sm ghost md-chip${u.mods ? ' own' : ''}" data-aca="mods" title="Les modules de ${acEsc(u.name || u.n)}${u.mods ? '' : ' (comme les nouveaux comptes)'}">🧩 Modules : ${n.on === n.all ? 'tous' : n.on + '/' + n.all}${u.mods ? '' : ' <i>(par défaut)</i>'}</button>`;
+}
+function mdDefCardHtml(){
+  if(!acIsAdmin()) return '';
+  if(!ACA.v4) return `<div class="x-card md-defc old"><b>🧩 Les modules de chaque compte</b><p class="x-p">Mets à jour <b>Comptes.gs</b> (version 4) pour choisir ce que chaque compte voit.</p><button type="button" class="x-btn sm" data-aca="defmods">Comment faire</button></div>`;
+  const n = mdCount(ACA.def);
+  return `<div class="x-card md-defc"><span class="md-defc-ic" aria-hidden="true">🧩</span><span class="md-defc-t"><b>Les modules des nouveaux comptes</b><small>${n.on === n.all ? 'Tous les modules' : `${n.on} modules sur ${n.all}`} · et ceux des comptes « par défaut »</small></span><button type="button" class="x-btn sm" data-aca="defmods">Modifier</button></div>`;
+}
+/* Mon compte : ce que l'administrateur a choisi pour moi */
+function mdMineHtml(){
+  const c = mdCfg(); if(!c) return '';
+  const off = mdOff(); if(!off.length) return '';
+  const n = mdCount(c);
+  return `<details class="x-card md-mine"><summary><b>🧩 Mes modules : ${n.on} sur ${n.all}</b><small>Choisis par l’administrateur</small></summary>
+    <p class="x-p">Pas activés pour ton compte :</p><ul class="md-mine-l">${off.map(id => { const m = mdGet(id); return `<li>${m[2]} ${mdEsc(m[3])}</li>`; }).join('')}</ul>
+    <p class="x-p ac-small">Si tu en as besoin, demande à ton administrateur.</p></details>`;
+}
+
+/* 🧒 les profils types dans l'éditeur des modules */
+function prfHtml(E){
+  return `<div class="x-card prf-box"><b>⚡ Les profils types</b><small>Les modules et les réglages en un geste (tu peux encore changer chaque interrupteur ensuite)</small>
+    <div class="prf-chips">${PRF_LIST.map(p => `<button type="button" class="prf-chip${E.pf === p[0] ? ' on' : ''}" data-prf="${p[0]}" aria-pressed="${E.pf === p[0]}"><span aria-hidden="true">${p[1]}</span><b>${mdEsc(p[2])}</b><small>${mdEsc(p[3])}</small></button>`).join('')}</div></div>`;
+}
+function prfExtrasHtml(E){
+  const rd = E.rd || null, v = !rd ? '' : rd.f === 'dys' ? 'dys' : rd.f === 'atk' ? 'atk' : rd.z >= 1.3 ? 'z13' : 'z115';
+  return `<div class="x-card prf-x"><label class="x-set"><span>👵 Le mode simple, imposé<small>L’accueil à 4 grandes tuiles ; la personne ne peut pas le quitter</small></span><input type="checkbox" class="x-sw" data-prfx="sp"${E.sp ? ' checked' : ''}></label>
+    <label class="x-set"><span>👓 La lecture, au départ<small>La personne peut encore la changer (☰ › Lecture confortable)</small></span><select data-prfx="rd" class="prf-sel"><option value=""${v === '' ? ' selected' : ''}>Comme d’habitude</option><option value="z115"${v === 'z115' ? ' selected' : ''}>Un peu plus grand</option><option value="z13"${v === 'z13' ? ' selected' : ''}>Très grand et plus de contraste</option><option value="atk"${v === 'atk' ? ' selected' : ''}>Police très lisible (Atkinson)</option><option value="dys"${v === 'dys' ? ' selected' : ''}>Police pour la dyslexie (OpenDyslexic)</option></select></label></div>`;
+}
+function prfApply(E, id){
+  const p = prfGet(id); if(!p) return;
+  const o = p[4];
+  if(o.all){ E.mode = 'all'; E.on = new Set(mdIds()); E.nu = 1; }
+  else { E.mode = 'pick'; E.on = new Set(o.on.filter(x => mdGet(x))); E.nu = o.nu === 0 ? 0 : 1; }
+  E.sp = o.sp ? 1 : 0; E.rd = o.rd ? Object.assign({}, o.rd) : null; E.pf = id;
+}
+/* le mode simple imposé (profil « Maman ») : toujours là, sans « Quitter » */
+function prfForced(){ try{ const c = mdCfg(); return !!(c && c.sp); }catch(e){ return false; } }
+(function prfHooks(){
+  try{
+    const x0 = xsmCfg;
+    xsmCfg = function(){ const c = x0.apply(this, arguments); if(prfForced()){ c.on = true; c.forced = 1; } return c; };
+    const h0 = xsmHome;
+    xsmHome = function(){ const r = h0.apply(this, arguments); try{ if(r && prfForced()){ const b = document.querySelector('#xSimpleHome [data-xsm="off"]'); if(b) b.remove(); } }catch(e){} return r; };
+    const s0 = renderSimpleSettings;
+    renderSimpleSettings = function(){ const r = s0.apply(this, arguments); try{ if(prfForced()){ const i = document.querySelector('#xSimple [data-xsm-k="on"]'); if(i){ i.checked = true; i.disabled = true; const sm = i.closest('.x-set') && i.closest('.x-set').querySelector('small'); if(sm) sm.textContent = '🔒 Choisi par l’administrateur pour ton compte'; } } }catch(e){} return r; };
+    const a0 = mdApply;
+    mdApply = function(){ const r = a0.apply(this, arguments); try{ xsmApply(); }catch(e){} try{ if(typeof rdcApply === 'function') rdcApply(); }catch(e){} return r; };
+  }catch(e){ console.warn('profils', e); }
+})();
+
+/* ---------- au chargement : les gardes, puis ce que la session dit (sans attendre le serveur) ---------- */
+(function mdBoot(){
+  try{ mdWrapAll(); }catch(e){ console.warn('modules : gardes', e); }
+  try{ MD.quiet = true; mdApply({ force:true, render:false }); }catch(e){ console.warn('modules', e); } finally { MD.quiet = false; }
+  // l'application de départ fermée (QcmVISION, les autres langues) : l'accueil d'AllInOneVision
+  try{ if((appMode === 'qcm' && !mdOn('qcm')) || (appMode === 'course' && !mdOn('course'))){ appMode = 'vocab'; saveAppMode('vocab'); crsChipPaint(); renderBlockSelect(); } }catch(e){}
+})();
+
+/* ============ 👨‍👩‍👧 1.0.74 : LA FAMILLE — tableau de bord, devoirs, contenus partagés ============
+   Le serveur : Famille.gs (version 1), appelé par Comptes.gs (version 5) pour toute demande « fam.* ».
+   • 📊 Chaque appareil compte le temps passé, par jour et par module (seulement quand on s'en sert vraiment :
+     l'appli à l'écran, un geste dans les 90 dernières secondes, ou un audio qui joue), et l'envoie de temps en temps
+     avec quelques compteurs (exercices, blocs réussis, questions de QCM, dictées). L'administrateur voit le tableau.
+   • 📌 Les devoirs : l'administrateur donne une mission avec une date ; l'appli de chacun voit quand c'est fait.
+   • 📤 Les contenus partagés : un cours de la Formation, une série de QCM, un texte de la Tablette envoyés une fois,
+     reçus en lecture seule par les comptes choisis, mis à jour quand l'administrateur envoie une nouvelle version.
+   (Fonctions et « var » seulement : ce module est chargé tard.) */
+var FAM = { at:0, busy:false, rep:0, dashAt:0, users:null, hwA:null, shA:null, sent:{}, tick:null, sweepAt:0 };
+var FAMT = { act:0 };
+var FAM_KIND = {
+  vocab:['📚', 'Des blocs de mots', 'vocab'], fm:['🎓', 'Une leçon de la Formation', 'formation'], qcm:['📝', 'Une série de QCM', 'qcm'],
+  tab:['📰', 'Un texte de la Tablette', 'tablette'], dictee:['🎧', 'Des dictées', 'dictee'], ecriture:['✍️', 'Écrire l’arabe au doigt', 'ecriture'],
+  time:['⏱️', 'Du temps dans un module', ''], free:['📋', 'Une tâche libre', ''],
+};
+var FAM_SHK = { fm:['🎓', 'Un cours de la Formation'], qcm:['📝', 'Une série de QCM'], tab:['📰', 'Un texte de la Tablette'] };
+function famEsc(s){ return xEsc(s); }
+function famVer(){ try{ return document.querySelector('meta[name="app-version"]').content || ''; }catch(e){ return ''; } }
+
+/* ---------- le serveur ---------- */
+function famAvail(){ try{ const st = acSt(); return !!(acSess() && st && st.secure && st.fam !== 0); }catch(e){ return false; } }
+async function famCall(action, o, ms){
+  const s = acSess(); if(!s) throw new Error('tu n’es pas connecté·e');
+  const url = getSyncUrl(); if(!url) throw new Error('la synchro n’est pas configurée');
+  if(navigator.onLine === false) throw new Error('pas de connexion Internet');
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const t = setTimeout(() => { try{ ctl && ctl.abort(); }catch(e){} }, ms || 30000);
+  let r;
+  try{ r = await fetch(url, { method:'POST', headers:{ 'Content-Type':'text/plain;charset=utf-8' }, body:JSON.stringify(Object.assign({ action:'fam.' + action, token:s.token }, o || {})), signal:ctl ? ctl.signal : undefined, keepalive:!!(o && o.__ka) }); }
+  catch(e){ throw new Error(e && e.name === 'AbortError' ? 'le serveur ne répond pas (réessaie)' : 'pas de connexion avec le serveur'); }
+  finally { clearTimeout(t); }
+  let j = null; try{ j = await r.json(); }catch(e){}
+  if(!j || typeof j !== 'object') throw new Error('réponse du serveur illisible');
+  if(!j.ok){
+    if(j.auth === 'required') try{ acSessionLost(); }catch(e){}
+    if(j.code === 'nofam') try{ const st = acSt() || {}; acJSet(AC_ST, Object.assign({}, st, { fam:0 })); }catch(e){}
+    const old = /action inconnue/i.test(j.error || '') && !('fam' in j);          // (Comptes.gs encore en version 4 : la synchro répond « action inconnue »)
+    if(old) try{ const st = acSt() || {}; acJSet(AC_ST, Object.assign({}, st, { fam:0 })); }catch(e){}
+    const e = new Error(old ? 'Comptes.gs n’est pas encore en version 5' : (j.error || 'action impossible')); e.code = j.code || (old ? 'nofam' : ''); throw e;
+  }
+  return j;
+}
+/* « Famille.gs n'est pas installé » : les étapes, pour l'administrateur */
+function famInstallHtml(){
+  return `<div class="x-card fam-install"><b>👨‍👩‍👧 Encore une petite étape dans ton Apps Script</b>
+    <p class="x-p">Le tableau de bord, les devoirs et les partages ont besoin de <b>Comptes.gs version 5</b> et d’un nouveau fichier <b>Famille.gs</b> (livrés avec la 1.0.74).</p>
+    <ol class="ac-how"><li>Ouvre ton projet Apps Script (celui de la synchro). Fichier <b>Comptes</b> : remplace tout son contenu par le nouveau <b>Comptes.gs</b>, 💾.</li>
+      <li>＋ › Script › nomme-le <b>Famille</b>, colle tout <b>Famille.gs</b>, 💾.</li>
+      <li>Déployer › Gérer les déploiements › ✏️ › Version : « Nouvelle version » › Déployer.</li><li>Reviens ici et touche ↻.</li></ol>
+    <button type="button" class="x-btn sm" data-fam="retry">↻ Réessayer</button></div>`;
+}
+function famErrHtml(e){
+  if(e && e.code === 'nofam') return acIsAdmin() ? famInstallHtml() : `<div class="x-card">👨‍👩‍👧 L’administrateur doit encore installer cette partie dans son Apps Script.</div>`;
+  return `<div class="x-card">⚠️ ${famEsc((e && e.message) || e)} <button type="button" class="x-btn sm" data-fam="retry">↻ Réessayer</button></div>`;
+}
+
+/* =====================================================================================================
+   ⏱️ LE TEMPS PASSÉ, PAR MODULE (sur cet appareil, pour ce profil)
+   ===================================================================================================== */
+function famDev(){ let d = xDev('famDev', ''); if(!d || !/^[a-z0-9]{6,20}$/.test(d)){ d = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); xDevSet('famDev', d); } return d; }
+function famTK(){ return 'famT.' + (getCurrentUserId() || 'x'); }
+function famTGet(){ const o = xDev(famTK(), null); return o && o.d && typeof o.d === 'object' ? o : { d:{} }; }
+function famMediaOn(){
+  try{ if(audioLib && audioLib.el && !audioLib.el.paused && !audioLib.el.ended) return 'audio'; }catch(e){}
+  try{ const v = document.querySelector('video'); if(v && !v.paused && !v.ended) return 'video'; }catch(e){}
+  try{ if(window.speechSynthesis && speechSynthesis.speaking) return 'tts'; }catch(e){}
+  return '';
+}
+/* le module de l'écran ouvert */
+function famMod(){
+  try{
+    if(document.getElementById('tbReader')) return 'tablette';
+    if(document.getElementById('dctPage')) return 'dictee';
+    if(document.getElementById('ecrPage')) return 'ecriture';
+    const cur = typeof navStack !== 'undefined' ? navStack[navIdx] : null, fn = cur && cur.n;
+    if(fn === '__quiz' || document.body.classList.contains('quiz-active')) return appMode === 'qcm' ? 'qcm' : appMode === 'course' ? 'course' : 'vocab';
+    if(typeof isHomeScreen !== 'undefined' && isHomeScreen){ const m = famMediaOn(); return m === 'audio' ? 'audio' : 'accueil'; }
+    const id = fn && mdBy().fn[fn]; if(id) return id;
+    if(fn && /Qcm/.test(fn)) return 'qcm';
+    if(famMediaOn() === 'audio') return 'audio';
+    return 'autre';
+  }catch(e){ return 'autre'; }
+}
+function famTick(){
+  try{
+    if(document.visibilityState !== 'visible' || document.getElementById('acGate')) return;
+    const now = Date.now(), media = famMediaOn();
+    if(now - FAMT.act > 90000 && !media) return;                        // personne devant l'écran
+    const T = famTGet(), d = xDay(), o = T.d[d] || (T.d[d] = { s:0, m:{} }), mod = famMod();
+    o.s = Math.min(86400, (o.s || 0) + 15); o.m[mod] = Math.min(86400, (o.m[mod] || 0) + 15);
+    const ks = Object.keys(T.d).sort(); if(ks.length > 21) ks.slice(0, ks.length - 21).forEach(k => delete T.d[k]);
+    xDevSet(famTK(), T);
+    FAM.dirty = true;
+    if(now - FAM.rep > 10 * 60000) famReport(false);
+    if(!FAM.hwT || now - FAM.hwT > 5 * 60000){ FAM.hwT = now; famHwCheck(); }
+  }catch(e){}
+}
+/* les compteurs du compte (les mêmes sur tous ses appareils, par la synchro) */
+function famCounters(d){
+  const o = {};
+  try{ o.l = +((typeof dailyLog !== 'undefined' && dailyLog[d]) || 0); }catch(e){}
+  try{ const s = dailyStats[d]; if(s) o.x = +s.xp || 0; }catch(e){}
+  try{ o.p = +(famVb()[d] || 0); }catch(e){}
+  try{ o.qa = +((qv().day || {})[d] || 0); }catch(e){}
+  try{ o.dc = dctCountDay(d); }catch(e){}
+  try{ o.ec = ecrCountDay(d); }catch(e){}
+  try{ o.fq = famFmQDay(d); }catch(e){}
+  return o;
+}
+/* les blocs de vocabulaire réussis à 90 % (par jour, pour ce profil) : un quiz de la Formation à 90 % n'en est pas un */
+function famVb(){ const o = xGet('fam.vb', {}); return o && typeof o === 'object' ? o : {}; }
+function famVbAdd(){ const o = famVb(), d = xDay(); o[d] = (o[d] || 0) + 1; const ks = Object.keys(o).sort(); if(ks.length > 120) ks.slice(0, ks.length - 120).forEach(k => delete o[k]); xSet('fam.vb', o); }
+function famFmQDay(d){ let n = 0; const t0 = new Date(d + 'T00:00:00').getTime(), t1 = t0 + 864e5; fmLoad().forEach(c => { const P = fmProg(c.id).q; Object.keys(P).forEach(k => { const a = P[k].at || 0; if(a >= t0 && a < t1) n++; }); }); return n; }
+function famRepBody(){
+  const T = famTGet(), t = {}, a = {};
+  Object.keys(T.d).sort().slice(-7).forEach(d => { t[d] = T.d[d]; });
+  for(let i = 0; i < 7; i++){ const d = xDayShift(xDay(), -i); a[d] = famCounters(d); }
+  let st = 0; try{ st = computeStreak(); }catch(e){}
+  return { dev:famDev(), t, a, st, v:famVer() };
+}
+async function famReport(force, keep){
+  if(!famAvail() || FAM.repBusy) return false;
+  if(!force && !FAM.dirty && Date.now() - FAM.rep < 6 * 3600e3) return false;
+  FAM.repBusy = true; FAM.rep = Date.now();
+  try{ const b = famRepBody(); if(keep) b.__ka = 1; await famCall('report', b, 20000); FAM.dirty = false; return true; }
+  catch(e){ return false; }
+  finally { FAM.repBusy = false; }
+}
+
+/* =====================================================================================================
+   📥 CE QUI EST POUR MOI : les contenus partagés (copies en lecture seule) et mes devoirs
+   ===================================================================================================== */
+function famInK(){ return 'famIn.' + (getCurrentUserId() || 'x'); }
+function famIn(){ const o = xDev(famInK(), null); return o && Array.isArray(o.hw) ? o : null; }
+/* les copies installées sur ce profil : { id:{ k, v, t } } (synchronisé : un autre appareil ne les retélécharge pas) */
+function famReg(){ const r = xGet('fam.sh', {}); return r && typeof r === 'object' ? r : {}; }
+function famRegSet(r){ xSet('fam.sh', r); try{ cloudAutoPush(); }catch(e){} }
+function famHasCopy(id, k){ try{ return k === 'fm' ? !!fmCat(id) : k === 'qcm' ? !!getQcmSet(id) : k === 'tab' ? !!tbGet(id) : false; }catch(e){ return false; } }
+async function famSync(force){
+  if(!famAvail() || FAM.busy) return null;
+  if(!force && Date.now() - FAM.at < 10 * 60000) return null;
+  FAM.busy = true; FAM.at = Date.now();
+  let changed = false;
+  try{
+    try{ await tbKvWait(4000); }catch(e){}
+    const j = await famCall('inbox', {}, 25000);
+    const reg = famReg(), mine = j.sh.filter(e => !e.mine), live = new Set(mine.map(e => e.id));
+    for(const e of mine){
+      const r = reg[e.id];
+      if(r && r.v >= e.v && famHasCopy(e.id, e.k)) continue;
+      try{
+        const g = await famCall('get', { id:e.id }, 60000);
+        if(famInstall(g.sh, g.p)){ reg[e.id] = { k:e.k, v:g.sh.v, t:g.sh.t, by:g.sh.byName || '' }; changed = true; }
+      }catch(x){ console.warn('partage', e.id, x); }
+    }
+    Object.keys(reg).forEach(id => { if(!live.has(id)){ famUninstall(id, reg[id].k); delete reg[id]; changed = true; } });
+    if(changed) famRegSet(reg);
+    const old = famIn();
+    xDevSet(famInK(), { at:Date.now(), me:j.me, sh:j.sh, hw:j.hw });
+    famHwCheck();
+    const sig = (o) => o ? JSON.stringify((o.hw || []).map(h => [h.id, h.done, h.upd]).concat((o.sh || []).map(e => [e.id, e.v]))) : '';
+    if((changed || sig(old) !== sig(famIn())) && typeof isHomeScreen !== 'undefined' && isHomeScreen && !document.getElementById('acGate')) try{ renderBlockSelect(); }catch(e){}
+    if(changed) try{ xToast('📥 Nouveau contenu partagé', 'L’administrateur t’a envoyé un cours, un QCM ou un texte.', '📥'); }catch(e){}
+    return j;
+  }catch(e){ return null; }
+  finally { FAM.busy = false; }
+}
+function famShMeta(e){ return { id:e.id, v:e.v, by:e.by, byName:e.byName || '', at:Date.now() }; }
+function famInstall(e, p){
+  if(!e || !p) return false;
+  try{
+    if(e.k === 'fm') return famFmInstall(e, p);
+    if(e.k === 'qcm') return famQcmInstall(e, p);
+    if(e.k === 'tab') return famTabInstall(e, p);
+  }catch(x){ console.warn('partage', x); }
+  return false;
+}
+function famUninstall(id, k){
+  try{
+    if(k === 'fm'){ const c = fmCat(id); if(c){ fmDelCat(c); try{ cloudAutoPush(); }catch(e){} } }
+    else if(k === 'qcm'){ const i = qcmSets.findIndex(s => s.id === id); if(i >= 0){ qcmSets.splice(i, 1); qvSaveSetsNow(); } }
+    else if(k === 'tab'){ if(tbGet(id)) tbDel(id); }
+  }catch(e){ console.warn('partage : retrait', e); }
+}
+/* 🎓 un cours : mêmes identifiants (leçons, questions) à chaque version : la progression reste */
+function famFmInstall(e, p){
+  if(!p || p.fmt !== 'aiov-formation' || !p.cat) return false;
+  const id = e.id, old = fmCat(id), g = fmGone();
+  if(g[id]){ delete g[id]; try{ localStorage.setItem(nsKey(FM_GONE), JSON.stringify(g)); }catch(x){} }
+  const sid = id.slice(3, 11), imgMap = {};
+  Object.keys(p.img || {}).forEach(k => { const nid = 'i' + sid + '_' + String(k).replace(/[^A-Za-z0-9]/g, '').slice(-14); if(fmBlobPut(FM_IMG, nid, p.img[k])) imgMap[k] = nid; });
+  const keep = new Set(), L = fmLoad();
+  const c = { id, name:String(p.cat.name || e.t || 'Formation').slice(0, 60), icon:p.cat.icon || '📚', color:p.cat.color || FM_COLORS[0], desc:p.cat.desc || '',
+    at:old ? old.at : fmNow(), ord:old ? old.ord : (L.length ? Math.max(...L.map(x => x.ord || 0)) + 1 : 0), del:{}, sh:famShMeta(e) };
+  c.ch = (p.cat.ch || []).map((h0, i) => ({ id:String(h0.id || ('c' + sid + i)), t:String(h0.t || 'Chapitre'), upd:fmNow(), ls:(h0.ls || []).filter(l0 => l0 && l0.id).map(l0 => {
+    const lid = String(l0.id); keep.add(lid);
+    const html = (p.docs || {})[lid] || fmMdDoc('<p>(leçon vide)</p>');
+    fmDocPut(lid, html);
+    const qs = ((p.qz || {})[lid] || []).map((z, j) => fmQNorm(Object.assign({}, z, { id:z.id || ('q' + sid + lid.slice(-6) + j), img:z.img ? (imgMap[z.img] || (/^(https?:|data:)/.test(z.img) ? z.img : '')) : '' })));
+    if(qs.length) fmQzWrite(lid, qs); else fmBlobDel(FM_QZ, lid);
+    return { id:lid, t:String(l0.t || 'Leçon'), src:l0.src || '', upd:fmNow(), sz:html.length, nq:qs.length };
+  }) }));
+  if(old) fmAllLessons(old).forEach(x => { if(!keep.has(x.l.id)) fmDropLessonData(x.l); });
+  return fmSave(c) !== false;
+}
+/* l'original, sur l'appareil de l'administrateur : avec les identifiants des chapitres et des questions */
+async function famFmPack(c){
+  const p = await fmExportPack(c);
+  p.cat.ch.forEach((h, i) => { if(c.ch[i]) h.id = c.ch[i].id; });
+  fmAllLessons(c).forEach(x => { const q = fmQzGet(x.l.id); const z = p.qz[x.l.id]; if(Array.isArray(q) && z) z.forEach((o, i) => { if(q[i]) o.id = q[i].id; }); });
+  return p;
+}
+/* 📝 une série de QCM : ses statistiques (à moi) restent d'une version à l'autre */
+function famQcmPack(s){ const o = JSON.parse(JSON.stringify(s)); ['qstats', 'attempts', 'rubric', 'archived', 'sh', 'id'].forEach(k => delete o[k]); return o; }
+function famQcmInstall(e, p){
+  if(!p || !Array.isArray(p.questions)) return false;
+  const old = getQcmSet(e.id), s = JSON.parse(JSON.stringify(p));
+  s.id = e.id; s.title = String(p.title || e.t || 'QCM'); s.sh = famShMeta(e);
+  if(old){ s.qstats = old.qstats; s.attempts = old.attempts; if(old.rubric) s.rubric = old.rubric; if(old.archived) s.archived = old.archived; }
+  const i = qcmSets.findIndex(x => x.id === e.id);
+  if(i >= 0) qcmSets[i] = s; else qcmSets.push(s);
+  qvSaveSetsNow();
+  return true;
+}
+/* 📰 un texte de la Tablette (sans ses images) */
+function famTabPack(a){ const blocks = Array.isArray(a.blocks) ? a.blocks.filter(b => b && b.t !== 'img') : null; return { title:a.title, text:a.text, blocks:blocks && blocks.length ? blocks : null, lang:a.lang || '' }; }
+function famTabInstall(e, p){
+  if(!p || (!p.text && !p.blocks)) return false;
+  const old = tbGet(e.id) || {};
+  const art = Object.assign({ tags:[], pos:0, pct:0 }, old, { id:e.id, title:String(p.title || e.t || 'Texte'), text:p.text || '', src:'📥 Partagé par ' + (e.byName || 'l’administrateur'), at:old.at || Date.now(), sh:famShMeta(e) });
+  if(p.blocks) art.blocks = p.blocks; else delete art.blocks;
+  if(p.lang) art.lang = p.lang;
+  return tbPut(art) !== false;
+}
+
+/* =====================================================================================================
+   📌 LES DEVOIRS : où j'en suis, et « c'est fait »
+   ===================================================================================================== */
+/* l'endroit où vit le contenu d'un devoir sur CET appareil (la copie reçue, ou l'original chez l'administrateur) */
+function famLocalId(shId){
+  if(!shId) return '';
+  const I = famIn(); const e = I && (I.sh || []).find(x => x.id === shId);
+  if(e && e.mine && e.src) return e.src;
+  return shId;
+}
+function famDayOf(t){ return xDay(t || Date.now()); }
+function famDaysSince(at){ const out = []; let d = famDayOf(at); const end = xDay(); let n = 0; while(d <= end && n < 400){ out.push(d); d = xDayShift(d, 1); n++; } return out; }
+function famHwEval(h){
+  const r = { cur:0, goal:1, done:false, sc:null, miss:false, txt:'' };
+  try{
+    const ref = h.ref || {};
+    if(h.k === 'fm'){
+      const kid = famLocalId(ref.sh), c = fmCat(kid); if(!c){ r.miss = true; return r; }
+      const P = fmProg(c.id), pct = h.pct || 0;
+      const ok = (l) => { const x = P.ls[l.id] || {}, q = P.qz[l.id]; if(l.nq && pct) return !!(q && (q.best || 0) >= pct); return !!(x.done || (q && l.nq)); };
+      const L = ref.les ? fmAllLessons(c).filter(x => x.l.id === ref.les) : fmAllLessons(c);
+      if(!L.length){ r.miss = true; return r; }
+      r.goal = L.length; r.cur = L.filter(x => ok(x.l)).length; r.done = r.cur >= r.goal;
+      const qz = L.map(x => P.qz[x.l.id]).filter(Boolean); if(qz.length) r.sc = Math.round(qz.reduce((a, q) => a + (q.best || 0), 0) / qz.length);
+      r.txt = ref.les ? (r.done ? 'Leçon lue' + (pct ? ' et quiz réussi' : '') : (pct ? `Lis la leçon, puis réussis son quiz (${pct} %)` : 'Lis la leçon')) : `${r.cur}/${r.goal} leçons`;
+    } else if(h.k === 'qcm'){
+      const sid = famLocalId(ref.sh), s = getQcmSet(sid); if(!s){ r.miss = true; return r; }
+      const need = Math.min(h.n || s.questions.length, s.questions.length) || 1, pct = h.pct || 70;
+      let best = null;
+      qvHist().filter(x => x.ts >= (h.at || 0) && (x.sids || []).includes(sid)).forEach(x => {
+        const it = (x.it || []).filter(y => y[0] === sid); const n = it.length, ok = it.filter(y => y[2]).length;
+        if(n >= need){ const p = qvPct(ok, n); if(best == null || p > best) best = p; }
+      });
+      r.goal = pct; r.cur = best == null ? 0 : best; r.sc = best; r.done = best != null && best >= pct;
+      r.txt = best == null ? `Une séance de ${need} question${need > 1 ? 's' : ''}, ${pct} % ou plus` : `Meilleur score : ${best} % (il faut ${pct} %)`;
+    } else if(h.k === 'tab'){
+      const a = tbGet(famLocalId(ref.sh)); if(!a){ r.miss = true; return r; }
+      const p = Math.round(Math.min(1, +a.pct || 0) * 100); r.goal = 100; r.cur = a.done ? 100 : p; r.done = !!a.done || p >= 90;
+      r.txt = r.done ? 'Lu jusqu’au bout' : (p ? `Lu à ${p} %` : 'À lire jusqu’au bout');
+    } else if(h.k === 'vocab'){
+      const days = famDaysSince(h.at), V = famVb(); let n = 0; days.forEach(d => { n += +(V[d] || 0); });
+      r.goal = Math.max(1, h.n || 1); r.cur = Math.min(n, r.goal); r.done = n >= r.goal; r.txt = `${Math.min(n, r.goal)}/${r.goal} bloc${r.goal > 1 ? 's' : ''} réussi${r.goal > 1 ? 's' : ''} (90 %)`;
+    } else if(h.k === 'dictee'){
+      const L = dctHist().filter(x => x.at >= (h.at || 0) && (!ref.lang || x.lang === ref.lang) && (x.pct || 0) >= (h.pct || 0));
+      r.goal = Math.max(1, h.n || 1); r.cur = Math.min(L.length, r.goal); r.done = L.length >= r.goal;
+      if(L.length) r.sc = Math.round(L.reduce((a, x) => a + x.pct, 0) / L.length);
+      r.txt = `${r.cur}/${r.goal} dictée${r.goal > 1 ? 's' : ''}${h.pct ? ` (${h.pct} % ou plus)` : ''}`;
+    } else if(h.k === 'ecriture'){
+      const n = ecrDoneSince(h.at || 0);
+      r.goal = Math.max(1, h.n || 1); r.cur = Math.min(n, r.goal); r.done = n >= r.goal; r.txt = `${r.cur}/${r.goal} lettre${r.goal > 1 ? 's' : ''} tracée${r.goal > 1 ? 's' : ''} (2 ⭐ ou plus)`;
+    } else if(h.k === 'time'){
+      const T = famTGet(), days = famDaysSince(h.at); let s = 0;
+      days.forEach(d => { const o = T.d[d]; if(!o) return; s += ref.mod ? (+(o.m || {})[ref.mod] || 0) : Math.max(0, (o.s || 0) - (+(o.m || {}).accueil || 0)); });
+      const min = Math.floor(s / 60); r.goal = Math.max(1, h.min || 10); r.cur = Math.min(min, r.goal); r.done = min >= r.goal;
+      r.txt = `${r.cur}/${r.goal} min${ref.mod ? ' · ' + famModName(ref.mod) : ''}`;
+    } else { r.goal = 1; r.cur = 0; r.txt = 'Touche « ✓ C’est fait » quand c’est fini'; }
+  }catch(e){ console.warn('devoir', e); }
+  return r;
+}
+function famModName(id){ if(id === 'accueil') return '🏠 Accueil'; if(id === 'autre') return '🧭 Le reste'; const m = mdGet(id); return m ? m[2] + ' ' + m[3] : id; }
+/* « fait » ici, pas encore là-bas : on le dit au serveur (une fois) */
+async function famHwCheck(){
+  const I = famIn(); if(!I || !famAvail()) return;
+  for(const h of I.hw || []){
+    if(h.done || FAM.sent[h.id] || h.k === 'free') continue;
+    const r = famHwEval(h); if(!r.done) continue;
+    FAM.sent[h.id] = 1;
+    try{
+      const j = await famCall('done', { id:h.id, sc:r.sc }, 15000);
+      const J = famIn(); if(J){ const x = (J.hw || []).find(y => y.id === h.id); if(x){ x.done = j.done || Date.now(); x.sc = r.sc; xDevSet(famInK(), J); } }
+      try{ xToast('📌 Devoir fait !', '« ' + h.t + ' » — bravo 🎉', '🎉'); }catch(e){}
+      try{ playCorrectSound(); }catch(e){}
+      if(typeof isHomeScreen !== 'undefined' && isHomeScreen) try{ renderBlockSelect(); }catch(e){}
+    }catch(e){ delete FAM.sent[h.id]; }
+  }
+}
+function famDueTxt(due){
+  if(!due) return '';
+  const n = Math.round((new Date(due + 'T12:00:00') - new Date(xDay() + 'T12:00:00')) / 864e5);
+  return n < 0 ? `⏰ en retard (${xDateFr(due, { day:'numeric', month:'short' })})` : n === 0 ? '⏰ pour aujourd’hui' : n === 1 ? 'pour demain' : `pour le ${xDateFr(due, { weekday:'short', day:'numeric', month:'short' })}`;
+}
+function famHwOn(h){ const k = FAM_KIND[h.k]; const mod = h.k === 'time' ? (h.ref || {}).mod : k && k[2]; return !mod || mdOn(mod); }
+function famHwMine(){ const I = famIn(), me = (acSess() || {}).u; return I ? (I.hw || []).filter(h => h.by !== me && famHwOn(h)) : []; }
+/* ouvrir ce qu'il faut pour faire le devoir */
+function famHwGo(h){
+  const ref = h.ref || {};
+  try{
+    if(h.k === 'fm'){ const kid = famLocalId(ref.sh); if(!fmCat(kid)){ famSync(true); xToast('📥 Pas encore arrivé', 'Le cours arrive : réessaie dans un instant.', '📥'); return; } if(ref.les) renderFmLesson(kid, ref.les); else renderFmCat(kid); return; }
+    if(h.k === 'qcm'){ const sid = famLocalId(ref.sh), s = getQcmSet(sid); if(!s){ famSync(true); xToast('📥 Pas encore arrivé', 'La série arrive : réessaie dans un instant.', '📥'); return; }
+      appMode = 'qcm'; try{ saveAppMode('qcm'); }catch(e){} startQcmPractice({ sids:[sid], mode:'train', limit:Math.min(h.n || s.questions.length, s.questions.length), label:'📌 ' + h.t, back:['renderFamHw'] }); return; }
+    if(h.k === 'tab'){ const id = famLocalId(ref.sh); if(!tbGet(id)){ famSync(true); xToast('📥 Pas encore arrivé', 'Le texte arrive : réessaie dans un instant.', '📥'); return; } renderTabletteReader(id); return; }
+    if(h.k === 'vocab'){ if(appMode !== 'vocab'){ appMode = 'vocab'; try{ saveAppMode('vocab'); }catch(e){} } const idx = findNextBlockToPlay(); if(idx == null){ renderBlockSelect(); return; } window.__reviewSession = false; window.__customBlockId = null; gameMode = 'classic'; buildDeck(idx); renderScoreboard(); renderCard(); return; }
+    if(h.k === 'dictee'){ renderDictee(ref.lang || ''); return; }
+    if(h.k === 'ecriture'){ renderEcriture(); return; }
+    if(h.k === 'time'){ famOpenMod(ref.mod); return; }
+  }catch(e){ console.warn('devoir', e); }
+  renderFamHw();
+}
+var FAM_MOD_GO = { vocab:() => renderBlockSelect(), qcm:() => XGO.qcm(), conjugaison:() => renderConjugationHome(), grammaire:() => renderGrammarHome(), orthographe:() => renderOrthoHome(),
+  tablette:() => renderTabletteHome(), bouquinage:() => renderBouquinageHome(), lecturejour:() => renderDailyReading(), leconjour:() => renderLessonList(), radio:() => renderRadioSetup(),
+  audio:() => renderAudioLibrary(), formation:() => renderFormation(), jeux:() => renderJeuxMotsHome(), defi:() => renderDailyChallenge(), dictee:() => renderDictee(), ecriture:() => renderEcriture(),
+  fiches:() => renderPracticalSheetsHome(), atelier:() => renderAtelierHome(), centre:() => renderTrainingCenter(), course:() => renderCourseHome() };
+function famOpenMod(id){ const f = FAM_MOD_GO[id]; if(f){ try{ f(); return; }catch(e){} } renderBlockSelect(); }
+async function famHwFree(h, undo, btn){
+  if(btn) btn.disabled = true;
+  try{
+    const j = await famCall('done', { id:h.id, undo:undo ? 1 : 0 }, 15000);
+    const J = famIn(); if(J){ const x = (J.hw || []).find(y => y.id === h.id); if(x){ x.done = undo ? 0 : (j.done || Date.now()); xDevSet(famInK(), J); } }
+    if(!undo){ try{ xToast('📌 Devoir fait !', '« ' + h.t + ' » — bravo 🎉', '🎉'); }catch(e){} try{ playCorrectSound(); }catch(e){} }
+  }catch(e){ try{ xToast('⚠️ Pas enregistré', String(e.message || e), '⚠️'); }catch(x){} }
+  if(document.getElementById('famHw')) renderFamHw(); else if(typeof isHomeScreen !== 'undefined' && isHomeScreen) renderBlockSelect();
+}
+/* une ligne de devoir (accueil et page) */
+function famHwRow(h, big){
+  const k = FAM_KIND[h.k] || ['📌', ''], r = famHwEval(h), done = !!h.done || (h.k !== 'free' && r.done);
+  const pct = r.goal ? Math.round(100 * Math.min(r.cur, r.goal) / r.goal) : 0;
+  return `<div class="fam-hwr${done ? ' done' : ''}${r.miss ? ' miss' : ''}" data-hw="${tbAttr(h.id)}">
+    <span class="fam-hwr-ic" aria-hidden="true">${done ? '✅' : k[0]}</span>
+    <span class="fam-hwr-t"><b>${famEsc(h.t)}</b><small>${done ? 'Fait' + (h.sc != null ? ' · ' + h.sc + ' %' : '') : (r.miss ? '📥 Le contenu arrive…' : famEsc(r.txt))}${!done && h.due ? ' · ' + famDueTxt(h.due) : ''}</small>
+      ${!done && !r.miss && h.k !== 'free' ? `<span class="fam-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>` : ''}${big && h.note ? `<em class="fam-note">💬 ${famEsc(h.note)}</em>` : ''}</span>
+    ${done ? (h.k === 'free' && big ? `<button type="button" class="x-mini" data-famh="undo" aria-label="Pas encore fait">↩</button>` : '') : h.k === 'free' ? `<button type="button" class="x-btn sm pri" data-famh="free">✓ C’est fait</button>` : `<button type="button" class="x-btn sm pri" data-famh="go" aria-label="Faire : ${tbAttr(h.t)}">▶</button>`}
+  </div>`;
+}
+function famHwClick(e){
+  const b = e.target.closest('[data-famh]'); if(!b) return false;
+  const id = b.closest('[data-hw]').dataset.hw, h = (famIn() && famIn().hw || []).find(x => x.id === id); if(!h) return true;
+  if(b.dataset.famh === 'go') famHwGo(h);
+  else if(b.dataset.famh === 'free') famHwFree(h, false, b);
+  else if(b.dataset.famh === 'undo') famHwFree(h, true, b);
+  return true;
+}
+
+/* =====================================================================================================
+   🏠 LES CARTES DE L'ACCUEIL : mes devoirs ; (administrateur) quelqu'un décroche
+   ===================================================================================================== */
+function famHomeCards(){
+  if(!famAvail()) return '';
+  let h = '';
+  try{
+    const L = famHwMine().filter(x => !x.done && !(x.k !== 'free' && famHwEval(x).done));
+    L.sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : 1);
+    if(L.length) h += `<div class="x-card fam-hc" id="famHc"><div class="fam-hc-h"><b>📌 Mes devoirs</b><small>${L.length} à faire</small><button type="button" class="x-mini" data-fam="hwpage">Tout voir ›</button></div>${L.slice(0, 3).map(x => famHwRow(x, false)).join('')}</div>`;
+  }catch(e){}
+  try{ if(acIsAdmin()) h += famAlertCard(); }catch(e){}
+  return h;
+}
+function famAlertCard(){
+  const D = FAM.dash || xDev('famDash', null);
+  if(!D || Date.now() - (D.at || 0) > 30 * 60000){ if(!FAM.dashBg || Date.now() - FAM.dashBg > 10 * 60000){ FAM.dashBg = Date.now(); famDashLoad(true); } }
+  if(!D || !Array.isArray(D.users)) return '';
+  const al = famAlerts(D); if(!al.length) return '';
+  return `<div class="x-card fam-hc warn" id="famAlert"><div class="fam-hc-h"><b>👨‍👩‍👧 La famille</b><button type="button" class="x-mini" data-fam="dash">Voir ›</button></div>
+    ${al.slice(0, 3).map(a => `<div class="fam-al"><span aria-hidden="true">⚠️</span> <b>${famEsc(a.name)}</b> ${a.idle == null ? 'n’a pas encore de statistiques' : `n’a rien fait depuis ${a.idle} jour${a.idle > 1 ? 's' : ''}`}</div>`).join('')}</div>`;
+}
+function famAlerts(D){
+  const lim = (D.cfg && D.cfg.alert) || 3, today = xDay(), me = (acSess() || {}).u, out = [];
+  (D.users || []).forEach(u => {
+    if(u.u === me) return;
+    const S = famUserStats(u, today);
+    if(S.idle != null && S.idle >= lim) out.push({ u:u.u, name:u.name, idle:S.idle });
+    else if(S.idle == null && u.last && Date.now() - u.last > lim * 864e5) out.push({ u:u.u, name:u.name, idle:null });
+  });
+  return out;
+}
+async function famDashLoad(bg){
+  try{
+    const j = await famCall('dash', {}, 25000);
+    FAM.dash = { at:Date.now(), users:j.users, cfg:j.cfg, hw:j.hw };
+    xDevSet('famDash', FAM.dash);
+    if(bg && typeof isHomeScreen !== 'undefined' && isHomeScreen && !document.getElementById('famAlert') && famAlerts(FAM.dash).length) try{ renderBlockSelect(); }catch(e){}
+    return FAM.dash;
+  }catch(e){ if(!bg) throw e; return null; }
+}
+
+/* =====================================================================================================
+   📊 LE TABLEAU DE BORD (administrateur)
+   ===================================================================================================== */
+function famFmt(sec){ const m = Math.round((sec || 0) / 60); if(m < 60) return m + ' min'; const h = Math.floor(m / 60), r = m % 60; return h + ' h' + (r ? ' ' + String(r).padStart(2, '0') : ''); }
+function famAgo(t){
+  if(!t) return 'jamais';
+  const s = (Date.now() - t) / 1000; if(s < 3600) return 'à l’instant';
+  if(s < 86400 && xDay(t) === xDay()) return 'aujourd’hui';
+  const d = Math.round((new Date(xDay() + 'T12:00') - new Date(xDay(t) + 'T12:00')) / 864e5);
+  return d <= 1 ? 'hier' : `il y a ${d} jours`;
+}
+function famUserStats(u, today){
+  const days = []; for(let i = 6; i >= 0; i--) days.push(xDayShift(today, -i));
+  const D = u.d || {};
+  const per = days.map(d => { const o = D[d]; return { d, s:o ? (+o.s || 0) : 0, m:o ? o.m || {} : {}, a:o ? o.a || {} : {} }; });
+  const week = per.reduce((a, x) => a + Math.max(0, x.s - (+x.m.accueil || 0)), 0);
+  const mods = {}; per.forEach(x => Object.keys(x.m).forEach(k => { if(k !== 'accueil' && k !== 'autre') mods[k] = (mods[k] || 0) + (+x.m[k] || 0); }));
+  const top = Object.keys(mods).map(k => [k, mods[k]]).filter(x => x[1] >= 60).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const act = Object.keys(D).filter(d => (+D[d].s || 0) >= 60 && d <= today).sort(), lastAct = act.length ? act[act.length - 1] : '';
+  const idle = lastAct ? Math.round((new Date(today + 'T12:00') - new Date(lastAct + 'T12:00')) / 864e5) : null;
+  const sum = (k) => per.reduce((a, x) => a + (+x.a[k] || 0), 0);
+  return { per, week, top, lastAct, idle, l:sum('l'), p:sum('p'), qa:sum('qa'), dc:sum('dc'), ec:sum('ec'), fq:sum('fq'), today:per[6].s };
+}
+async function renderFamDash(){
+  const card = xScreen();
+  if(!acIsAdmin()){ renderFamHw(); return; }
+  card.innerHTML = `<div class="x-page fam-page" id="famDash">${xHead('👨‍👩‍👧 La famille', 'Le tableau de bord', 'Qui a appris quoi ces 7 derniers jours. Le temps compte quand l’appli est vraiment utilisée.')}<div id="famDashBody">${aiWait('Je regarde ce que chacun a fait…')}</div></div>`;
+  const root = card.querySelector('#famDash');
+  root.addEventListener('click', famDashClick);
+  if(FAM.dash && Date.now() - FAM.dash.at < 120000) famDashPaint();
+  try{ await famDashLoad(false); famDashPaint(); }
+  catch(e){ const b = document.getElementById('famDashBody'); if(b) b.innerHTML = famErrHtml(e); }
+}
+function famDashPaint(){
+  const body = document.getElementById('famDashBody'), D = FAM.dash; if(!body || !D) return;
+  const today = xDay(), lim = (D.cfg && D.cfg.alert) || 3, me = (acSess() || {}).u;
+  const U = (D.users || []).map(u => Object.assign({ S:famUserStats(u, today) }, u));
+  const tot = U.reduce((a, u) => a + u.S.week, 0), actToday = U.filter(u => u.S.today >= 60).length, al = famAlerts(D);
+  const hwOpen = (D.hw || []).filter(h => { const to = h.to || []; const who = to.includes('*') ? U.map(u => u.u) : to; return who.some(x => !(h.done || []).includes(x)); }).length;
+  const maxS = Math.max(1800, ...U.map(u => Math.max(...u.S.per.map(x => x.s))));
+  const J = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+  const card = (u) => {
+    const S = u.S, alert = al.find(a => a.u === u.u), hw = (D.hw || []).filter(h => (h.to || []).includes('*') || (h.to || []).includes(u.u)), hwDone = hw.filter(h => (h.done || []).includes(u.u)).length;
+    const cnt = [S.l ? `${S.l} exercice${S.l > 1 ? 's' : ''}` : '', S.p ? `${S.p} bloc${S.p > 1 ? 's' : ''} réussi${S.p > 1 ? 's' : ''}` : '', S.qa ? `${S.qa} question${S.qa > 1 ? 's' : ''} de QCM` : '', S.fq ? `${S.fq} question${S.fq > 1 ? 's' : ''} de Formation` : '', S.dc ? `${S.dc} dictée${S.dc > 1 ? 's' : ''}` : '', S.ec ? `${S.ec} lettre${S.ec > 1 ? 's' : ''} tracée${S.ec > 1 ? 's' : ''}` : ''].filter(Boolean);
+    return `<section class="x-card fam-u${alert ? ' alert' : ''}" data-u="${tbAttr(u.u)}">
+      <div class="fam-u-h"><span class="fam-av" aria-hidden="true">${famEsc((u.name || u.n || '?').charAt(0).toUpperCase())}</span>
+        <div class="fam-u-n"><b>${famEsc(u.name)}${u.u === me ? ' <i>(toi)</i>' : ''}</b><small>vu ${famAgo(Math.max(u.seen || 0, u.last || 0, u.rep || 0))}${u.st ? ` · 🔥 ${u.st} jour${u.st > 1 ? 's' : ''}` : ''}${u.v ? ` · appli ${famEsc(u.v)}` : ''}</small></div>
+        ${alert ? `<span class="fam-flag">⚠️ ${alert.idle == null ? 'pas de nouvelles' : alert.idle + ' j sans rien'}</span>` : ''}</div>
+      <div class="fam-u-k"><div class="fam-big"><b>${famFmt(S.week)}</b><small>ces 7 jours</small></div>
+        <div class="fam-bars" role="img" aria-label="Minutes par jour : ${S.per.map(x => Math.round(x.s / 60)).join(', ')}">${S.per.map(x => `<span class="fam-b${x.d === today ? ' today' : ''}" title="${famEsc(xDateFr(x.d, { weekday:'long', day:'numeric' }))} : ${famFmt(x.s)}"><i style="height:${Math.max(x.s ? 6 : 0, Math.round(100 * x.s / maxS))}%"></i><em>${J[new Date(x.d + 'T12:00').getDay()]}</em></span>`).join('')}</div></div>
+      ${S.top.length ? `<div class="fam-mods">${S.top.map(([k, s]) => `<span class="fam-mod">${famEsc(famModName(k))} <b>${famFmt(s)}</b></span>`).join('')}</div>` : `<p class="x-p fam-none">${u.rep ? 'Rien cette semaine.' : 'Pas encore de statistiques : son appli doit être en version 1.0.74 et connectée.'}</p>`}
+      ${cnt.length ? `<p class="fam-cnt">${cnt.join(' · ')}</p>` : ''}
+      ${hw.length ? `<p class="fam-cnt">📌 Devoirs : <b>${hwDone}/${hw.length}</b> faits</p>` : ''}
+      <div class="x-row fam-u-a">${u.u !== me && famSocOk() ? `<button type="button" class="x-btn sm" data-fam="nudge">👋 Encourager</button>` : ''}<button type="button" class="x-btn sm" data-fam="give">📌 Un devoir</button><button type="button" class="x-btn sm ghost" data-fam="devs">📱 Appareils</button></div>
+    </section>`;
+  };
+  body.innerHTML = `<div class="fam-sum">
+      <div class="fam-st"><span aria-hidden="true">⏱️</span><b>${famFmt(tot)}</b><small>ensemble, ces 7 jours</small></div>
+      <div class="fam-st"><span aria-hidden="true">👥</span><b>${actToday}/${U.length}</b><small>actifs aujourd’hui</small></div>
+      <div class="fam-st"><span aria-hidden="true">📌</span><b>${hwOpen}</b><small>devoir${hwOpen > 1 ? 's' : ''} en cours</small></div>
+      <div class="fam-st${al.length ? ' warn' : ''}"><span aria-hidden="true">${al.length ? '⚠️' : '🎉'}</span><b>${al.length}</b><small>${al.length > 1 ? 'décrochent' : 'décroche'}</small></div></div>
+    <div class="x-row fam-top-a"><button type="button" class="x-btn sm pri" data-fam="hwpage">📌 Les devoirs</button><button type="button" class="x-btn sm" data-fam="shpage">📤 Les contenus partagés</button><button type="button" class="x-btn sm ghost" data-fam="reload" aria-label="Actualiser">↻</button></div>
+    ${U.map(card).join('')}
+    <div class="x-card fam-cfg"><b>⚠️ L’alerte « décroche »</b><p class="x-p">Quand quelqu’un n’a rien fait depuis :</p><div class="x-chips">${[2, 3, 5, 7].map(n => `<button type="button" class="mode-chip${lim === n ? ' active' : ''}" data-fam-al="${n}">${n} jours</button>`).join('')}</div></div>`;
+}
+function famSocOk(){ try{ return mdOn('ensemble') && scOk() && (acSt() || {}).soc; }catch(e){ return false; } }
+async function famDashClick(e){
+  if(famHwClick(e)) return;
+  const al = e.target.closest('[data-fam-al]');
+  if(al){ try{ const j = await famCall('cfg', { alert:+al.dataset.famal }); if(FAM.dash) FAM.dash.cfg = j.cfg; xDevSet('famDash', FAM.dash); famDashPaint(); }catch(x){ xToast('⚠️ Pas enregistré', String(x.message || x), '⚠️'); } return; }
+  const b = e.target.closest('[data-fam]'); if(!b) return;
+  const a = b.dataset.fam, u = b.closest('[data-u]') ? b.closest('[data-u]').dataset.u : '';
+  if(a === 'retry' || a === 'reload'){ renderFamDash(); return; }
+  if(a === 'hwpage'){ renderFamHw(); return; }
+  if(a === 'shpage'){ renderFamShares(); return; }
+  if(a === 'give'){ famHwDialog(null, { to:[u] }); return; }
+  if(a === 'devs'){ renderAcDevices(u); return; }
+  if(a === 'nudge'){
+    b.disabled = true;
+    try{ const j = await scDo('nudge', { to:u }); xToast('👋 Coup de pouce envoyé', j.text || '', '👋'); b.replaceWith(Object.assign(document.createElement('span'), { className:'sc-sent', textContent:'👋 envoyé' })); }
+    catch(x){ b.disabled = false; xToast('⚠️ Pas envoyé', String(x.message || x), '⚠️'); }
+  }
+}
+
+/* =====================================================================================================
+   📌 LA PAGE DES DEVOIRS : les miens ; (administrateur) ceux que je donne
+   ===================================================================================================== */
+async function renderFamHw(){
+  const card = xScreen(), admin = acIsAdmin();
+  card.innerHTML = `<div class="x-page fam-page" id="famHw">${xHead('📌 Les devoirs', admin ? 'Les devoirs' : 'Mes devoirs', admin ? 'Une mission, une date, pour les comptes choisis : l’appli de chacun voit quand c’est fait.' : 'Ce que l’administrateur t’a demandé. L’appli voit toute seule quand c’est fait.')}
+    <div id="famHwMine"></div>${admin ? `<div id="famHwAdm">${aiWait('Je charge les devoirs…')}</div>` : ''}</div>`;
+  const root = card.querySelector('#famHw');
+  root.addEventListener('click', famHwPageClick);
+  famHwMinePaint();
+  famSync(true).then(() => { if(document.getElementById('famHw')) famHwMinePaint(); });
+  if(admin) famHwAdmLoad();
+}
+function famHwMinePaint(){
+  const box = document.getElementById('famHwMine'); if(!box) return;
+  if(!famAvail()){ box.innerHTML = `<div class="x-card">🔐 Les devoirs ont besoin d’un compte connecté.</div>`; return; }
+  const L = famHwMine(), todo = L.filter(h => !h.done && !(h.k !== 'free' && famHwEval(h).done)), done = L.filter(h => !todo.includes(h));
+  const admin = acIsAdmin();
+  if(admin && !L.length){ box.innerHTML = ''; return; }
+  box.innerHTML = `${admin ? '<h3 class="x-h3">📌 Mes devoirs à moi</h3>' : ''}${todo.length ? `<div class="x-card fam-list">${todo.map(h => famHwRow(h, true)).join('')}</div>` : `<div class="x-card fam-empty">🎉 Rien à faire pour l’instant.</div>`}
+    ${done.length ? `<details class="x-card fam-done"><summary><b>✅ Déjà faits</b> <small>${done.length}</small></summary>${done.slice(0, 30).map(h => famHwRow(h, true)).join('')}</details>` : ''}`;
+}
+async function famHwAdmLoad(){
+  const box = document.getElementById('famHwAdm'); if(!box) return;
+  try{ const j = await famCall('hw.list'); FAM.hwA = j; FAM.users = j.users; famHwAdmPaint(); }
+  catch(e){ box.innerHTML = famErrHtml(e); }
+}
+function famWhoTxt(to){ const U = FAM.users || []; if((to || []).includes('*')) return 'Tout le monde'; return (to || []).map(u => { const x = U.find(y => y.u === u); return x ? x.name : u; }).join(', '); }
+function famHwAdmPaint(){
+  const box = document.getElementById('famHwAdm'), J = FAM.hwA; if(!box || !J) return;
+  const U = J.users || [], me = (acSess() || {}).u;
+  const L = (J.hw || []).slice().sort((a, b) => (b.at || 0) - (a.at || 0));
+  const row = (h) => {
+    const k = FAM_KIND[h.k] || ['📌', ''], who = (h.to || []).includes('*') ? U.filter(u => u.u !== h.by) : U.filter(u => (h.to || []).includes(u.u)), D = J.done[h.id] || {};
+    const n = who.filter(u => D[u.u]).length, late = h.due && h.due < xDay();
+    return `<div class="x-card fam-hwa" data-id="${tbAttr(h.id)}"><div class="fam-hwa-h"><span class="fam-hwr-ic" aria-hidden="true">${k[0]}</span><span class="fam-hwr-t"><b>${famEsc(h.t)}</b><small>${famEsc(k[1])}${h.due ? ' · ' + (late ? '⏰ pour le ' : 'pour le ') + famEsc(xDateFr(h.due, { day:'numeric', month:'short' })) : ''}${h.note ? ' · 💬 ' + famEsc(h.note) : ''}</small></span>
+        <span class="fam-n${n === who.length && who.length ? ' ok' : ''}">${n}/${who.length}</span><button type="button" class="x-mini" data-fama="edit" aria-label="Modifier">✏️</button><button type="button" class="x-mini" data-fama="del" aria-label="Supprimer">🗑</button></div>
+      <div class="fam-who">${who.map(u => { const d = D[u.u]; return `<span class="fam-whoc${d ? ' ok' : ''}" title="${d ? 'Fait le ' + famEsc(new Date(d.at).toLocaleDateString('fr-FR')) : 'Pas encore'}">${d ? '✅' : '⏳'} ${famEsc(u.name)}${d && d.sc != null ? ` <b>${d.sc} %</b>` : ''}</span>`; }).join('') || '<small>Personne</small>'}</div></div>`;
+  };
+  box.innerHTML = `<h3 class="x-h3">🗂️ Les devoirs que je donne <span class="ac-n">${L.length}</span></h3>
+    <div class="x-row"><button type="button" class="x-btn pri" data-fama="new">➕ Nouveau devoir</button><button type="button" class="x-btn ghost" data-fama="shares">📤 Les contenus partagés</button></div>
+    ${L.map(row).join('') || '<p class="x-p ac-none">Pas encore de devoir.</p>'}`;
+}
+async function famHwPageClick(e){
+  if(famHwClick(e)) return;
+  const r = e.target.closest('[data-fam="retry"]'); if(r){ renderFamHw(); return; }
+  const b = e.target.closest('[data-fama]'); if(!b) return;
+  const a = b.dataset.fama, id = b.closest('[data-id]') ? b.closest('[data-id]').dataset.id : '';
+  if(a === 'new'){ famHwDialog(null); return; }
+  if(a === 'shares'){ renderFamShares(); return; }
+  const h = FAM.hwA && FAM.hwA.hw.find(x => x.id === id); if(!h) return;
+  if(a === 'edit'){ famHwDialog(h); return; }
+  if(a === 'del'){
+    if(!b.classList.contains('warn')){ b.classList.add('warn'); b.textContent = 'Sûr ?'; return; }
+    try{ await famCall('hw.del', { id }); FAM.hwA.hw = FAM.hwA.hw.filter(x => x.id !== id); famHwAdmPaint(); xToast('🗑 Devoir supprimé', '', '🗑'); }catch(x){ xToast('⚠️ Pas supprimé', String(x.message || x), '⚠️'); }
+  }
+}
+/* les comptes, pour « pour qui » */
+async function famUsersGet(){
+  if(FAM.users && FAM.users.length) return FAM.users;
+  const j = await famCall('hw.list'); FAM.hwA = j; FAM.users = j.users; return FAM.users;
+}
+function famWhoHtml(sel, by){
+  const me = by || (acSess() || {}).u, U = (FAM.users || []).filter(u => u.u !== me), all = (sel || []).includes('*');
+  return `<fieldset class="fam-whof"><legend>Pour qui</legend><label class="fam-chk all"><input type="checkbox" data-who="*"${all ? ' checked' : ''}> 👥 Tout le monde <small>(et les prochains comptes)</small></label>
+    ${U.map(u => `<label class="fam-chk"><input type="checkbox" data-who="${tbAttr(u.u)}"${all || (sel || []).includes(u.u) ? ' checked' : ''}${all ? ' disabled' : ''}> ${famEsc(u.name)} <small>@${famEsc(u.n)}</small></label>`).join('')}</fieldset>`;
+}
+function famWhoWire(sh){ sh.addEventListener('change', (e) => { const c = e.target.closest('[data-who="*"]'); if(!c) return; sh.querySelectorAll('[data-who]:not([data-who="*"])').forEach(i => { i.disabled = c.checked; if(c.checked) i.checked = true; }); }); }
+function famWhoRead(sh){ const all = sh.querySelector('[data-who="*"]'); if(all && all.checked) return ['*']; return [...sh.querySelectorAll('[data-who]:checked')].map(i => i.dataset.who).filter(x => x !== '*'); }
+/* mes contenus (administrateur) : pour un devoir ou un partage */
+function famMyFm(){ return fmLoad().filter(c => !c.sh); }
+function famMyQcm(){ return qcmSets.filter(s => !s.sh && !s.archived); }
+function famMyTab(){ return tbLoad().filter(a => !a.sh && a.id !== 'sample').slice(0, 60); }
+async function famHwDialog(h, pre){
+  try{ await famUsersGet(); }catch(e){ xToast('⚠️ Les comptes', String(e.message || e), '⚠️'); return; }
+  pre = pre || {};
+  const cur = h ? JSON.parse(JSON.stringify(h)) : { k:pre.k || 'vocab', n:pre.k === 'qcm' ? 20 : 2, pct:70, min:20, due:xDayShift(xDay(), 7), to:pre.to || [], ref:pre.src ? { src:pre.src } : {} };
+  const kinds = Object.keys(FAM_KIND).filter(k => k === 'time' || k === 'free' || !FAM_KIND[k][2] || mdGet(FAM_KIND[k][2]));
+  xSheet(`<div class="crs-sh-h"><span class="crs-sh-ic" style="--c:#F59E0B">📌</span><div><b>${h ? 'Modifier le devoir' : 'Nouveau devoir'}</b><small>L’appli de chacun voit toute seule quand c’est fait</small></div></div>
+    <div class="qv-ed fam-ed" id="famEd">
+      <label>Quoi<select id="famK">${kinds.map(k => `<option value="${k}"${cur.k === k ? ' selected' : ''}>${FAM_KIND[k][0]} ${FAM_KIND[k][1]}</option>`).join('')}</select></label>
+      <div id="famKOpts"></div>
+      <label>Le titre<input id="famT" maxlength="120" value="${tbAttr(h ? h.t : '')}" placeholder="ex : Réussir 2 blocs de mots"></label>
+      <label>Pour le<input type="date" id="famDue" value="${tbAttr(cur.due || '')}" min="${xDay()}"></label>
+      ${famWhoHtml(cur.to)}
+      <label><span>Un mot <i>(facultatif)</i></span><input id="famNote" maxlength="300" value="${tbAttr(cur.note || '')}" placeholder="ex : Courage, tu y es presque !"></label>
+      <p class="ac-err" id="famEdErr" role="alert"></p>
+      <div class="qv-acts"><button type="button" class="qcmj-btn pri" id="famEdSave">✓ ${h ? 'Enregistrer' : 'Donner le devoir'}</button></div></div>`, (sh) => {
+    const paint = () => famHwKindOpts(sh, cur);
+    sh.querySelector('#famK').addEventListener('change', (e) => { cur.k = e.target.value; cur.ref = {}; if(!h){ cur.n = cur.k === 'qcm' ? 20 : cur.k === 'ecriture' ? 10 : cur.k === 'dictee' ? 3 : 2; cur.pct = cur.k === 'dictee' ? 0 : 70; } paint(); famHwAutoTitle(sh, true); });
+    sh.addEventListener('change', (e) => { if(e.target.closest('#famKOpts')){ if(e.target.id === 'famFmCat'){ famHwLessons(sh); } famHwAutoTitle(sh); } });
+    sh.addEventListener('input', (e) => { if(e.target.id === 'famT') e.target.dataset.own = '1'; if(e.target.closest('#famKOpts')) famHwAutoTitle(sh); });
+    famWhoWire(sh); paint(); if(!h) famHwAutoTitle(sh, true);
+    sh.querySelector('#famEdSave').addEventListener('click', (e) => famHwSave(sh, h, e.target));
+  });
+}
+function famHwKindOpts(sh, cur){
+  const box = sh.querySelector('#famKOpts'), k = cur.k, ref = cur.ref || {};
+  const num = (id, lab, v, min, max, unit) => `<label>${lab}<span class="fam-num"><input type="number" id="${id}" min="${min}" max="${max}" value="${v}"> ${unit || ''}</span></label>`;
+  let h = '';
+  if(k === 'vocab') h = num('famN', 'Combien de blocs réussis (90 %)', cur.n || 2, 1, 50, 'bloc(s)');
+  else if(k === 'fm'){
+    const C = famMyFm(), src = ref.src || (ref.sh && famShSrc(ref.sh)) || (C[0] && C[0].id) || '';
+    h = C.length ? `<label>Le cours<select id="famFmCat">${C.map(c => `<option value="${tbAttr(c.id)}"${c.id === src ? ' selected' : ''}>${famEsc(c.icon + ' ' + c.name)}</option>`).join('')}</select></label>
+      <label>La leçon<select id="famFmLes"></select></label>${num('famPct', 'Quiz réussi à', cur.pct || 70, 0, 100, '% (0 : lire suffit)')}
+      <p class="x-p ac-small">📤 Le cours sera partagé avec ces comptes (copie en lecture seule, mise à jour si tu le changes).</p>` : `<p class="x-p">Tu n’as pas encore de cours dans la Formation.</p>`;
+  } else if(k === 'qcm'){
+    const S = famMyQcm(), src = ref.src || (ref.sh && famShSrc(ref.sh)) || (S[0] && S[0].id) || '';
+    h = S.length ? `<label>La série<select id="famQs">${S.map(s => `<option value="${tbAttr(s.id)}"${s.id === src ? ' selected' : ''}>${famEsc(s.title)} (${s.questions.length})</option>`).join('')}</select></label>
+      ${num('famN', 'Combien de questions', cur.n || 20, 1, 500, 'question(s)')}${num('famPct', 'Score à atteindre', cur.pct || 70, 1, 100, '%')}<p class="x-p ac-small">📤 La série sera partagée avec ces comptes (leurs statistiques restent à eux).</p>` : `<p class="x-p">Tu n’as pas encore de série de QCM.</p>`;
+  } else if(k === 'tab'){
+    const T = famMyTab(), src = ref.src || (ref.sh && famShSrc(ref.sh)) || (T[0] && T[0].id) || '';
+    h = T.length ? `<label>Le texte<select id="famTb">${T.map(a => `<option value="${tbAttr(a.id)}"${a.id === src ? ' selected' : ''}>${famEsc(a.title)}</option>`).join('')}</select></label><p class="x-p ac-small">📤 Le texte sera partagé avec ces comptes (sans ses images).</p>` : `<p class="x-p">Ta Tablette est vide.</p>`;
+  } else if(k === 'dictee') h = `<label>La langue<select id="famLang"><option value="">Au choix</option><option value="fr"${ref.lang === 'fr' ? ' selected' : ''}>🇫🇷 Français</option><option value="ar"${ref.lang === 'ar' ? ' selected' : ''}>🇸🇦 Arabe</option></select></label>${num('famN', 'Combien de dictées', cur.n || 3, 1, 50, 'dictée(s)')}${num('famPct', 'Réussies à', cur.pct || 0, 0, 100, '% (0 : toutes comptent)')}`;
+  else if(k === 'ecriture') h = num('famN', 'Combien de lettres bien tracées (2 ⭐)', cur.n || 10, 1, 200, 'lettre(s)');
+  else if(k === 'time') h = `${num('famMin', 'Combien de temps', cur.min || 20, 1, 600, 'min')}<label>Où<select id="famMod"><option value="">N’importe où dans l’appli</option>${MD_LIST.map(m => `<option value="${m[0]}"${ref.mod === m[0] ? ' selected' : ''}>${m[2]} ${famEsc(m[3])}</option>`).join('')}</select></label>`;
+  else h = `<p class="x-p ac-small">La personne touche « ✓ C’est fait » quand c’est fini (ex. : ranger sa chambre avant de jouer 😉).</p>`;
+  box.innerHTML = h;
+  if(k === 'fm') famHwLessons(sh, ref.les || '');
+}
+function famShSrc(shId){ const L = (FAM.shA && FAM.shA.sh) || ((famIn() || {}).sh || []); const e = L.find(x => x.id === shId); return e ? e.src || '' : ''; }
+function famHwLessons(sh, pick){
+  const sel = sh.querySelector('#famFmLes'), cs = sh.querySelector('#famFmCat'); if(!sel || !cs) return;
+  const c = fmCat(cs.value); if(!c) return;
+  sel.innerHTML = `<option value="">📚 Tout le cours (${fmAllLessons(c).length} leçons)</option>` + c.ch.map(h0 => `<optgroup label="${tbAttr(h0.t)}">${h0.ls.map(l => `<option value="${tbAttr(l.id)}"${l.id === pick ? ' selected' : ''}>${famEsc(l.t)}${l.nq ? ' · 📝' : ''}</option>`).join('')}</optgroup>`).join('');
+}
+function famHwAutoTitle(sh, force){
+  const t = sh.querySelector('#famT'); if(!t || (t.dataset.own && !force)) return;
+  if(force) delete t.dataset.own;
+  const k = sh.querySelector('#famK').value, v = (id) => { const i = sh.querySelector('#' + id); return i ? i.value : ''; }, txt = (id) => { const i = sh.querySelector('#' + id); return i && i.selectedOptions[0] ? i.selectedOptions[0].textContent.replace(/\s*\(\d+\)$/, '').replace(/ · 📝$/, '') : ''; };
+  let s = '';
+  if(k === 'vocab'){ const n = +v('famN') || 1; s = `Réussir ${n} bloc${n > 1 ? 's' : ''} de mots`; }
+  else if(k === 'fm') s = v('famFmLes') ? 'Lire « ' + txt('famFmLes') + ' »' : 'Le cours « ' + txt('famFmCat').replace(/^\S+\s/, '') + ' »';
+  else if(k === 'qcm') s = 'QCM : ' + txt('famQs');
+  else if(k === 'tab') s = 'Lire « ' + txt('famTb') + ' »';
+  else if(k === 'dictee'){ const n = +v('famN') || 1; s = `${n} dictée${n > 1 ? 's' : ''}${v('famLang') === 'ar' ? ' en arabe' : v('famLang') === 'fr' ? ' en français' : ''}`; }
+  else if(k === 'ecriture'){ const n = +v('famN') || 1; s = `Tracer ${n} lettre${n > 1 ? 's' : ''} arabe${n > 1 ? 's' : ''}`; }
+  else if(k === 'time'){ const m = +v('famMin') || 10; s = `${m} min${v('famMod') ? ' · ' + txt('famMod').replace(/^\S+\s/, '') : ' d’appli'}`; }
+  else s = '';
+  t.value = s.slice(0, 120);
+}
+/* un contenu de l'administrateur → son partage (créé, ou mis à jour avec ces destinataires en plus) */
+async function famShareEnsure(k, src, to){
+  const L = (await famCall('sh.list')).sh; FAM.shA = { sh:L };
+  const old = L.find(e => e.k === k && e.src === src);
+  const pack = await famPackOf(k, src); if(!pack) throw new Error('contenu introuvable sur cet appareil');
+  const t = k === 'fm' ? (fmCat(src) || {}).name : k === 'qcm' ? (getQcmSet(src) || {}).title : (tbGet(src) || {}).title;
+  let who = to;
+  if(old && !(old.to || []).includes('*') && !to.includes('*')) who = [...new Set((old.to || []).concat(to))];
+  else if(old && (old.to || []).includes('*')) who = ['*'];
+  const j = await famCall('sh.put', { sh:{ id:old ? old.id : '', k, t, to:who, src }, p:pack }, 120000);
+  return j.sh;
+}
+async function famPackOf(k, src){
+  if(k === 'fm'){ const c = fmCat(src); return c ? await famFmPack(c) : null; }
+  if(k === 'qcm'){ const s = getQcmSet(src); return s ? famQcmPack(s) : null; }
+  if(k === 'tab'){ const a = tbGet(src); return a ? famTabPack(a) : null; }
+  return null;
+}
+async function famHwSave(sh, h, btn){
+  const v = (id) => { const i = sh.querySelector('#' + id); return i ? i.value : ''; }, err = sh.querySelector('#famEdErr');
+  const k = v('famK'), to = famWhoRead(sh);
+  const o = { id:h ? h.id : '', t:v('famT').trim(), k, due:v('famDue'), to, note:v('famNote').trim(), n:+v('famN') || 0, pct:+v('famPct') || 0, min:+v('famMin') || 0, ref:{} };
+  if(!o.t){ err.textContent = '⚠️ Écris un titre.'; return; }
+  if(!to.length){ err.textContent = '⚠️ Choisis au moins un compte.'; return; }
+  btn.disabled = true; btn.innerHTML = '<span class="x-dots"><i></i><i></i><i></i></span>'; err.textContent = '';
+  try{
+    if(k === 'fm' || k === 'qcm' || k === 'tab'){
+      const src = v(k === 'fm' ? 'famFmCat' : k === 'qcm' ? 'famQs' : 'famTb'); if(!src) throw new Error('choisis le contenu');
+      const e = await famShareEnsure(k, src, to); o.ref.sh = e.id;
+      if(k === 'fm' && v('famFmLes')) o.ref.les = v('famFmLes');
+    } else if(k === 'time') o.ref.mod = v('famMod');
+    else if(k === 'dictee') o.ref.lang = v('famLang');
+    await famCall('hw.put', { hw:o });
+    xSheetClose();
+    xToast('📌 Devoir ' + (h ? 'modifié' : 'donné'), famWhoTxt(to), '📌');
+    try{ playCorrectSound(); }catch(x){}
+    if(document.getElementById('famHw')) famHwAdmLoad(); else renderFamHw();
+  }catch(x){ err.textContent = '⚠️ ' + String(x.message || x); btn.disabled = false; btn.textContent = '✓ ' + (h ? 'Enregistrer' : 'Donner le devoir'); }
+}
+
+/* =====================================================================================================
+   📤 LES CONTENUS PARTAGÉS (administrateur)
+   ===================================================================================================== */
+async function renderFamShares(){
+  const card = xScreen();
+  if(!acIsAdmin()){ renderFamHw(); return; }
+  card.innerHTML = `<div class="x-page fam-page" id="famSh">${xHead('📤 Partager', 'Les contenus partagés', 'Un cours de la Formation, une série de QCM ou un texte de la Tablette, envoyé une fois : les comptes choisis le reçoivent en lecture seule. Tes changements partent quand tu touches « ↻ Envoyer la nouvelle version ».')}
+    <div class="x-row"><button type="button" class="x-btn pri" data-fams="new">➕ Partager un contenu</button></div><div id="famShBody">${aiWait('Je charge les partages…')}</div></div>`;
+  card.querySelector('#famSh').addEventListener('click', famShClick);
+  try{ await famUsersGet(); const j = await famCall('sh.list'); FAM.shA = j; famShPaint(); }
+  catch(e){ const b = document.getElementById('famShBody'); if(b) b.innerHTML = famErrHtml(e); }
+}
+function famShPaint(){
+  const body = document.getElementById('famShBody'), L = (FAM.shA && FAM.shA.sh) || []; if(!body) return;
+  const have = (e) => e.k === 'fm' ? !!fmCat(e.src) : e.k === 'qcm' ? !!getQcmSet(e.src) : !!tbGet(e.src);
+  body.innerHTML = L.length ? L.slice().sort((a, b) => (b.upd || 0) - (a.upd || 0)).map(e => `<div class="x-card fam-sha" data-id="${tbAttr(e.id)}">
+      <div class="fam-hwa-h"><span class="fam-hwr-ic" aria-hidden="true">${(FAM_SHK[e.k] || ['📤'])[0]}</span><span class="fam-hwr-t"><b>${famEsc(e.t)}</b><small>${famEsc(famWhoTxt(e.to))} · version ${e.v} du ${famEsc(new Date(e.upd || e.at).toLocaleDateString('fr-FR', { day:'numeric', month:'short' }))}${e.sz ? ' · ' + (e.sz > 1e6 ? (e.sz / 1e6).toFixed(1) + ' Mo' : Math.max(1, Math.round(e.sz / 1000)) + ' ko') : ''}</small></span></div>
+      <div class="x-row">${have(e) ? `<button type="button" class="x-btn sm" data-fams="push">↻ Envoyer la nouvelle version</button>` : `<small class="fam-miss">L’original n’est pas sur cet appareil</small>`}<button type="button" class="x-btn sm ghost" data-fams="who">👥 Pour qui</button><button type="button" class="x-btn sm ghost danger" data-fams="del">🗑 Arrêter</button></div></div>`).join('')
+    : `<div class="x-card fam-empty">Rien de partagé pour l’instant. « ➕ Partager un contenu », ou donne un devoir sur un cours, une série de QCM, un texte.</div>`;
+}
+async function famShClick(e){
+  const r = e.target.closest('[data-fam="retry"]'); if(r){ renderFamShares(); return; }
+  const b = e.target.closest('[data-fams]'); if(!b) return;
+  const a = b.dataset.fams, id = b.closest('[data-id]') ? b.closest('[data-id]').dataset.id : '', E = (FAM.shA && FAM.shA.sh || []).find(x => x.id === id);
+  if(a === 'new'){ famShDialog(null); return; }
+  if(!E) return;
+  if(a === 'who'){ famShDialog(E); return; }
+  if(a === 'push'){
+    b.disabled = true; b.innerHTML = '<span class="x-dots"><i></i><i></i><i></i></span>';
+    try{ const p = await famPackOf(E.k, E.src); const j = await famCall('sh.put', { sh:{ id:E.id, t:E.k === 'fm' ? fmCat(E.src).name : E.k === 'qcm' ? getQcmSet(E.src).title : tbGet(E.src).title, to:E.to, src:E.src }, p }, 120000); Object.assign(E, j.sh); famShPaint(); xToast('↻ Nouvelle version envoyée', 'Version ' + j.sh.v + ' : ' + famWhoTxt(E.to) + ' la reçoit à sa prochaine ouverture.', '📤'); }
+    catch(x){ b.disabled = false; b.textContent = '↻ Envoyer la nouvelle version'; xToast('⚠️ Pas envoyé', String(x.message || x), '⚠️'); }
+    return;
+  }
+  if(a === 'del'){
+    if(!b.classList.contains('warn')){ b.classList.add('warn'); b.textContent = 'Sûr ? Les copies et leurs devoirs partent'; return; }
+    try{ await famCall('sh.del', { id }); FAM.shA.sh = FAM.shA.sh.filter(x => x.id !== id); famShPaint(); xToast('🗑 Partage arrêté', 'Les copies disparaissent à la prochaine ouverture de l’appli.', '🗑'); }catch(x){ xToast('⚠️ Pas arrêté', String(x.message || x), '⚠️'); }
+  }
+}
+async function famShDialog(E, pre){
+  try{ await famUsersGet(); }catch(e){ xToast('⚠️ Les comptes', String(e.message || e), '⚠️'); return; }
+  pre = pre || {};
+  const k0 = E ? E.k : (pre.k || 'fm');
+  xSheet(`<div class="crs-sh-h"><span class="crs-sh-ic" style="--c:#0EA5E9">📤</span><div><b>${E ? 'Pour qui : ' + famEsc(E.t) : 'Partager un contenu'}</b><small>Une copie en lecture seule pour chaque compte choisi</small></div></div>
+    <div class="qv-ed fam-ed">${E ? '' : `<label>Quoi<select id="famShK">${Object.keys(FAM_SHK).map(k => `<option value="${k}"${k === k0 ? ' selected' : ''}>${FAM_SHK[k][0]} ${FAM_SHK[k][1]}</option>`).join('')}</select></label><label>Lequel<select id="famShSrc"></select></label>`}
+      ${famWhoHtml(E ? E.to : (pre.to || []))}<p class="ac-err" id="famShErr" role="alert"></p>
+      <div class="qv-acts"><button type="button" class="qcmj-btn pri" id="famShGo">✓ ${E ? 'Enregistrer' : 'Partager'}</button></div></div>`, (sh) => {
+    famWhoWire(sh);
+    const fill = () => { const k = sh.querySelector('#famShK').value, s = sh.querySelector('#famShSrc');
+      const L = k === 'fm' ? famMyFm().map(c => [c.id, c.icon + ' ' + c.name]) : k === 'qcm' ? famMyQcm().map(x => [x.id, x.title + ' (' + x.questions.length + ')']) : famMyTab().map(a => [a.id, a.title]);
+      s.innerHTML = L.map(([id, t]) => `<option value="${tbAttr(id)}"${id === pre.src ? ' selected' : ''}>${famEsc(t)}</option>`).join('') || '<option value="">(rien à partager)</option>'; };
+    if(!E){ sh.querySelector('#famShK').addEventListener('change', fill); fill(); }
+    sh.querySelector('#famShGo').addEventListener('click', async (ev) => {
+      const btn = ev.target, err = sh.querySelector('#famShErr'), to = famWhoRead(sh);
+      if(!to.length){ err.textContent = '⚠️ Choisis au moins un compte.'; return; }
+      btn.disabled = true; btn.innerHTML = '<span class="x-dots"><i></i><i></i><i></i></span>';
+      try{
+        if(E){ const j = await famCall('sh.put', { sh:{ id:E.id, to } }); Object.assign(E, j.sh); }
+        else { const k = sh.querySelector('#famShK').value, src = sh.querySelector('#famShSrc').value; if(!src) throw new Error('choisis le contenu'); const p = await famPackOf(k, src);
+          const t = k === 'fm' ? fmCat(src).name : k === 'qcm' ? getQcmSet(src).title : tbGet(src).title;
+          const L = (await famCall('sh.list')).sh, old = L.find(x => x.k === k && x.src === src);
+          const j = await famCall('sh.put', { sh:{ id:old ? old.id : '', k, t, to, src }, p }, 120000); FAM.shA = { sh:L.filter(x => x.id !== j.sh.id).concat([j.sh]) }; }
+        xSheetClose(); xToast('📤 Partagé', famWhoTxt(to) + ' le reçoit à sa prochaine ouverture de l’appli.', '📤');
+        if(document.getElementById('famSh')){ const j2 = await famCall('sh.list'); FAM.shA = j2; famShPaint(); }
+      }catch(x){ err.textContent = '⚠️ ' + String(x.message || x); btn.disabled = false; btn.textContent = '✓ ' + (E ? 'Enregistrer' : 'Partager'); }
+    });
+  });
+}
+
+/* =====================================================================================================
+   🔗 LES BRANCHEMENTS : accueil, menus, Formation / QCM / Tablette (badges « partagé »), fin de QCM…
+   ===================================================================================================== */
+function famBadge(meta){ return meta ? `<div class="fam-shb" role="note">📥 Partagé par <b>${famEsc(meta.byName || 'l’administrateur')}</b> · lecture seule · mis à jour tout seul</div>` : ''; }
+(function famHooks(){
+  try{ const h0 = xHomeCards; xHomeCards = function(){ let mine = ''; try{ mine = famHomeCards() + (typeof rvjHomeCard === 'function' ? rvjHomeCard() : '') + (typeof cplHomeCard === 'function' ? cplHomeCard() : ''); }catch(e){} return (mine ? `<div class="v74-cards">${mine}</div>` : '') + h0.apply(this, arguments); }; }catch(e){}
+  document.addEventListener('click', (e) => {
+    const c = e.target.closest && e.target.closest('.v74-cards'); if(!c) return;
+    if(famHwClick(e)) return;
+    const b = e.target.closest('[data-fam]'); if(!b) return;
+    if(b.dataset.fam === 'hwpage') renderFamHw(); else if(b.dataset.fam === 'dash') renderFamDash();
+  });
+  // 🎓 une catégorie reçue : le badge, et pas de quoi la modifier ; 📤 (administrateur) partager la sienne
+  try{
+    const c0 = renderFmCat;
+    renderFmCat = function(kid){
+      const r = c0.apply(this, arguments);
+      try{
+        const c = fmCat(kid), root = document.getElementById('fmRoot'); if(!c || !root) return r;
+        const head = root.querySelector('.fm-chead');
+        if(c.sh){ root.classList.add('fm-shared'); if(head) head.insertAdjacentHTML('afterend', famBadge(c.sh)); }
+        else if(acIsAdmin() && famAvail() && head) { head.insertAdjacentHTML('afterend', `<div class="x-row fam-shrow"><button type="button" class="x-btn sm" data-famshare="fm" data-src="${tbAttr(c.id)}">📤 Partager ce cours</button><button type="button" class="x-btn sm ghost" data-famgive="fm" data-src="${tbAttr(c.id)}">📌 En faire un devoir</button></div>`); }
+      }catch(e){}
+      return r;
+    };
+    const l0 = renderFmLesson;
+    renderFmLesson = function(kid){ const r = l0.apply(this, arguments); try{ const c = fmCat(kid), root = document.getElementById('fmRoot'); if(c && c.sh && root) root.classList.add('fm-shared'); }catch(e){} return r; };
+  }catch(e){}
+  try{
+    const q0 = renderQcmSetManage;
+    renderQcmSetManage = function(sid){
+      const r = q0.apply(this, arguments);
+      try{
+        const s = getQcmSet(sid), top = document.querySelector('.qcmj-set .qv-set-top'); if(!s || !top) return r;
+        if(s.sh){ document.querySelector('.qcmj-set').classList.add('qv-shared'); top.insertAdjacentHTML('afterend', famBadge(s.sh)); }
+        else if(acIsAdmin() && famAvail()) top.insertAdjacentHTML('afterend', `<div class="x-row fam-shrow"><button type="button" class="x-btn sm" data-famshare="qcm" data-src="${tbAttr(s.id)}">📤 Partager cette série</button><button type="button" class="x-btn sm ghost" data-famgive="qcm" data-src="${tbAttr(s.id)}">📌 En faire un devoir</button></div>`);
+      }catch(e){}
+      return r;
+    };
+  }catch(e){}
+  document.addEventListener('click', (e) => {
+    const s = e.target.closest && e.target.closest('[data-famshare], [data-famgive]'); if(!s) return;
+    const k = s.dataset.famshare || s.dataset.famgive, src = s.dataset.src;
+    if(!src) return;
+    if(s.dataset.famshare) famShDialog(null, { k, src });
+    else famHwDialog(null, { k, src });
+  });
+  // 📝 fin d'une séance de QCM, quiz de la Formation : le devoir est-il fait ?
+  try{ const f0 = finishQcmPractice; finishQcmPractice = function(){ const r = f0.apply(this, arguments); setTimeout(() => famHwCheck(), 300); return r; }; }catch(e){}
+  try{ const r0 = fmRecordQ; fmRecordQ = function(){ const r = r0.apply(this, arguments); clearTimeout(FAM.fqT); FAM.fqT = setTimeout(() => famHwCheck(), 1500); return r; }; }catch(e){}
+  try{ const d0 = fmSetDone; fmSetDone = function(){ const r = d0.apply(this, arguments); setTimeout(() => famHwCheck(), 300); return r; }; }catch(e){}
+  try{ const s0 = recordDailyStats; recordDailyStats = function(sec, passed90, xp, mode){ const r = s0.apply(this, arguments); try{ if(passed90 && GAME_MODES.includes(mode) && !window.__reviewSession) famVbAdd(); }catch(e){} FAM.dirty = true; setTimeout(() => famHwCheck(), 300); return r; }; }catch(e){}
+  // 🔐 la session : après la connexion (et ses données), puis toutes les 30 min avec la vérification
+  try{ const p0 = acPullAfter; acPullAfter = async function(){ const r = await p0.apply(this, arguments); FAM.at = 0; FAM.sent = {}; setTimeout(() => { famSync(true); famReport(true); }, 800); return r; }; }catch(e){}
+  try{ const f0 = acRefresh; acRefresh = async function(){ const r = await f0.apply(this, arguments); setTimeout(() => { famSync(false); famReport(false); }, 1500); return r; }; }catch(e){}
+  try{ const o0 = acLogout; acLogout = function(){ try{ famReport(true); }catch(e){} return o0.apply(this, arguments); }; }catch(e){}
+  // ⏱️ le temps : un geste = quelqu'un est là ; toutes les 15 s, on compte
+  ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => { try{ document.addEventListener(ev, () => { FAMT.act = Date.now(); }, { passive:true, capture:true }); }catch(e){} });
+  FAMT.act = Date.now();
+  if(!FAM.tick) FAM.tick = setInterval(famTick, 15000);
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden' && FAM.dirty) famReport(true, true); });
+  // les menus, la recherche, le renard
+  try{
+    XGO.famille = () => renderFamDash(); XGO.devoirs = () => renderFamHw(); XGO.partages = () => renderFamShares();
+    [['famille', '👨‍👩‍👧', 'Le tableau de bord de la famille (administrateur)', 'famille tableau de bord enfants suivi temps semaine qui a appris decroche alerte'],
+     ['devoirs', '📌', 'Les devoirs', 'devoirs devoir mission tache faire leçon qcm date donner'],
+     ['partages', '📤', 'Les contenus partagés (administrateur)', 'partager partage cours qcm texte envoyer comptes lecture seule']].forEach(t => { if(!XF_TOOLS.some(x => x[0] === t[0])) XF_TOOLS.push(t); });
+  }catch(e){}
+  setTimeout(() => { if(acSess()){ famSync(false); famReport(false); } }, 20000);
+})();
+
+/* ============ 📱 1.0.74 : LES APPAREILS ET LES CLÉS D'ACCÈS (Comptes.gs version 5) ============
+   • 📱 Mes appareils : là où le compte est connecté (téléphone, PC…), « vu » le…, et « Déconnecter » (un téléphone
+     perdu : il devra retrouver le mot de passe). L'administrateur voit et déconnecte les appareils de chaque compte.
+   • 👆 Les clés d'accès (passkeys) : se connecter avec son empreinte, son visage ou le code de l'appareil, sans
+     mot de passe. L'appareil garde la clé secrète ; Comptes.gs garde la clé publique et vérifie chaque signature.
+   (Fonctions et « var » seulement : ce module est chargé tard.) */
+var ACX = { dev:null, u:'' };
+function acxOld(e){ return /Action inconnue/.test(String((e && e.message) || e)); }
+function acxOldHtml(){
+  return `<div class="x-card md-old"><b>📱 Encore une petite étape</b><p class="x-p">Pour voir les appareils et utiliser les clés d’accès, ton Google Apps Script doit avoir <b>Comptes.gs version 5</b> (celui livré avec la 1.0.74).</p>
+    <ol class="ac-how"><li>Ouvre ton projet Apps Script, puis le fichier <b>Comptes</b>.</li><li>Remplace tout son contenu par le nouveau <b>Comptes.gs</b>, puis 💾.</li><li>Déployer › Gérer les déploiements › ✏️ › Version : « Nouvelle version » › Déployer.</li></ol></div>`;
+}
+function acxIcon(d){ d = String(d || ''); return /Android|iOS/i.test(d) ? '📱' : /Windows|Mac|Linux/i.test(d) ? '💻' : '🖥️'; }
+function acxWhen(t){ if(!t) return '—'; const d = xDay(t), today = xDay(); if(d === today) return 'aujourd’hui'; if(d === xDayShift(today, -1)) return 'hier'; return 'le ' + new Date(t).toLocaleDateString('fr-FR', { day:'numeric', month:'short', year:'numeric' }); }
+async function renderAcDevices(u){
+  u = String(u || '');
+  const card = xScreen(), s = acSess();
+  if(!s){ acRenderAccount(); return; }
+  const other = !!u && u !== s.u;
+  if(other && !acIsAdmin()){ acRenderAccount(); return; }
+  card.innerHTML = `<div class="x-page ac-page acx-page" id="acxDev" data-u="${tbAttr(other ? u : '')}">${xHead('📱 Les appareils', other ? 'Ses appareils' : 'Mes appareils', other ? 'Là où ce compte est connecté. « Déconnecter » : cet appareil devra retrouver le mot de passe.' : 'Là où ton compte est connecté. Un téléphone perdu ? Déconnecte-le : il devra retrouver ton mot de passe.')}<div id="acxBody">${aiWait('Je regarde où le compte est connecté…')}</div></div>`;
+  card.querySelector('#acxDev').addEventListener('click', acxClick);
+  ACX.u = other ? u : '';
+  await acxLoad();
+}
+async function acxLoad(){
+  const body = document.getElementById('acxBody'); if(!body) return;
+  try{ const j = await acAdmin('devices', ACX.u ? { u:ACX.u } : {}); ACX.dev = j; acxPaint(); }
+  catch(e){ body.innerHTML = acxOld(e) ? acxOldHtml() : `<div class="x-card">⚠️ ${xEsc(e.message || e)}</div>`; }
+}
+function acxPaint(){
+  const body = document.getElementById('acxBody'), J = ACX.dev; if(!body || !J) return;
+  const other = !!ACX.u, L = J.devices || [], P = J.pk || [];
+  try{ const h = document.querySelector('#acxDev .x-head h2'); if(h && other) h.textContent = 'Les appareils de ' + (J.name || ACX.u); }catch(e){}
+  const row = (d) => `<div class="acx-d${d.cur ? ' cur' : ''}" data-id="${tbAttr(d.id)}"><span class="acx-ic" aria-hidden="true">${acxIcon(d.d)}</span>
+      <span class="acx-t"><b>${xEsc(d.d || 'Un appareil')}${d.cur ? ' <i class="acx-me">cet appareil</i>' : ''}</b><small>connecté ${acxWhen(d.at)} · vu ${acxWhen(d.t)}${d.how === 'pk' ? ' · 👆 avec une clé d’accès' : ''}</small></span>
+      <button type="button" class="x-btn sm ghost${d.cur && !other ? '' : ' danger'}" data-acx="out">${d.cur && !other ? '🚪 Me déconnecter' : 'Déconnecter'}</button></div>`;
+  body.innerHTML = `<div class="x-card acx-list">${L.map(row).join('') || '<p class="x-p">Connecté nulle part pour l’instant.</p>'}</div>
+    ${L.filter(d => !d.cur).length > (other ? 0 : 0) && !other && L.length > 1 ? `<div class="x-row"><button type="button" class="x-btn ghost" data-acx="others">Déconnecter tous les autres appareils</button></div>` : ''}
+    ${other && L.length ? `<div class="x-row"><button type="button" class="x-btn ghost danger" data-acx="all">Déconnecter de partout</button></div>` : ''}
+    <h3 class="x-h3">👆 ${other ? 'Ses clés d’accès' : 'Mes clés d’accès'} <span class="ac-n">${P.length}</span></h3>
+    <div class="x-card acx-pk">${P.map(k => `<div class="acx-d" data-pk="${tbAttr(k.id)}"><span class="acx-ic" aria-hidden="true">🔑</span><span class="acx-t"><b>${xEsc(k.d || 'Une clé d’accès')}</b><small>ajoutée ${acxWhen(k.at)}${k.t ? ' · utilisée ' + acxWhen(k.t) : ''}${k.kt === 'rs' ? ' · RSA' : ''}</small></span><button type="button" class="x-mini" data-acx="pkdel" aria-label="Supprimer cette clé d’accès">🗑</button></div>`).join('') || `<p class="x-p">${other ? 'Aucune.' : 'Aucune pour l’instant : avec une clé d’accès, tu te connectes avec ton empreinte, ton visage ou le code de ton téléphone.'}</p>`}
+      ${!other ? (apkSupported() ? `<button type="button" class="x-btn pri" data-acx="pkadd">➕ Ajouter une clé d’accès sur cet appareil</button>` : `<p class="x-p ac-small">Ce navigateur ne sait pas créer de clé d’accès (il faut le site en https, ou un navigateur plus récent).</p>`) : ''}</div>
+    <p class="x-p ac-small">🔒 La clé secrète ne quitte jamais l’appareil ; ton Apps Script garde seulement la clé publique et vérifie chaque connexion.</p>`;
+}
+async function acxClick(e){
+  const b = e.target.closest('[data-acx]'); if(!b) return;
+  const a = b.dataset.acx, row = b.closest('[data-id]'), pk = b.closest('[data-pk]');
+  const ask = (txt) => { if(b.classList.contains('warn')) return true; b.classList.add('warn'); b.textContent = txt || 'Sûr ? Touche encore'; return false; };
+  try{
+    if(a === 'out'){
+      const d = (ACX.dev.devices || []).find(x => x.id === row.dataset.id);
+      if(d && d.cur && !ACX.u){ acLogout(false); return; }
+      if(!ask()) return;
+      const j = await acAdmin('revoke', Object.assign({ id:row.dataset.id }, ACX.u ? { u:ACX.u } : {}));
+      if(j.self){ acSessionLost('👋 Cet appareil est déconnecté.'); return; }
+      xToast('📱 Appareil déconnecté', 'Il devra retrouver le mot de passe.', '📱'); await acxLoad();
+    } else if(a === 'others'){ if(!ask()) return; const j = await acAdmin('revoke', { id:'others' }); xToast('📱 Les autres appareils sont déconnectés', j.n + ' appareil' + (j.n > 1 ? 's' : ''), '📱'); await acxLoad(); }
+    else if(a === 'all'){ if(!ask('Sûr ? Partout ?')) return; await acAdmin('revoke', { u:ACX.u, id:'all' }); xToast('📱 Déconnecté de partout', '', '📱'); await acxLoad(); }
+    else if(a === 'pkdel'){ if(!ask('Sûr ?')) return; const j = await acAdmin('pk.del', Object.assign({ id:pk.dataset.pk }, ACX.u ? { u:ACX.u } : {})); ACX.dev.pk = j.pk; if(!ACX.u && !j.pk.length) xDevSet('apk', null); acxPaint(); xToast('🔑 Clé d’accès supprimée', '', '🔑'); }
+    else if(a === 'pkadd'){
+      b.disabled = true; b.innerHTML = '<span class="x-dots"><i></i><i></i><i></i></span> Ton appareil te demande ton empreinte…';
+      try{ const j = await apkEnroll(); ACX.dev.pk = j.pk; acxPaint(); xToast('👆 Clé d’accès ajoutée', 'La prochaine fois : « Avec mon empreinte ou mon visage ».', '👆'); try{ playCorrectSound(); }catch(x){} }
+      catch(x){ b.disabled = false; b.textContent = '➕ Ajouter une clé d’accès sur cet appareil'; xToast('⚠️ Pas de clé d’accès', apkErr(x), '⚠️'); }
+    }
+  }catch(x){ xToast('⚠️ Impossible', acxOld(x) ? 'Mets à jour Comptes.gs (version 5).' : String(x.message || x), '⚠️'); b.disabled = false; }
+}
+
+/* ---------- 👆 les clés d'accès (WebAuthn) ---------- */
+function apkSupported(){ try{ return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create && window.isSecureContext && location.hostname); }catch(e){ return false; } }
+function apkB64(buf){ const b = new Uint8Array(buf); let s = ''; for(let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function apkBuf(s){ s = String(s || '').replace(/-/g, '+').replace(/_/g, '/'); while(s.length % 4) s += '='; const bin = atob(s), u = new Uint8Array(bin.length); for(let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; }
+function apkErr(e){
+  const n = e && e.name, m = String((e && e.message) || e || '');
+  if(n === 'NotAllowedError') return 'Annulé, ou le délai est passé (ou pas de clé d’accès pour ce site sur cet appareil).';
+  if(n === 'InvalidStateError') return 'Cet appareil a déjà une clé d’accès pour ton compte.';
+  if(n === 'SecurityError') return 'Le site doit être ouvert en https (l’adresse habituelle de l’appli).';
+  if(n === 'NotSupportedError') return 'Cet appareil ne sait pas faire de clé d’accès.';
+  if(/Action inconnue/.test(m)) return 'Mets à jour Comptes.gs (version 5) dans ton Apps Script.';
+  return m.replace(/^./, (c) => c.toUpperCase());
+}
+async function apkEnroll(){
+  if(!apkSupported()) throw new Error('ce navigateur ne sait pas créer de clé d’accès');
+  const o = await acAdmin('pk.opts', {});
+  const cred = await navigator.credentials.create({ publicKey:{
+    rp:{ id:location.hostname, name:'AllInOneVision' },
+    user:{ id:apkBuf(o.uid), name:o.name, displayName:o.display },
+    challenge:apkBuf(o.ch),
+    pubKeyCredParams:[{ type:'public-key', alg:-7 }, { type:'public-key', alg:-257 }],
+    authenticatorSelection:{ residentKey:'required', requireResidentKey:true, userVerification:'required' },
+    excludeCredentials:(o.ex || []).map(id => ({ type:'public-key', id:apkBuf(id) })),
+    timeout:90000, attestation:'none' } });
+  if(!cred) throw new Error('annulé');
+  const j = await acAdmin('pk.add', { id:cred.id, cd:apkB64(cred.response.clientDataJSON), ao:apkB64(cred.response.attestationObject), d:acDevName() });
+  const s = acSess() || {};
+  xDevSet('apk', { u:s.u, n:s.n, srv:getSyncUrl(), at:Date.now() });
+  return j;
+}
+async function apkLogin(){
+  if(!apkSupported()) throw new Error('ce navigateur ne sait pas utiliser les clés d’accès');
+  const c = await acCall('pk.chal', {});
+  if(!c.ok){ const e = new Error(c.error || 'connexion impossible'); e.code = c.code || ''; throw e; }
+  const as = await navigator.credentials.get({ publicKey:{ challenge:apkBuf(c.ch), rpId:location.hostname, userVerification:'required', timeout:90000 } });
+  if(!as) throw new Error('annulé');
+  const r = as.response;
+  const j = await acCall('pk.login', { id:as.id, cd:apkB64(r.clientDataJSON), ad:apkB64(r.authenticatorData), sig:apkB64(r.signature), device:acDevName() });
+  if(!j.ok){ const e = new Error(j.error || 'connexion impossible'); e.code = j.code || ''; throw e; }
+  try{ xDevSet('authLast', (j.user && j.user.n) || ''); }catch(e){}
+  await acOnSession(j, (j.user && j.user.n) || '', false);
+  return j;
+}
+/* l'écran d'accès : le bouton « 👆 », et la connexion */
+function apkGateHtml(){
+  const st = acSt() || {};
+  if(!apkSupported() || st.pk === 0 || (st.v && st.v < 5)) return '';
+  const mine = xDev('apk', null), here = mine && mine.srv === getSyncUrl();
+  return `<div class="ac-pk${here ? ' here' : ''}"><span class="ac-or">${here ? '' : 'ou'}</span><button type="button" class="ac-btn ${here ? '' : 'ghost'}" data-ac="pk">👆 Avec mon empreinte ou mon visage</button>${here ? `<small>Clé d’accès de <b>${xEsc(mine.n || '')}</b> sur cet appareil</small>` : ''}</div>`;
+}
+async function apkGateLogin(btn){
+  const box = document.getElementById('acCard'), err = box && box.querySelector('.ac-err');
+  const say = (m) => { if(err){ err.className = 'ac-err'; err.textContent = m; } else xToast('⚠️', m, '⚠️'); };
+  if(btn){ btn.disabled = true; btn.dataset.t = btn.innerHTML; btn.innerHTML = '<span class="x-dots"><i></i><i></i><i></i></span>'; }
+  try{
+    await apkLogin();
+    if(AC.me && AC.me.mc){ acGateShow('must'); return; }
+    acDone();
+  }catch(e){
+    if(e.code === 'pending'){ acGateShow('pending'); return; }
+    say('⚠️ ' + apkErr(e));
+  }finally{ if(btn && btn.isConnected){ btn.disabled = false; btn.innerHTML = btn.dataset.t || '👆 Avec mon empreinte ou mon visage'; } }
+}
+/* Mon compte : la carte « Mes appareils et mes clés d'accès » */
+function acxMineHtml(){
+  const st = acSt() || {}, mine = xDev('apk', null), here = mine && mine.srv === getSyncUrl() && mine.u === (acSess() || {}).u;
+  return `<div class="x-card acx-mine"><b>📱 Mes appareils et 👆 mes clés d’accès</b>
+    <p class="x-p">${here ? '👆 Cet appareil a une clé d’accès : à la prochaine connexion, ton empreinte ou ton visage suffisent.' : 'Vois où ton compte est connecté, déconnecte un téléphone perdu, et connecte-toi avec ton empreinte ou ton visage.'}</p>
+    <div class="x-row"><button type="button" class="x-btn sm" data-acx2="devs">📱 Mes appareils</button>${!here && apkSupported() && st.pk !== 0 ? `<button type="button" class="x-btn sm pri" data-acx2="pk">👆 Activer l’empreinte ici</button>` : ''}</div></div>`;
+}
+(function acxHooks(){
+  try{
+    const g0 = acGatePaint;
+    acGatePaint = function(mode){
+      const r = g0.apply(this, arguments);
+      try{ if(mode === 'login'){ const box = document.getElementById('acCard'), f = box && box.querySelector('form[data-acf="login"]'); const h = apkGateHtml(); if(f && h){ const mine = xDev('apk', null); if(mine && mine.srv === getSyncUrl()) f.insertAdjacentHTML('beforebegin', h); else f.insertAdjacentHTML('afterend', h); } } }catch(e){}
+      return r;
+    };
+    const c0 = acClick;
+    acClick = function(e){
+      const b = e.target.closest && e.target.closest('[data-ac="pk"]');
+      if(b){ AC.msg = ''; apkGateLogin(b); return; }
+      return c0.apply(this, arguments);
+    };
+  }catch(e){}
+  try{
+    const a0 = acRenderAccount;
+    acRenderAccount = function(){
+      const r = a0.apply(this, arguments);
+      try{
+        const page = document.querySelector('.ac-page'), pw = page && page.querySelector('.ac-pwbox');
+        if(acSess() && pw && !page.querySelector('.acx-mine')){
+          pw.insertAdjacentHTML('beforebegin', acxMineHtml());
+          page.querySelector('.acx-mine').addEventListener('click', async (e) => {
+            const b = e.target.closest('[data-acx2]'); if(!b) return;
+            if(b.dataset.acx2 === 'devs'){ renderAcDevices(''); return; }
+            b.disabled = true; b.innerHTML = '<span class="x-dots"><i></i><i></i><i></i></span>';
+            try{ await apkEnroll(); xToast('👆 Clé d’accès ajoutée', 'La prochaine fois : « Avec mon empreinte ou mon visage ».', '👆'); try{ playCorrectSound(); }catch(x){} acRenderAccount(); }
+            catch(x){ b.disabled = false; b.textContent = '👆 Activer l’empreinte ici'; xToast('⚠️ Pas de clé d’accès', apkErr(x), '⚠️'); }
+          });
+        }
+      }catch(e){}
+      return r;
+    };
+  }catch(e){}
+  // la console des comptes : « 📱 » sur chaque compte actif (administrateur)
+  try{
+    const p0 = acAdmPaint;
+    acAdmPaint = function(){
+      const r = p0.apply(this, arguments);
+      try{
+        if(acIsAdmin()) document.querySelectorAll('#acAdmBody .ac-u.st-active').forEach(el => {
+          const a = el.querySelector('.ac-u-a'); if(!a || a.querySelector('[data-acx-dev]')) return;
+          a.insertAdjacentHTML('beforeend', `<button type="button" class="x-btn sm ghost" data-acx-dev="${tbAttr(el.dataset.u)}" title="Ses appareils et ses clés d’accès" aria-label="Les appareils de ${tbAttr(el.dataset.n || el.dataset.u)}">📱</button>`);
+        });
+      }catch(e){}
+      return r;
+    };
+  }catch(e){}
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-acx-dev]'); if(b){ e.stopPropagation(); renderAcDevices(b.dataset.acxDev); } }, true);
+})();
+
+/* ============ 🧠 1.0.74 : LA RÉVISION ESPACÉE PARTOUT, ET 🎯 LE PLAN DE CERTIFICATION ============
+   • La Formation : une question ratée revient le lendemain (J+1), puis à J+3, puis à J+7 ; réussie trois fois de suite
+     à la bonne date, elle est acquise. (QcmVISION avait déjà sa révision du jour : elle est sur l'accueil aussi.)
+   • L'accueil : « 🧠 Mes révisions du jour » — les mots, les questions de la Formation, les questions de QcmVISION.
+   • QcmVISION : « 📅 Mon plan » pour chaque objectif (une date d'examen) — le compte à rebours, la séance du jour,
+     la préparation domaine par domaine (le plus faible d'abord), le programme des 7 jours, la courbe « prêt à ».
+   (Fonctions et « var » seulement : ce module est chargé tard.) */
+var RVJ_DAYS = [1, 3, 7];
+function rvjDay0(t){ const d = t ? new Date(t) : new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); }
+function rvjEnd(){ return rvjDay0() + 864e5 - 1; }
+/* une question de la Formation est-elle à revoir aujourd'hui ? (les erreurs d'avant la 1.0.74 aussi) */
+function rvjFmDue(s, end){ if(!s) return false; if(s.due != null) return s.due <= (end || rvjEnd()); return s.last === 0 && s.bx == null; }
+function rvjFmCount(c){
+  const P = fmProg(c.id).q, end = rvjEnd(); let n = 0;
+  fmAllLessons(c).forEach(x => { const a = fmQzGet(x.l.id); if(Array.isArray(a)) a.forEach(q => { if(rvjFmDue(P[q.id], end)) n++; }); });
+  return n;
+}
+var RVJ = { at:0, val:null, day:'' };
+function rvjFmAll(){
+  if(RVJ.val && Date.now() - RVJ.at < 60000 && RVJ.day === xDay() && RVJ.u === fmUid()) return RVJ.val;      // (l'accueil se redessine souvent : une minute de mémoire)
+  const out = []; try{ fmLoad().forEach(c => { const n = rvjFmCount(c); if(n) out.push({ c, n }); }); }catch(e){}
+  RVJ.val = out.sort((a, b) => b.n - a.n); RVJ.at = Date.now(); RVJ.day = xDay(); RVJ.u = fmUid();
+  return RVJ.val;
+}
+(function rvjHooks(){
+  // ✅ / ❌ dans un quiz de la Formation : la prochaine date de la question
+  try{
+    const r0 = fmRecordQ;
+    fmRecordQ = function(q, ok){
+      let kid = '', prev = null;
+      try{ kid = q._k || fmLidCat(q._l); if(kid){ const s0 = fmProg(kid).q[q.id]; prev = s0 ? { due:s0.due, bx:s0.bx, last:s0.last } : null; } }catch(e){}
+      const res = r0.apply(this, arguments);
+      try{
+        if(!kid) return res;
+        const P = fmProg(kid), s = P.q[q.id]; if(!s) return res;
+        const inRev = !!prev && (prev.due != null || (prev.last === 0 && prev.bx == null));   // (une erreur d'avant la 1.0.74 aussi)
+        if(!ok){ s.bx = 0; s.due = rvjDay0() + RVJ_DAYS[0] * 864e5; }
+        else if(inRev && (prev.due == null || Date.now() >= prev.due - 6 * 3600e3)){                // réussie à la bonne date : la boîte suivante
+          s.bx = (prev.bx || 0) + 1;
+          if(s.bx >= RVJ_DAYS.length){ s.bx = RVJ_DAYS.length; delete s.due; } else s.due = rvjDay0() + RVJ_DAYS[s.bx] * 864e5;
+        }
+        fmProgSave(kid, true);
+      }catch(e){}
+      RVJ.val = null;
+      return res;
+    };
+    const s0 = fmSave; fmSave = function(){ RVJ.val = null; return s0.apply(this, arguments); };
+    const p0 = fmProgSave; fmProgSave = function(){ RVJ.val = null; return p0.apply(this, arguments); };
+  }catch(e){}
+  // « s|catégorie » : la révision du jour d'un cours
+  try{
+    const g0 = fmGather;
+    fmGather = function(spec){
+      const S = fmSpec(spec);
+      if(S.t !== 's') return g0.apply(this, arguments);
+      const c = fmCat(S.k); if(!c) return null;
+      const base = g0('k|' + S.k); if(!base) return null;
+      const P = fmProg(c.id).q, end = rvjEnd(), qs = [];
+      fmAllLessons(c).forEach(x => { const a = fmQzGet(x.l.id); if(Array.isArray(a)) a.forEach(q => { if(rvjFmDue(P[q.id], end)) qs.push(Object.assign(q, { _l:x.l.id, _k:c.id })); }); });
+      return { c, title:'🧠 Révision du jour · ' + c.name, back:['renderFmCat', c.id], qs:qs.slice(0, 30), pools:base.pools };
+    };
+  }catch(e){}
+  // la page d'un cours : « 🧠 À revoir aujourd'hui »
+  try{
+    const c0 = renderFmCat;
+    renderFmCat = function(kid){
+      const r = c0.apply(this, arguments);
+      try{ const c = fmCat(kid), acts = document.querySelector('#fmRoot.fm-catpage .fm-acts'); if(c && acts){ const n = rvjFmCount(c); if(n) acts.insertAdjacentHTML('afterbegin', `<button type="button" class="x-btn pri rvj-fm" data-rvj-fm="${tbAttr(c.id)}">🧠 À revoir aujourd’hui (${n})</button>`); } }catch(e){}
+      return r;
+    };
+  }catch(e){}
+  document.addEventListener('click', (e) => {
+    const f = e.target.closest && e.target.closest('[data-rvj-fm]'); if(f){ renderFmQuiz('s|' + f.dataset.rvjFm); return; }
+    const b = e.target.closest && e.target.closest('[data-rvj]'); if(!b) return;
+    const a = b.dataset.rvj;
+    if(a === 'mots'){ if(appMode !== 'vocab'){ appMode = 'vocab'; try{ saveAppMode('vocab'); }catch(x){} } startSRSReview(); }
+    else if(a === 'fm') renderFmQuiz('s|' + b.dataset.k);
+    else if(a === 'qcm'){ const due = qvDueKeys(qvLive()); if(!due.length) return; appMode = 'qcm'; try{ saveAppMode('qcm'); }catch(x){} startQcmPractice({ keys:qvPriority(due), mode:'train', label:QV_MODES.review, review:true, back:['renderBlockSelect'] }); }
+  });
+})();
+/* 🏠 l'accueil : mes révisions du jour (les modules activés seulement) */
+function rvjHomeCard(){
+  const L = [];
+  try{ if(mdOn('vocab')){ const n = getSRSDueWords().length; if(n) L.push(`<div class="rvj-r"><span aria-hidden="true">📚</span><span><b>${n} mot${n > 1 ? 's' : ''}</b><small>Le vocabulaire</small></span><button type="button" class="x-btn sm pri" data-rvj="mots" aria-label="Réviser les mots">▶</button></div>`); } }catch(e){}
+  try{ if(mdOn('formation')){ const F = rvjFmAll(); F.slice(0, 2).forEach(x => L.push(`<div class="rvj-r"><span aria-hidden="true">${xEsc(x.c.icon || '🎓')}</span><span><b>${x.n} question${x.n > 1 ? 's' : ''}</b><small>La Formation · ${xEsc(x.c.name)}</small></span><button type="button" class="x-btn sm pri" data-rvj="fm" data-k="${tbAttr(x.c.id)}" aria-label="Réviser ${tbAttr(x.c.name)}">▶</button></div>`)); } }catch(e){}
+  try{ if(mdOn('qcm')){ const n = qvDueKeys(qvLive()).length; if(n) L.push(`<div class="rvj-r"><span aria-hidden="true">📝</span><span><b>${n} question${n > 1 ? 's' : ''}</b><small>QcmVISION</small></span><button type="button" class="x-btn sm pri" data-rvj="qcm" aria-label="Réviser les QCM">▶</button></div>`); } }catch(e){}
+  if(!L.length) return '';
+  return `<div class="x-card rvj-hc" id="rvjHc"><div class="fam-hc-h"><b>🧠 Mes révisions du jour</b><small>ce que j’ai raté revient à J+1, J+3, J+7</small></div>${L.join('')}</div>`;
+}
+
+/* =====================================================================================================
+   🎯 LE PLAN DE CERTIFICATION (les objectifs de QcmVISION)
+   ===================================================================================================== */
+function cplGoal(id){ try{ return qv().goals.find(g => g.id === id) || null; }catch(e){ return null; } }
+function cplHist(id){ const h = xGet('cpl.h.' + id, {}); return h && typeof h === 'object' ? h : {}; }
+function cplSnap(g, I){ try{ if(!I.rd) return; const h = cplHist(g.id), d = xDay(); if(h[d] === I.rd.v) return; h[d] = I.rd.v; const ks = Object.keys(h).sort(); if(ks.length > 120) ks.slice(0, ks.length - 120).forEach(k => delete h[k]); xSet('cpl.h.' + g.id, h); }catch(e){} }
+/* domaine par domaine : combien de questions, acquises, vues, réussite récente, poids à l'examen */
+function cplDomains(sets){
+  const M = new Map();
+  sets.forEach(s => {
+    const W = (s.exam && s.exam.w) || {}, sw = Object.values(W).reduce((a, b) => a + (+b || 0), 0);
+    s.questions.forEach(q => {
+      const k = q.domain || '(sans domaine)', e = M.get(k) || { name:k, n:0, mast:0, seen:0, ok:0, tries:0, w:0, keys:[], left:[] };
+      e.n++; const st = qvSt(s, q), key = qvKey(s.id, q.id); e.keys.push(key);
+      if(st){ e.seen++; e.ok += st.ok || 0; e.tries += st.n || 0; }
+      if(qvMastered(s, q)) e.mast++; else e.left.push(key);
+      if(sw && q.domain && W[q.domain]) e.w = Math.max(e.w, Math.round(100 * (+W[q.domain] || 0) / sw));
+      M.set(k, e);
+    });
+  });
+  return [...M.values()].map(e => Object.assign(e, { pm:qvPct(e.mast, e.n), pv:qvPct(e.seen, e.n), acc:e.tries ? qvPct(e.ok, e.tries) : null, score:Math.round(0.7 * qvPct(e.mast, e.n) + 0.3 * (e.tries ? qvPct(e.ok, e.tries) : 0)) }))
+    .sort((a, b) => a.score - b.score || b.w - a.w);
+}
+function cplSpark(h){
+  const ks = Object.keys(h).sort().slice(-30); if(ks.length < 2) return '';
+  const W = 280, H = 60, v = ks.map(k => +h[k] || 0), x = (i) => Math.round(i * (W - 8) / (ks.length - 1)) + 4, y = (n) => Math.round(H - 6 - n * (H - 12) / 100);
+  return `<svg class="cpl-spark" viewBox="0 0 ${W} ${H}" role="img" aria-label="Prêt à, ces derniers jours : ${v.join(', ')} %"><line x1="4" x2="${W - 4}" y1="${y(80)}" y2="${y(80)}" class="cpl-80"/><polyline points="${v.map((n, i) => x(i) + ',' + y(n)).join(' ')}" class="cpl-line"/>${v.map((n, i) => i === v.length - 1 ? `<circle cx="${x(i)}" cy="${y(n)}" r="4" class="cpl-dot"/>` : '').join('')}</svg>`;
+}
+function cplWeek(g, I){
+  const out = [], end = g.date;
+  for(let i = 0; i < 7; i++){
+    const d = xDayShift(xDay(), i); if(d > end) break;
+    const left = Math.round((new Date(end + 'T12:00') - new Date(d + 'T12:00')) / 864e5);
+    let what = `${I.per} questions (la séance du jour)`, ic = '📝';
+    if(left === 0){ what = 'Jour J : relis tes erreurs, pas de nouvelles questions'; ic = '🏁'; }
+    else if(left === 1){ what = 'Révision légère : tes erreurs, puis repos'; ic = '😌'; }
+    else if(left === 3 || new Date(d + 'T12:00').getDay() === 0){ what = 'Examen blanc, puis tes erreurs'; ic = '🎓'; }
+    out.push({ d, ic, what, today:i === 0 });
+  }
+  return out;
+}
+function renderCertPlan(id){
+  const g = cplGoal(id); if(!g){ try{ renderQcmHome(); }catch(e){} return; }
+  const card = xScreen(), I = qvGoalInfo(g), D = cplDomains(I.sets), weak = D.filter(d => d.left.length).slice(0, 2);
+  cplSnap(g, I);
+  const sc = g.sid ? (getQcmSet(g.sid) || {}).title : g.rid ? (qvRubric(g.rid) || {}).name : 'Tous mes QCM', one = I.sets.length === 1 ? I.sets[0] : null;
+  card.innerHTML = `<div class="x-page cpl-page" id="cplPage" data-id="${tbAttr(g.id)}">${xHead('🎯 Mon plan', qvEsc(g.title), qvEsc(sc || '') + ' · examen le ' + qvEsc(xDateFr(g.date, { weekday:'long', day:'numeric', month:'long' })))}
+    <div class="cpl-top"><div class="cpl-j${I.over ? ' over' : ''}"><b>${I.over ? '🏁' : I.days ? 'J-' + I.days : 'Jour J'}</b><small>${I.over ? 'examen passé' : I.days ? 'jour' + (I.days > 1 ? 's' : '') + ' avant l’examen' : 'c’est aujourd’hui !'}</small></div>${qvGauge(I.rd)}</div>
+    ${I.over ? '' : `<div class="x-card cpl-today"><b>📅 Aujourd’hui</b><div class="qv-today-bar"><i style="width:${Math.min(100, qvPct(I.done, I.per))}%"></i></div><small>${I.done} / ${I.per} questions · encore ${I.left.length} question${I.left.length > 1 ? 's' : ''} à acquérir</small>
+      <div class="x-row"><button type="button" class="x-btn pri" data-cpl="go" ${I.keys.length ? '' : 'disabled'}>▶ Séance du jour</button>${weak[0] ? `<button type="button" class="x-btn" data-cpl="weak">🎯 Séance ciblée : ${qvEsc(weak[0].name)}</button>` : ''}${one ? `<button type="button" class="x-btn" data-cpl="exam">🎓 Examen blanc</button>` : ''}</div></div>`}
+    <div class="x-card cpl-doms"><b>📊 Prêt, domaine par domaine</b><small>Le plus faible d’abord · acquis = réussi plusieurs fois à la bonne date</small>
+      ${D.map(d => `<div class="cpl-d${weak.includes(d) ? ' weak' : ''}"><span class="cpl-dn">${weak.includes(d) ? '⚠️ ' : ''}${qvEsc(d.name)}${d.w ? ` <i>${d.w} % de l’examen</i>` : ''}</span>
+        <span class="cpl-db" role="progressbar" aria-valuenow="${d.pm}" aria-valuemin="0" aria-valuemax="100" aria-label="${tbAttr(d.name)} : ${d.pm} % acquis"><i class="m" style="width:${d.pm}%"></i><i class="v" style="width:${Math.max(0, d.pv - d.pm)}%"></i></span>
+        <span class="cpl-dv"><b>${d.pm} %</b><small>${d.mast}/${d.n}${d.acc != null ? ' · ' + d.acc + ' % justes' : ''}</small></span></div>`).join('')}
+      <p class="x-p ac-small"><i class="cpl-k m"></i> acquises · <i class="cpl-k v"></i> vues, pas encore acquises</p></div>
+    ${I.over ? '' : `<div class="x-card cpl-week"><b>🗓️ Les 7 prochains jours</b>${cplWeek(g, I).map(w => `<div class="cpl-w${w.today ? ' today' : ''}"><span class="cpl-wd">${qvEsc(xDateFr(w.d, { weekday:'short', day:'numeric' }))}</span><span aria-hidden="true">${w.ic}</span><span>${qvEsc(w.what)}</span></div>`).join('')}</div>`}
+    <div class="x-card cpl-hist"><b>📈 « Prêt à », jour après jour</b>${cplSpark(cplHist(g.id)) || '<p class="x-p">La courbe se dessine dès demain (un point par jour où tu ouvres ton plan ou ta séance).</p>'}</div>
+    <div class="x-row"><button type="button" class="x-btn ghost" data-cpl="edit">✏️ Changer la date ou le nom</button></div></div>`;
+  card.querySelector('#cplPage').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-cpl]'); if(!b) return;
+    const a = b.dataset.cpl;
+    if(a === 'go'){ startQcmPractice({ keys:I.keys, mode:'train', prio:true, limit:Math.max(1, I.per - I.done) || I.per, label:'🎯 ' + g.title, back:['renderCertPlan', g.id] }); }
+    else if(a === 'weak' && weak[0]){ startQcmPractice({ keys:weak[0].left.length ? weak[0].left : weak[0].keys, mode:'train', prio:true, limit:15, label:'🎯 ' + weak[0].name, back:['renderCertPlan', g.id] }); }
+    else if(a === 'exam' && one){ const E = qvExamCfg(one); startQcmPractice({ sids:[one.id], mode:'exam', n:E.n, minutes:E.min || Math.round(E.n * 1.5), weights:E.w, pass:E.pass, label:'🎓 Examen blanc', back:['renderCertPlan', g.id] }); }
+    else if(a === 'edit') qvGoalDialog(g);
+  });
+}
+/* 🏠 l'accueil : l'objectif le plus proche */
+function cplHomeCard(){
+  try{
+    if(!mdOn('qcm')) return '';
+    const G = qv().goals.filter(g => g.date >= xDay()).sort((a, b) => a.date < b.date ? -1 : 1), g = G[0]; if(!g) return '';
+    const I = qvGoalInfo(g); cplSnap(g, I);
+    return `<div class="x-card cpl-hc" id="cplHc"><div class="fam-hc-h"><b>🎯 ${qvEsc(g.title)}</b><small>${I.days ? 'J-' + I.days : 'Jour J'}${I.rd ? ' · prêt à ' + I.rd.v + ' %' : ''}</small><button type="button" class="x-mini" data-cplh="plan" data-id="${tbAttr(g.id)}">Mon plan ›</button></div>
+      <div class="qv-today-bar"><i style="width:${Math.min(100, qvPct(I.done, I.per))}%"></i></div><div class="cpl-hc-r"><small>Aujourd’hui : ${I.done} / ${I.per} questions</small><button type="button" class="x-btn sm pri" data-cplh="go" data-id="${tbAttr(g.id)}">▶ Séance du jour</button></div></div>`;
+  }catch(e){ return ''; }
+}
+(function cplHooks(){
+  try{
+    const c0 = qvGoalCard;
+    qvGoalCard = function(g){ const h = c0.apply(this, arguments); return h.replace(/(<div class="qv-goal-a">)/, `$1<button type="button" class="qv-link" data-cplh="plan" data-id="${tbAttr(g.id)}">📅 Mon plan</button>`); };
+  }catch(e){}
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-cplh]'); if(!b) return;
+    e.stopPropagation();
+    if(b.dataset.cplh === 'plan'){ appMode = 'qcm'; try{ saveAppMode('qcm'); }catch(x){} renderCertPlan(b.dataset.id); }
+    else { const g = cplGoal(b.dataset.id); if(!g) return; appMode = 'qcm'; try{ saveAppMode('qcm'); }catch(x){} qvGoalAct('go', g.id); }
+  }, true);
+})();
+
+/* ============ 🎧 1.0.74 : LES DICTÉES — le renard lit, tu écris ============
+   En français ou en arabe : des phrases de l'appli (les exemples des mots, les dialogues des leçons d'arabe, tes textes
+   de la Tablette) ou ton propre texte. « 🔊 » pour réécouter, « 🐢 » plus lentement, « 💡 » le début de chaque mot.
+   La correction : chaque mot en couleur (juste, presque — un accent, une hamza —, faux, oublié, en trop).
+   En arabe, les voyelles (harakât) ne comptent pas, sauf si tu le choisis.
+   (Fonctions et « var » seulement : ce module est chargé tard.) */
+var DCT = { run:null };
+var DCT_LV = { 1:['Facile', 2, 7], 2:['Moyen', 6, 12], 3:['Difficile', 10, 40] };
+function dctCfg(){ return Object.assign({ lang:'fr', lv:1, src:'mots', har:0, n:5, txt:'' }, xGet('dictee.cfg', {}) || {}); }
+function dctCfgSet(p){ const c = Object.assign(dctCfg(), p || {}); xSet('dictee.cfg', c); return c; }
+function dctHist(){ const h = xGet('dictee.h', []); return Array.isArray(h) ? h : []; }
+function dctCountDay(d){ return dctHist().filter(x => xDay(x.at) === d).length; }
+/* ---------- les mots d'une phrase, et leurs formes « souples » ---------- */
+var DCT_HAR = /[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g;
+function dctToks(s){ return String(s || '').replace(/[’ʼ‘`]/g, "'").match(/[\p{L}\p{M}\p{N}]+(?:['-][\p{L}\p{M}\p{N}]+)*'?/gu) || []; }
+function dctStrict(t, lang, har){ t = String(t).toLowerCase().replace(/[’ʼ‘`]/g, "'"); if(lang === 'ar' && !har) t = t.replace(DCT_HAR, ''); return t.normalize('NFC'); }
+function dctLoose(t, lang){
+  t = String(t).toLowerCase().replace(/[’ʼ‘`']/g, '');
+  if(lang === 'ar') return t.replace(DCT_HAR, '').replace(/[إأآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ء/g, '');
+  return t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').replace(/æ/g, 'ae');
+}
+function dctLev(a, b){ if(a === b) return 0; const m = a.length, n = b.length; if(!m || !n) return m + n; let p = Array.from({ length:n + 1 }, (_, j) => j); for(let i = 1; i <= m; i++){ const c = [i]; for(let j = 1; j <= n; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); p = c; } return p[n]; }
+/* aligner ce qui était dit (A) et ce qui est écrit (B) : juste, presque, faux, oublié, en trop */
+function dctAlign(said, typed, lang, har){
+  const A = dctToks(said), B = dctToks(typed), m = A.length, n = B.length;
+  const la = A.map(t => dctLoose(t, lang)), lb = B.map(t => dctLoose(t, lang));
+  const sub = (i, j) => { if(la[i] === lb[j]) return 0; const d = dctLev(la[i], lb[j]); return d <= Math.max(1, Math.floor(la[i].length / 4)) ? 0.6 : 1.2; };
+  const D = Array.from({ length:m + 1 }, () => new Array(n + 1).fill(0));
+  for(let i = 0; i <= m; i++) D[i][0] = i; for(let j = 0; j <= n; j++) D[0][j] = j;
+  for(let i = 1; i <= m; i++) for(let j = 1; j <= n; j++) D[i][j] = Math.min(D[i - 1][j] + 1, D[i][j - 1] + 1, D[i - 1][j - 1] + sub(i - 1, j - 1));
+  const ops = []; let i = m, j = n;
+  while(i > 0 || j > 0){
+    if(i > 0 && j > 0 && Math.abs(D[i][j] - (D[i - 1][j - 1] + sub(i - 1, j - 1))) < 1e-9){
+      const a = A[i - 1], b = B[j - 1];
+      const k = dctStrict(a, lang, har) === dctStrict(b, lang, har) ? 'ok' : la[i - 1] === lb[j - 1] ? 'near' : 'bad';
+      ops.push({ k, a, b }); i--; j--;
+    } else if(i > 0 && Math.abs(D[i][j] - (D[i - 1][j] + 1)) < 1e-9){ ops.push({ k:'miss', a:A[i - 1] }); i--; }
+    else { ops.push({ k:'extra', b:B[j - 1] }); j--; }
+  }
+  ops.reverse();
+  const ok = ops.filter(o => o.k === 'ok').length, near = ops.filter(o => o.k === 'near').length, extra = ops.filter(o => o.k === 'extra').length;
+  const pct = m ? Math.round(100 * (ok + 0.5 * near) / (m + extra)) : 0;
+  return { ops, pct, ok, near, n:m, bad:ops.filter(o => o.k === 'bad' || o.k === 'miss').length + extra };
+}
+function dctWhy(o, lang){
+  if(o.k !== 'near') return '';
+  if(lang === 'ar') return /[إأآٱؤئء]/.test(o.a + o.b) ? 'la hamza' : /[ةه]/.test(o.a + o.b) ? 'tā’ marbūṭa' : /[ىي]/.test(o.a + o.b) ? 'yā’ / alif maqṣūra' : 'les voyelles';
+  return 'un accent';
+}
+function dctOpsHtml(R, lang){
+  return R.ops.map(o => o.k === 'ok' ? `<span class="dct-t ok">${xEsc(o.a)}</span>`
+    : o.k === 'near' ? `<span class="dct-t near" title="Presque : ${tbAttr(dctWhy(o, lang))}">${xEsc(o.b)}<em>${xEsc(o.a)}</em></span>`
+    : o.k === 'bad' ? `<span class="dct-t bad"><s>${xEsc(o.b)}</s><em>${xEsc(o.a)}</em></span>`
+    : o.k === 'miss' ? `<span class="dct-t miss" title="Oublié"><em>${xEsc(o.a)}</em></span>`
+    : `<span class="dct-t extra" title="En trop"><s>${xEsc(o.b)}</s></span>`).join(' ');
+}
+/* ---------- les phrases ---------- */
+function dctSentences(text){ return String(text || '').replace(/\s+/g, ' ').split(/(?<=[.!?…؟۔])\s+/).map(s => s.trim()).filter(s => s.length > 1); }
+function dctPool(c){
+  const lv = DCT_LV[c.lv] || DCT_LV[1], fit = (s) => { const n = dctToks(s).length; return n >= lv[1] && n <= lv[2]; }, out = new Set();
+  const add = (s) => { s = String(s || '').replace(/\s+/g, ' ').trim(); if(s && fit(s)) out.add(s); };
+  try{
+    if(c.src === 'moi') dctSentences(c.txt).forEach(s => out.add(s));
+    else if(c.lang === 'fr'){
+      if(c.src === 'tab') tbLoad().slice(0, 40).forEach(a => { if(!/[\u0600-\u06FF]/.test(String(a.text || '').slice(0, 400))) dctSentences(a.text).forEach(add); });
+      else (typeof WORDS !== 'undefined' ? WORDS : DEFAULT_WORDS).forEach(w => { if(w && w.ex && w.fr) add(String(w.ex).replace(/~/g, w.fr)); });
+      if(!out.size && c.lv === 1) (typeof WORDS !== 'undefined' ? WORDS : DEFAULT_WORDS).forEach(w => { if(w && w.ex && w.fr) out.add(String(w.ex).replace(/~/g, w.fr)); });
+    } else {
+      if(c.src === 'tab') tbLoad().slice(0, 40).forEach(a => { if(/[\u0600-\u06FF]/.test(String(a.text || '').slice(0, 400))) dctSentences(a.text).forEach(add); });
+      else if(c.src === 'mots'){ const lv0 = c.lv; (typeof WORDS !== 'undefined' ? WORDS : DEFAULT_WORDS).forEach(w => { const s = w && w.ar ? String(w.ar).trim() : ''; const n = dctToks(s).length; if(s && (lv0 === 1 ? n === 1 : lv0 === 2 ? n >= 2 && n <= 4 : n >= 3)) out.add(s); }); }
+      else Object.keys(typeof ALL_LESSONS !== 'undefined' ? ALL_LESSONS : {}).forEach(k => (ALL_LESSONS[k].dialogue || []).forEach(d => { if(d && d.ar) add(String(d.ar).replace(/\.\.\.|…/g, ' ').replace(/\s+/g, ' ').trim()); }));
+    }
+  }catch(e){ console.warn('dictée', e); }
+  return [...out];
+}
+/* ---------- l'écran ---------- */
+function renderDictee(lang){
+  const card = xScreen();
+  const c = dctCfgSet(lang === 'fr' || lang === 'ar' ? { lang } : {});
+  if(DCT.run && !DCT.run.over && document.getElementById('dctPage')){ dctDraw(); return; }
+  DCT.run = null;
+  const ch = (k, v, t, on) => `<button type="button" class="mode-chip${on ? ' active' : ''}" data-dctc="${k}" data-v="${v}" aria-pressed="${!!on}">${t}</button>`;
+  const srcs = c.lang === 'fr' ? [['mots', '📚 Les phrases des mots'], ['tab', '📰 Mes textes (Tablette)'], ['moi', '✍️ Mon texte']] : [['mots', '📚 Les mots en arabe'], ['lecon', '☀️ Les dialogues des leçons'], ['tab', '📰 Mes textes arabes'], ['moi', '✍️ Mon texte']];
+  if(!srcs.some(s => s[0] === c.src)) c.src = 'mots';
+  const H = dctHist().slice(-30), best = H.length ? Math.max(...H.map(x => x.pct)) : null, today = dctCountDay(xDay());
+  card.innerHTML = `<div class="x-page dct-page" id="dctPage">${xHead('🎧 Les dictées', 'Le renard lit, tu écris', 'Écoute la phrase, écris-la, puis « ✓ Corriger » : chaque mot se colore.')}
+    <div class="x-card"><b>🌍 La langue</b><div class="x-chips">${ch('lang', 'fr', '🇫🇷 Français', c.lang === 'fr')}${ch('lang', 'ar', '🇸🇦 العربية', c.lang === 'ar')}</div>
+      <b>📶 Le niveau</b><div class="x-chips">${Object.keys(DCT_LV).map(k => ch('lv', k, DCT_LV[k][0], +c.lv === +k)).join('')}</div>
+      <b>📖 Les phrases</b><div class="x-chips">${srcs.map(([k, t]) => ch('src', k, t, c.src === k)).join('')}</div>
+      ${c.src === 'moi' ? `<label class="dct-my"><span>Ton texte (une phrase par ligne, ou un paragraphe)</span><textarea id="dctTxt" rows="4" dir="${c.lang === 'ar' ? 'rtl' : 'ltr'}" lang="${c.lang}" placeholder="${c.lang === 'ar' ? 'اُكْتُبْ نَصَّكَ هُنَا…' : 'Colle ou écris ton texte ici…'}">${xEsc(c.txt || '')}</textarea></label>` : ''}
+      ${c.lang === 'ar' ? `<label class="x-set"><span><b>Les voyelles (harakât) comptent</b><small>Sinon, seules les lettres comptent</small></span><input type="checkbox" class="x-sw" id="dctHar"${c.har ? ' checked' : ''}></label>` : ''}
+      <b>🔢 Combien de phrases</b><div class="x-chips">${[3, 5, 10].map(n => ch('n', n, String(n), +c.n === n)).join('')}</div>
+      <div class="x-row"><button type="button" class="x-btn pri" data-dct="start">▶ Commencer la dictée</button></div></div>
+    ${H.length ? `<div class="x-card dct-h"><b>📈 Mes dictées</b><p class="x-p">${today ? `Aujourd’hui : ${today} dictée${today > 1 ? 's' : ''} · ` : ''}meilleur score ${best} % · ${dctHist().length} en tout</p><div class="dct-hl">${H.slice(-8).reverse().map(x => `<span class="dct-hi${x.pct >= 90 ? ' ok' : x.pct >= 60 ? ' mid' : ''}">${x.lang === 'ar' ? '🇸🇦' : '🇫🇷'} ${x.pct} %<small>${xEsc(xDateFr(xDay(x.at), { day:'numeric', month:'short' }))}</small></span>`).join('')}</div></div>` : ''}
+  </div>`;
+  const root = card.querySelector('#dctPage');
+  root.addEventListener('click', dctClick);
+  root.addEventListener('change', (e) => { if(e.target.id === 'dctHar') dctCfgSet({ har:e.target.checked ? 1 : 0 }); });
+  root.addEventListener('input', (e) => { if(e.target.id === 'dctTxt') dctCfgSet({ txt:e.target.value.slice(0, 20000) }); });
+}
+function dctClick(e){
+  const c = e.target.closest('[data-dctc]');
+  if(c){ const k = c.dataset.dctc, v = k === 'lang' || k === 'src' ? c.dataset.v : +c.dataset.v; const p = { [k]:v }; if(k === 'lang') p.src = 'mots'; dctCfgSet(p); DCT.run = null; renderDictee(); return; }
+  const b = e.target.closest('[data-dct]'); if(!b) return;
+  const a = b.dataset.dct, R = DCT.run;
+  if(a === 'start'){ dctStart(); return; }
+  if(!R) return;
+  if(a === 'play') dctSay(false);
+  else if(a === 'slow') dctSay(true);
+  else if(a === 'hint'){ R.hint = true; const h = document.getElementById('dctHint'); if(h){ h.hidden = false; h.textContent = dctToks(R.items[R.i].s).map(t => t.slice(0, R.lang === 'ar' ? 1 : 2) + '…').join(' '); } }
+  else if(a === 'check') dctCheck();
+  else if(a === 'next'){ if(R.i < R.items.length - 1){ R.i++; R.done = false; R.hint = false; dctDraw(); setTimeout(() => dctSay(false), 350); } else dctEnd(); }
+  else if(a === 'redo'){ const bad = R.items.filter(x => x.r && x.r.pct < 100); dctStart(bad.map(x => x.s)); }
+  else if(a === 'again'){ DCT.run = null; renderDictee(); }
+}
+function dctStart(list){
+  const c = dctCfg();
+  let pool = list && list.length ? list : dctPool(c);
+  if(!pool.length){ xToast('Pas de phrase', c.src === 'moi' ? 'Écris d’abord ton texte.' : c.src === 'tab' ? 'Pas de texte qui convient dans ta Tablette : essaie un autre niveau.' : 'Essaie un autre niveau.', '🎧'); return; }
+  pool = list && list.length ? pool : shuffle(pool.slice()).slice(0, c.n || 5);
+  DCT.run = { lang:c.lang, har:!!c.har, items:pool.map(s => ({ s, typed:'', r:null })), i:0, t0:Date.now(), done:false, src:c.src };
+  dctDraw();
+  setTimeout(() => dctSay(false), 400);
+}
+function dctSay(slow){
+  const R = DCT.run; if(!R) return;
+  const it = R.items[R.i]; if(!it) return;
+  try{ vvPrimeAudio(); }catch(e){}
+  const fox = document.querySelector('#dctPage .dct-fox'); if(fox) fox.classList.add('talk');
+  try{ speak(it.s, R.lang === 'ar' ? 'ar-SA' : 'fr-FR', () => { if(fox) fox.classList.remove('talk'); }, slow ? 0.65 : (R.lang === 'ar' ? 0.85 : 0.92)); }catch(e){ if(fox) fox.classList.remove('talk'); }
+  R.plays = (R.plays || 0) + 1;
+}
+function dctDraw(){
+  const R = DCT.run, root = document.getElementById('dctPage'); if(!R || !root) return;
+  const it = R.items[R.i], ar = R.lang === 'ar';
+  root.innerHTML = `<div class="x-head"><div class="cat-tag">🎧 Dictée ${ar ? 'en arabe' : 'en français'}</div><h2>Phrase ${R.i + 1} / ${R.items.length}</h2></div>
+    <div class="dct-bar" aria-hidden="true"><i style="width:${Math.round(100 * R.i / R.items.length)}%"></i></div>
+    <div class="x-card dct-play"><div class="dct-fox" aria-hidden="true">🦊</div>
+      <div class="x-row center"><button type="button" class="x-btn pri" data-dct="play">🔊 Écouter</button><button type="button" class="x-btn" data-dct="slow">🐢 Plus lentement</button><button type="button" class="x-btn ghost" data-dct="hint"${R.done ? ' disabled' : ''}>💡 Un indice</button></div>
+      <p class="dct-hint" id="dctHint" hidden dir="${ar ? 'rtl' : 'ltr'}"></p>
+      <textarea id="dctIn" class="dct-in${ar ? ' ar' : ''}" rows="3" dir="${ar ? 'rtl' : 'ltr'}" lang="${R.lang}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Écris ce que tu entends" placeholder="${ar ? 'اُكْتُبْ مَا تَسْمَعُ…' : 'Écris ce que tu entends…'}"${R.done ? ' readonly' : ''}>${xEsc(it.typed || '')}</textarea>
+      <div id="dctRes">${it.r ? dctResHtml(it, R) : ''}</div>
+      <div class="x-row center">${R.done ? `<button type="button" class="x-btn pri" data-dct="next">${R.i < R.items.length - 1 ? 'Phrase suivante ›' : 'Voir mon score'}</button>` : `<button type="button" class="x-btn pri" data-dct="check">✓ Corriger</button>`}</div></div>`;
+  const ta = root.querySelector('#dctIn');
+  if(ta && !R.done){ ta.addEventListener('input', () => { it.typed = ta.value; }); ta.addEventListener('keydown', (e) => { if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); dctCheck(); } }); setTimeout(() => { try{ ta.focus({ preventScroll:true }); }catch(e){} }, 80); }
+}
+function dctResHtml(it, R){
+  const r = it.r, ar = R.lang === 'ar';
+  return `<div class="dct-res" dir="${ar ? 'rtl' : 'ltr'}" lang="${R.lang}">${dctOpsHtml(r, R.lang)}</div>
+    <div class="dct-sc ${r.pct >= 90 ? 'ok' : r.pct >= 60 ? 'mid' : 'ko'}"><b>${r.pct} %</b> ${r.pct === 100 ? 'Parfait ! 🎉' : r.pct >= 90 ? 'Presque parfait' : r.pct >= 60 ? 'Pas mal !' : 'On réécoute ?'}${r.near ? ` · ${r.near} presque (accents, hamza…)` : ''}</div>
+    <p class="dct-good" dir="${ar ? 'rtl' : 'ltr'}" lang="${R.lang}">✓ ${xEsc(it.s)}</p>`;
+}
+function dctCheck(){
+  const R = DCT.run; if(!R || R.done) return;
+  const it = R.items[R.i], ta = document.getElementById('dctIn'); if(ta) it.typed = ta.value;
+  if(!String(it.typed || '').trim()){ if(ta) ta.focus(); return; }
+  it.r = dctAlign(it.s, it.typed, R.lang, R.har); R.done = true;
+  try{ it.r.pct >= 90 ? playCorrectSound() : playWrongSound(); }catch(e){}
+  try{ haptic(it.r.pct >= 90 ? 'success' : 'error'); }catch(e){}
+  dctDraw();
+}
+function dctEnd(){
+  const R = DCT.run, root = document.getElementById('dctPage'); if(!R || !root) return;
+  R.over = true;
+  const done = R.items.filter(x => x.r), pct = done.length ? Math.round(done.reduce((a, x) => a + x.r.pct, 0) / done.length) : 0, sec = Math.round((Date.now() - R.t0) / 1000);
+  const H = dctHist(); H.push({ at:Date.now(), lang:R.lang, n:done.length, pct, src:R.src, sec }); if(H.length > 300) H.splice(0, H.length - 300); xSet('dictee.h', H); try{ cloudAutoPush(); }catch(e){}
+  try{ recordDailyActivity(); }catch(e){}
+  try{ recordDailyStats(Math.min(sec, 900), pct >= 90, Math.round(pct / 10) * done.length, R.lang === 'fr' ? 'orthographe' : 'vocabulaire'); }catch(e){}
+  if(pct >= 90) try{ launchConfetti(); }catch(e){}
+  const bad = done.filter(x => x.r.pct < 100);
+  root.innerHTML = `<div class="x-head"><div class="cat-tag">🎧 Dictée terminée</div><h2>${pct} %</h2><p class="x-sub">${done.length} phrase${done.length > 1 ? 's' : ''} · ${sec >= 60 ? Math.floor(sec / 60) + ' min ' : ''}${sec % 60} s</p></div>
+    <div class="x-card dct-end">${done.map(x => `<div class="dct-er"><span class="dct-sc ${x.r.pct >= 90 ? 'ok' : x.r.pct >= 60 ? 'mid' : 'ko'}"><b>${x.r.pct} %</b></span><div class="dct-res" dir="${R.lang === 'ar' ? 'rtl' : 'ltr'}" lang="${R.lang}">${dctOpsHtml(x.r, R.lang)}</div></div>`).join('')}</div>
+    <div class="x-row center">${bad.length ? `<button type="button" class="x-btn pri" data-dct="redo">🔁 Refaire mes erreurs (${bad.length})</button>` : ''}<button type="button" class="x-btn" data-dct="again">🎧 Une autre dictée</button></div>`;
+  try{ if(typeof famHwCheck === 'function') setTimeout(famHwCheck, 300); }catch(e){}
+}
+(function dctBoot(){
+  try{
+    XGO.dictee = () => renderDictee();
+    if(!XF_TOOLS.some(x => x[0] === 'dictee')) XF_TOOLS.push(['dictee', '🎧', 'Les dictées (français, arabe)', 'dictee dictees ecouter ecrire orthographe arabe francais phrase renard lit']);
+    if(typeof VA_DEST !== 'undefined' && !VA_DEST.some(d => d.id === 'dictee')) VA_DEST.push({ id:'dictee', icon:'🎧', label:'Les dictées', ar:'الإملاء', words:['dictee', 'une dictee', 'les dictees', 'faire une dictee', 'الإملاء'], go:() => renderDictee(), say:'On fait une dictée ? Écoute bien, puis écris ! 🎧' });
+  }catch(e){}
+})();
+
+/* ============ ✍️ 1.0.74 : ÉCRIRE L'ARABE AU DOIGT ============
+   Les 28 lettres (seules, ou au début, au milieu, à la fin d'un mot) et des petits mots : tu traces par-dessus le modèle,
+   avec le doigt, la souris ou le stylet. « 👀 Montrer » : le modèle se dessine de droite à gauche. « ✓ J'ai fini » : l'appli
+   compare ton tracé au modèle (ce qui est couvert, ce qui dépasse) et donne 1 à 3 étoiles ; elle rappelle qu'en arabe
+   on écrit de droite à gauche et que les points se mettent à la fin. (Fonctions et « var » seulement : chargé tard.) */
+var ECR = { cur:null, strokes:[], drawing:null, t0:0, mode:'l', font:'' };
+/* [lettre, nom, nom en arabe, se lie à la suivante, son, points : nombre, « h » haut / « b » bas, horizontale] */
+var ECR_L = [
+  ['ا', 'alif', 'أَلِف', 0, 'â (long)', 0, '', 0], ['ب', 'bâ', 'بَاء', 1, 'b', 1, 'b', 1], ['ت', 'tâ', 'تَاء', 1, 't', 2, 'h', 1], ['ث', 'thâ', 'ثَاء', 1, 'th (anglais « think »)', 3, 'h', 1],
+  ['ج', 'jîm', 'جِيم', 1, 'j', 1, 'b', 0], ['ح', 'hâ', 'حَاء', 1, 'h soufflé', 0, '', 0], ['خ', 'khâ', 'خَاء', 1, 'kh (jota)', 1, 'h', 0], ['د', 'dâl', 'دَال', 0, 'd', 0, '', 0],
+  ['ذ', 'dhâl', 'ذَال', 0, 'dh (anglais « this »)', 1, 'h', 0], ['ر', 'râ', 'رَاء', 0, 'r roulé', 0, '', 0], ['ز', 'zây', 'زَاي', 0, 'z', 1, 'h', 0], ['س', 'sîn', 'سِين', 1, 's', 0, '', 1],
+  ['ش', 'chîn', 'شِين', 1, 'ch', 3, 'h', 1], ['ص', 'sâd', 'صَاد', 1, 's emphatique', 0, '', 1], ['ض', 'dâd', 'ضَاد', 1, 'd emphatique', 1, 'h', 1], ['ط', 'tâ', 'طَاء', 1, 't emphatique', 0, '', 0],
+  ['ظ', 'zâ', 'ظَاء', 1, 'dh emphatique', 1, 'h', 0], ['ع', '‘ayn', 'عَيْن', 1, '‘ (de la gorge)', 0, '', 0], ['غ', 'ghayn', 'غَيْن', 1, 'r grasseyé', 1, 'h', 0], ['ف', 'fâ', 'فَاء', 1, 'f', 1, 'h', 1],
+  ['ق', 'qâf', 'قَاف', 1, 'q (du fond de la gorge)', 2, 'h', 1], ['ك', 'kâf', 'كَاف', 1, 'k', 0, '', 1], ['ل', 'lâm', 'لَام', 1, 'l', 0, '', 0], ['م', 'mîm', 'مِيم', 1, 'm', 0, '', 0],
+  ['ن', 'noûn', 'نُون', 1, 'n', 1, 'h', 1], ['ه', 'hâ', 'هَاء', 1, 'h', 0, '', 0], ['و', 'wâw', 'وَاو', 0, 'w, ou', 0, '', 0], ['ي', 'yâ', 'يَاء', 1, 'y, î', 2, 'b', 1],
+];
+var ECR_W = [['باب', 'bâb', 'la porte'], ['بيت', 'bayt', 'la maison'], ['قلم', 'qalam', 'le stylo'], ['كتاب', 'kitâb', 'le livre'], ['شمس', 'chams', 'le soleil'], ['قمر', 'qamar', 'la lune'], ['ولد', 'walad', 'le garçon'], ['بنت', 'bint', 'la fille'], ['ماء', 'mâ’', 'l’eau'], ['نور', 'noûr', 'la lumière'], ['سلام', 'salâm', 'la paix'], ['حب', 'hubb', 'l’amour']];
+var ECR_FORMS = [['i', 'seule'], ['d', 'au début'], ['m', 'au milieu'], ['f', 'à la fin']];
+var ECR_ZWJ = '\u200D';
+function ecrGlyph(L, f){ const c = L[0], j = L[3]; if(f === 'd') return j ? c + ECR_ZWJ : c; if(f === 'm') return j ? ECR_ZWJ + c + ECR_ZWJ : ECR_ZWJ + c; if(f === 'f') return ECR_ZWJ + c; return c; }
+function ecrKey(it){ return it.w ? 'w:' + it.w : 'l:' + it.c + ':' + (it.f || 'i'); }
+function ecrScores(){ const s = xGet('ecr.s', {}); return s && typeof s === 'object' ? s : {}; }
+function ecrH(){ const h = xGet('ecr.h', []); return Array.isArray(h) ? h : []; }
+function ecrCountDay(d){ return ecrH().filter(x => xDay(x.at) === d && x.st >= 1).length; }
+function ecrDoneSince(t){ return ecrH().filter(x => x.at >= (t || 0) && x.st >= 2).length; }
+function ecrStars(n){ return '⭐'.repeat(n) + '<span class="ecr-st0">' + '☆'.repeat(Math.max(0, 3 - n)) + '</span>'; }
+function ecrFontLoad(){
+  if(!document.getElementById('ecrAmiri')){ const l = document.createElement('link'); l.rel = 'stylesheet'; l.id = 'ecrAmiri'; l.href = 'https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap'; document.head.appendChild(l); }
+  try{ return Promise.race([document.fonts.load('700 120px Amiri', 'بت'), new Promise(r => setTimeout(r, 1500))]); }catch(e){ return Promise.resolve(); }
+}
+function ecrFontCss(px){ return `700 ${px}px Amiri, 'Noto Naskh Arabic', 'IBM Plex Sans Arabic', 'Scheherazade New', serif`; }
+
+/* ---------- la liste ---------- */
+function renderEcriture(){
+  const card = xScreen(), S = ecrScores(), m = ECR.mode;
+  ecrFontLoad();
+  const tile = (it, label, sub) => { const s = S[ecrKey(it)], b = s ? s.b || 0 : 0; return `<button type="button" class="ecr-tile${b >= 3 ? ' gold' : b ? ' on' : ''}" data-ecr='${tbAttr(JSON.stringify(it))}' aria-label="${tbAttr(sub + ' : ' + b + ' étoile' + (b > 1 ? 's' : ''))}"><span class="ecr-g" lang="ar" dir="rtl">${xEsc(label)}</span><small>${xEsc(sub)}</small><span class="ecr-ts">${b ? '⭐'.repeat(b) : '·'}</span></button>`; };
+  const done = ECR_L.filter(L => (S['l:' + L[0] + ':i'] || {}).b >= 2).length;
+  let grid = '';
+  if(m === 'l') grid = ECR_L.map(L => tile({ c:L[0], f:'i' }, L[0], L[1])).join('');
+  else if(m === 'f') grid = ECR_L.map(L => `<div class="ecr-row"><b class="ecr-rn">${xEsc(L[1])}</b>${ECR_FORMS.map(([f, t]) => tile({ c:L[0], f }, ecrGlyph(L, f), t)).join('')}</div>`).join('');
+  else grid = ECR_W.map(([w, tr, fr]) => tile({ w }, w, tr + ' · ' + fr)).join('');
+  card.innerHTML = `<div class="x-page ecr-page" id="ecrPage">${xHead('✍️ Écrire l’arabe', 'Écrire l’arabe au doigt', 'Trace par-dessus le modèle, de droite à gauche ; les points à la fin. ' + done + ' lettre' + (done > 1 ? 's' : '') + ' sur 28 à 2 étoiles ou plus.')}
+    <div class="x-chips" role="tablist">${[['l', '🔤 Les lettres'], ['f', '🔗 Les 4 formes'], ['w', '📝 Des mots']].map(([k, t]) => `<button type="button" class="mode-chip${m === k ? ' active' : ''}" data-ecrm="${k}" role="tab" aria-selected="${m === k}">${t}</button>`).join('')}</div>
+    <div class="ecr-grid ${m === 'f' ? 'forms' : ''}" dir="rtl">${grid}</div></div>`;
+  card.querySelector('#ecrPage').addEventListener('click', (e) => {
+    const t = e.target.closest('[data-ecrm]'); if(t){ ECR.mode = t.dataset.ecrm; renderEcriture(); return; }
+    const b = e.target.closest('[data-ecr]'); if(b){ try{ ecrOpen(JSON.parse(b.dataset.ecr)); }catch(x){} }
+  });
+}
+/* ---------- tracer ---------- */
+function ecrItemInfo(it){
+  if(it.w){ const W = ECR_W.find(x => x[0] === it.w) || [it.w, '', '']; return { g:it.w, title:W[0], name:W[1], ar:W[0], sub:W[2], say:W[0], L:null }; }
+  const L = ECR_L.find(x => x[0] === it.c) || ECR_L[0], f = it.f || 'i', ft = (ECR_FORMS.find(x => x[0] === f) || ECR_FORMS[0])[1];
+  return { g:ecrGlyph(L, f), title:L[0], name:L[1], ar:L[2], sub:'Le son : ' + L[4] + (f !== 'i' ? ' · ' + ft : ''), say:L[2], L, f };
+}
+function ecrOpen(it){
+  const card = xScreen(), I = ecrItemInfo(it), L = I.L, best = (ecrScores()[ecrKey(it)] || {}).b || 0;
+  ECR.cur = it; ECR.strokes = []; ECR.t0 = Date.now();
+  const dots = L && L[5] ? `${L[5]} point${L[5] > 1 ? 's' : ''} ${L[6] === 'b' ? 'en dessous' : 'au-dessus'}` : '';
+  card.innerHTML = `<div class="x-page ecr-page ecr-trace" id="ecrPage"><div class="x-head"><div class="cat-tag">✍️ Écrire l’arabe</div><h2><span lang="ar" dir="rtl" class="ecr-h">${xEsc(I.ar)}</span> · ${xEsc(I.name)}</h2><p class="x-sub">${xEsc(I.sub)}${dots ? ' · ' + dots : ''} · meilleur : ${ecrStars(best)}</p></div>
+    <div class="ecr-cv-w"><canvas id="ecrCv" class="ecr-cv" aria-label="Trace la lettre ici avec ton doigt" role="img"></canvas><canvas id="ecrShow" class="ecr-cv ecr-show" aria-hidden="true"></canvas><span class="ecr-arrow" aria-hidden="true">←</span></div>
+    <div class="ecr-msg" id="ecrMsg" role="status" aria-live="polite">Trace par-dessus le modèle : de droite à gauche${dots ? ', les points à la fin' : ''}.</div>
+    <div class="x-row center"><button type="button" class="x-btn" data-ecra="show">👀 Montrer</button><button type="button" class="x-btn" data-ecra="say">🔊 Écouter</button><button type="button" class="x-btn ghost" data-ecra="clear">↺ Effacer</button><button type="button" class="x-btn pri" data-ecra="done">✓ J’ai fini</button></div>
+    <div class="x-row center"><button type="button" class="x-btn ghost" data-ecra="list">☰ Toutes les lettres</button><button type="button" class="x-btn ghost" data-ecra="next">Suivante ›</button></div></div>`;
+  const root = card.querySelector('#ecrPage'), cv = root.querySelector('#ecrCv');
+  ecrFontLoad().then(() => { ecrSize(); ecrDraw(); });
+  ecrSize(); ecrDraw();
+  ecrWire(cv);
+  root.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-ecra]'); if(!b) return;
+    const a = b.dataset.ecra;
+    if(a === 'show') ecrShow();
+    else if(a === 'say'){ try{ vvPrimeAudio(); }catch(x){} try{ speak(I.say, 'ar-SA', null, 0.8); }catch(x){} }
+    else if(a === 'clear'){ ECR.strokes = []; ecrDraw(); ecrMsg('Trace par-dessus le modèle : de droite à gauche.'); }
+    else if(a === 'done') ecrJudge();
+    else if(a === 'list') renderEcriture();
+    else if(a === 'next') ecrOpen(ecrNext(it));
+  });
+  setTimeout(() => ecrShow(), 500);
+}
+function ecrNext(it){
+  if(it.w){ const i = ECR_W.findIndex(x => x[0] === it.w); return { w:ECR_W[(i + 1) % ECR_W.length][0] }; }
+  if(ECR.mode === 'f' && it.f){ const fi = ECR_FORMS.findIndex(x => x[0] === it.f); if(fi < ECR_FORMS.length - 1) return { c:it.c, f:ECR_FORMS[fi + 1][0] }; const i = ECR_L.findIndex(x => x[0] === it.c); return { c:ECR_L[(i + 1) % ECR_L.length][0], f:'i' }; }
+  const i = ECR_L.findIndex(x => x[0] === it.c); return { c:ECR_L[(i + 1) % ECR_L.length][0], f:'i' };
+}
+function ecrMsg(t, cls){ const m = document.getElementById('ecrMsg'); if(m){ m.className = 'ecr-msg' + (cls ? ' ' + cls : ''); m.innerHTML = t; } }
+function ecrSize(){
+  const cv = document.getElementById('ecrCv'), sh = document.getElementById('ecrShow'); if(!cv) return;
+  const css = Math.round(cv.getBoundingClientRect().width) || 320, dpr = Math.min(2, window.devicePixelRatio || 1), px = Math.round(css * dpr);
+  [cv, sh].forEach(c => { if(c && c.width !== px){ c.width = px; c.height = px; } });
+  ECR.px = px; ECR.css = css;
+}
+/* le modèle, centré : la taille qui tient dans 76 % du carré */
+function ecrLayout(ctx, W, g){
+  let s = W * 0.62;
+  for(let k = 0; k < 2; k++){
+    ctx.font = ecrFontCss(s); const m = ctx.measureText(g);
+    const w = (m.actualBoundingBoxLeft || 0) + (m.actualBoundingBoxRight || m.width), h = (m.actualBoundingBoxAscent || s * 0.7) + (m.actualBoundingBoxDescent || s * 0.3);
+    const f = Math.min(W * 0.76 / Math.max(1, w), W * 0.76 / Math.max(1, h)); if(k === 0){ s = s * f; continue; }
+    return { s, x:(W - w) / 2 + (m.actualBoundingBoxLeft || 0), y:(W - h) / 2 + (m.actualBoundingBoxAscent || s * 0.7) };
+  }
+}
+function ecrGlyphDraw(ctx, W, g, how){
+  ctx.save(); ctx.direction = 'rtl'; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  const P = ecrLayout(ctx, W, g); ctx.font = ecrFontCss(P.s);
+  if(how === 'dil'){ ctx.lineJoin = 'round'; ctx.lineWidth = W * 0.07; ctx.strokeText(g, P.x, P.y); }
+  ctx.fillText(g, P.x, P.y); ctx.restore();
+}
+function ecrDraw(){
+  const cv = document.getElementById('ecrCv'), it = ECR.cur; if(!cv || !it) return;
+  const ctx = cv.getContext('2d'), W = cv.width, I = ecrItemInfo(it);
+  ctx.clearRect(0, 0, W, W);
+  ctx.save(); ctx.strokeStyle = 'rgba(120,120,160,.25)'; ctx.setLineDash([W * 0.02, W * 0.02]); ctx.lineWidth = Math.max(1, W * 0.004); ctx.beginPath(); ctx.moveTo(W * 0.06, W * 0.62); ctx.lineTo(W * 0.94, W * 0.62); ctx.stroke(); ctx.restore();
+  ctx.fillStyle = getComputedStyle(document.body).getPropertyValue('--ecr-model').trim() || 'rgba(124,58,237,.16)';
+  ecrGlyphDraw(ctx, W, I.g, 'fill');
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = W * 0.045; ctx.strokeStyle = getComputedStyle(document.body).getPropertyValue('--ecr-ink').trim() || '#E8590C';
+  ECR.strokes.forEach(st => { if(!st.length) return; ctx.beginPath(); ctx.moveTo(st[0][0], st[0][1]); if(st.length === 1) ctx.lineTo(st[0][0] + 0.1, st[0][1]); st.forEach(p => ctx.lineTo(p[0], p[1])); ctx.stroke(); });
+  ctx.restore();
+}
+function ecrWire(cv){
+  const pt = (e) => { const r = cv.getBoundingClientRect(), k = cv.width / r.width; return [(e.clientX - r.left) * k, (e.clientY - r.top) * k]; };
+  cv.addEventListener('pointerdown', (e) => { e.preventDefault(); try{ cv.setPointerCapture(e.pointerId); }catch(x){} ECR.drawing = [pt(e)]; ECR.strokes.push(ECR.drawing); ecrDraw(); });
+  cv.addEventListener('pointermove', (e) => { if(!ECR.drawing) return; e.preventDefault(); const p = pt(e), l = ECR.drawing[ECR.drawing.length - 1]; if(Math.hypot(p[0] - l[0], p[1] - l[1]) > cv.width * 0.004){ ECR.drawing.push(p); ecrDraw(); } });
+  const end = () => { ECR.drawing = null; };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('pointerleave', end);
+}
+/* 👀 le modèle se dessine de droite à gauche */
+function ecrShow(){
+  const sh = document.getElementById('ecrShow'), it = ECR.cur; if(!sh || !it) return;
+  ecrSize();
+  const ctx = sh.getContext('2d'), W = sh.width, g = ecrItemInfo(it).g, t0 = performance.now(), dur = 1500;
+  const ink = getComputedStyle(document.body).getPropertyValue('--ecr-show').trim() || 'rgba(124,58,237,.55)';
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / dur); ctx.clearRect(0, 0, W, W);
+    ctx.save(); ctx.beginPath(); ctx.rect(W * (1 - k), 0, W * k, W); ctx.clip(); ctx.fillStyle = ink; ecrGlyphDraw(ctx, W, g, 'fill'); ctx.restore();
+    if(k < 1 && document.getElementById('ecrShow') === sh) requestAnimationFrame(step); else setTimeout(() => { try{ ctx.clearRect(0, 0, W, W); }catch(e){} }, 700);
+  };
+  try{ if(document.body.classList.contains('rd-an')){ ctx.fillStyle = ink; ecrGlyphDraw(ctx, W, g, 'fill'); setTimeout(() => ctx.clearRect(0, 0, W, W), 1200); return; } }catch(e){}
+  requestAnimationFrame(step);
+}
+/* ✓ comparer le tracé au modèle, sur une petite grille */
+function ecrMask(W, N, fn){ const c = document.createElement('canvas'); c.width = N; c.height = N; const x = c.getContext('2d'); x.scale(N / W, N / W); x.fillStyle = '#000'; x.strokeStyle = '#000'; fn(x); const d = x.getImageData(0, 0, N, N).data, m = new Uint8Array(N * N); for(let i = 0; i < N * N; i++) m[i] = d[i * 4 + 3] > 60 ? 1 : 0; return m; }
+function ecrStrokesDraw(x, lw){ x.lineCap = 'round'; x.lineJoin = 'round'; x.lineWidth = lw; ECR.strokes.forEach(st => { if(!st.length) return; x.beginPath(); x.moveTo(st[0][0], st[0][1]); if(st.length === 1) x.lineTo(st[0][0] + 0.1, st[0][1]); st.forEach(p => x.lineTo(p[0], p[1])); x.stroke(); }); }
+function ecrScore(){
+  const cv = document.getElementById('ecrCv'); if(!cv) return null;
+  const W = cv.width, N = 96, g = ecrItemInfo(ECR.cur).g;
+  const G = ecrMask(W, N, x => ecrGlyphDraw(x, W, g, 'fill')), GD = ecrMask(W, N, x => ecrGlyphDraw(x, W, g, 'dil'));
+  const UT = ecrMask(W, N, x => ecrStrokesDraw(x, W * 0.11)), UN = ecrMask(W, N, x => ecrStrokesDraw(x, W * 0.04));
+  let g1 = 0, gc = 0, u1 = 0, uc = 0;
+  for(let i = 0; i < N * N; i++){ if(G[i]){ g1++; if(UT[i]) gc++; } if(UN[i]){ u1++; if(GD[i]) uc++; } }
+  const R = g1 ? gc / g1 : 0, P = u1 ? uc / u1 : 0, F = R + P ? 2 * R * P / (R + P) : 0;
+  return { R, P, F, st:F >= 0.74 ? 3 : F >= 0.6 ? 2 : F >= 0.45 ? 1 : 0 };
+}
+function ecrTips(){
+  const it = ECR.cur, L = it && !it.w ? ECR_L.find(x => x[0] === it.c) : null, W = (document.getElementById('ecrCv') || {}).width || 300, out = [];
+  const box = (st) => { let a = 1e9, b = -1e9, c = 1e9, d = -1e9; st.forEach(p => { a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[1]); d = Math.max(d, p[1]); }); return { w:b - a, h:d - c }; };
+  const S = ECR.strokes.filter(s => s.length), isDot = (s) => { const B = box(s); return Math.max(B.w, B.h) < W * 0.12; };
+  const big = S.filter(s => !isDot(s)), dots = S.filter(isDot);
+  if(L && L[7] && big.length){ const s = big.reduce((a, b) => box(b).w > box(a).w ? b : a); if(s[s.length - 1][0] > s[0][0] + W * 0.12) out.push('↩️ En arabe, on trace de <b>droite à gauche</b> : commence à droite.'); }
+  if(L && L[5]){
+    const lastBig = S.lastIndexOf(big[big.length - 1]), firstDot = S.findIndex(isDot);
+    if(firstDot >= 0 && lastBig > firstDot) out.push('🔴 Les points se mettent <b>à la fin</b>, après le corps de la lettre.');
+    if(dots.length < L[5]) out.push(`🔴 N’oublie pas ${L[5] > 1 ? 'les ' + L[5] + ' points' : 'le point'} ${L[6] === 'b' ? 'en dessous' : 'au-dessus'}.`);
+  }
+  return out;
+}
+function ecrJudge(){
+  if(!ECR.strokes.some(s => s.length)){ ecrMsg('✋ Trace d’abord la lettre avec ton doigt.'); return; }
+  const r = ecrScore(); if(!r) return;
+  const it = ECR.cur, k = ecrKey(it), S = ecrScores(), o = S[k] || { b:0, n:0 };
+  o.n = (o.n || 0) + 1; o.b = Math.max(o.b || 0, r.st); o.at = Date.now(); S[k] = o; xSet('ecr.s', S);
+  const H = ecrH(); H.push({ at:Date.now(), k, st:r.st }); if(H.length > 600) H.splice(0, H.length - 600); xSet('ecr.h', H); try{ cloudAutoPush(); }catch(e){}
+  try{ recordDailyStats(Math.min(Math.round((Date.now() - ECR.t0) / 1000), 300), false, r.st * 2, 'ecriture'); }catch(e){}
+  const tips = ecrTips();
+  const msg = r.st === 3 ? 'Magnifique ! ' : r.st === 2 ? 'Très bien ! ' : r.st === 1 ? 'C’est un début ! ' : 'Encore un essai ? ';
+  ecrMsg(`<span class="ecr-res">${ecrStars(r.st)}</span> <b>${msg}</b>${r.R < 0.55 ? 'Couvre bien tout le modèle. ' : ''}${r.P < 0.55 ? 'Reste sur le modèle. ' : ''}${tips.length ? '<br>' + tips.join('<br>') : ''}`, r.st >= 2 ? 'ok' : r.st ? 'mid' : 'ko');
+  try{ r.st >= 2 ? playCorrectSound() : playWrongSound(); }catch(e){}
+  if(r.st === 3) try{ launchConfetti(); }catch(e){}
+  try{ if(typeof famHwCheck === 'function') setTimeout(famHwCheck, 300); }catch(e){}
+  return r;
+}
+(function ecrBoot(){
+  try{
+    XGO.ecriture = () => renderEcriture();
+    if(!XF_TOOLS.some(x => x[0] === 'ecriture')) XF_TOOLS.push(['ecriture', '✍️', 'Écrire l’arabe au doigt (les lettres)', 'ecrire arabe lettres tracer doigt alphabet calligraphie alif ba ta ecriture']);
+    if(typeof VA_DEST !== 'undefined' && !VA_DEST.some(d => d.id === 'ecriture')) VA_DEST.push({ id:'ecriture', icon:'✍️', label:'Écrire l’arabe', ar:'الكتابة', words:['ecrire l arabe', 'ecrire en arabe', 'les lettres arabes', 'tracer les lettres', 'الكتابة'], go:() => renderEcriture(), say:'Prends ton doigt : on trace les lettres arabes ! ✍️' });
+  }catch(e){}
+  window.addEventListener('resize', () => { if(document.getElementById('ecrCv')){ ecrSize(); ecrDraw(); } });
+})();
+
+/* ============ 📴 1.0.74 : LES AUDIOS HORS LIGNE (Audiothèque) ============
+   « ⬇️ » sur une liste de lecture : ses MP3 sont gardés sur l'appareil (le cache « aiov-audio »), pour l'avion ou la voiture.
+   Ensuite, ces audios se lisent depuis l'appareil, même sans Internet (et sans consommer de données). « 📴 » les montre ;
+   « 🗑 » les retire. Les audios rangés sur Cloudflare R2 ne se gardent que si R2 autorise l'appli (CORS).
+   (Fonctions et « var » seulement : ce module est chargé tard.) */
+var AOF = { urls:{}, order:[], force:'', job:null, u0:null };
+var AOF_CACHE = 'aiov-audio';
+function aofOk(){ return typeof caches !== 'undefined' && !!window.isSecureContext; }
+function aofKey(file){ return new URL('./__aiov_audio__/' + encodeURIComponent(file), location.href).href; }
+function aofIdx(){ const o = xDev('aofIdx', {}); return o && typeof o === 'object' ? o : {}; }
+function aofIdxSet(o){ xDevSet('aofIdx', o); }
+function aofFmt(b){ return b >= 1e9 ? (b / 1e9).toFixed(1).replace('.', ',') + ' Go' : b >= 1e6 ? Math.round(b / 1e6) + ' Mo' : Math.max(1, Math.round(b / 1e3)) + ' ko'; }
+function aofNet(file){ return (AOF.u0 || audioUrl)(file); }
+/* un audio gardé → une adresse « blob: » pour le lecteur (3 au plus en mémoire) */
+async function aofPrep(file){
+  if(AOF.urls[file]) return AOF.urls[file];
+  if(!aofOk() || !aofIdx()[file]) return '';
+  try{
+    const c = await caches.open(AOF_CACHE), r = await c.match(aofKey(file)); if(!r){ const I = aofIdx(); delete I[file]; aofIdxSet(I); return ''; }
+    const u = URL.createObjectURL(await r.blob());
+    AOF.urls[file] = u; AOF.order.push(file);
+    while(AOF.order.length > 3){ const old = AOF.order.shift(); const cur = audioCurrent(); if(cur && cur.t.file === old){ AOF.order.push(old); break; } try{ URL.revokeObjectURL(AOF.urls[old]); }catch(e){} delete AOF.urls[old]; }
+    return u;
+  }catch(e){ return ''; }
+}
+async function aofSave(file){
+  const url = aofNet(file);
+  const r = await fetch(url, { mode:'cors', cache:'no-store' });
+  if(!r.ok) throw new Error('le serveur a répondu ' + r.status);
+  const b = await r.blob();
+  if(!b.size) throw new Error('fichier vide');
+  const c = await caches.open(AOF_CACHE);
+  await c.put(aofKey(file), new Response(b, { headers:{ 'Content-Type':b.type || 'audio/mpeg', 'Content-Length':String(b.size) } }));
+  return b.size;
+}
+async function aofDownload(pi){
+  const d = audioLib.data, p = d && d.playlists[pi]; if(!p || !aofOk()) return;
+  if(AOF.job){ if(AOF.job.pi === pi){ AOF.job.stop = true; } return; }
+  try{ if(navigator.storage && navigator.storage.persist) await navigator.storage.persist(); }catch(e){}
+  const todo = p.tracks.filter(t => !aofIdx()[t.file]);
+  const J = AOF.job = { pi, i:0, n:todo.length, stop:false, bad:0, why:'' };
+  aofPaint();
+  for(const t of todo){
+    if(J.stop) break;
+    try{ const sz = await aofSave(t.file); const I = aofIdx(); I[t.file] = { size:sz, at:Date.now(), pl:p.key || p.title }; aofIdxSet(I); }
+    catch(e){ J.bad++; J.why = /Failed to fetch|NetworkError|TypeError/i.test(String(e && (e.message || e.name))) && !/github\.io/.test(aofNet(t.file)) ? 'cors' : String(e.message || e); }
+    J.i++; aofPaint();
+  }
+  AOF.job = null; aofPaint();
+  if(J.stop) xToast('⏹ Téléchargement arrêté', `${J.i}/${J.n} audios gardés`, '📴');
+  else if(J.bad) xToast('📴 Gardé, sauf ' + J.bad + ' audio' + (J.bad > 1 ? 's' : ''), J.why === 'cors' ? 'Les audios sur Cloudflare R2 ont besoin que R2 autorise l’appli (règle CORS « GET »).' : 'Réessaie avec une bonne connexion.', '📴');
+  else xToast('📴 Prêt pour le hors ligne', `« ${p.title} » : ${p.tracks.length} audio${p.tracks.length > 1 ? 's' : ''} sur l’appareil`, '✈️');
+}
+async function aofRemove(files){
+  try{ const c = await caches.open(AOF_CACHE); for(const f of files){ await c.delete(aofKey(f)); if(AOF.urls[f]){ try{ URL.revokeObjectURL(AOF.urls[f]); }catch(e){} delete AOF.urls[f]; } } }catch(e){}
+  const I = aofIdx(); files.forEach(f => delete I[f]); aofIdxSet(I); aofPaint();
+}
+/* la liste : « ⬇️ » sur chaque liste de lecture, « 📴 » sur chaque audio gardé, le total en haut */
+function aofPaint(){
+  const list = document.getElementById('audioLibList'), d = audioLib.data; if(!list || !d) return;
+  const I = aofIdx(), off = navigator.onLine === false;
+  list.querySelectorAll('.audio-pl').forEach((el, pi) => {
+    const p = d.playlists[pi]; if(!p) return;
+    const head = el.querySelector('.audio-pl-head'); if(!head) return;
+    const n = p.tracks.filter(t => I[t.file]).length, J = AOF.job && AOF.job.pi === pi ? AOF.job : null;
+    let b = head.querySelector('.aof-pl');
+    if(!b){ b = document.createElement('span'); b.className = 'aof-pl'; b.setAttribute('role', 'button'); b.tabIndex = 0; const chev = head.querySelector('.audio-pl-chev'); head.insertBefore(b, chev || null);
+      b.addEventListener('click', (e) => { e.stopPropagation(); aofPlClick(+b.dataset.pi); }); b.addEventListener('keydown', (e) => { if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); e.stopPropagation(); aofPlClick(+b.dataset.pi); } }); }
+    b.dataset.pi = pi;
+    b.className = 'aof-pl' + (J ? ' busy' : n === p.tracks.length && n ? ' all' : n ? ' some' : '');
+    b.innerHTML = J ? `⏳ ${J.i}/${J.n}` : n === p.tracks.length && n ? '📴 ✓' : n ? `📴 ${n}/${p.tracks.length}` : '⬇️';
+    b.title = J ? 'Téléchargement… (toucher pour arrêter)' : n === p.tracks.length && n ? 'Gardée sur l’appareil (toucher pour retirer)' : 'Garder pour écouter hors ligne';
+    b.setAttribute('aria-label', b.title + ' : ' + p.title);
+    p.tracks.forEach((t, ti) => {
+      const tr = el.querySelector(`[data-audio-track="${pi}|${ti}"]`); if(!tr) return;
+      const has = !!I[t.file]; let x = tr.querySelector('.aof-b');
+      if(has && !x){ x = document.createElement('span'); x.className = 'audio-badge aof-b'; x.textContent = '📴'; x.title = 'Sur l’appareil : se lit sans Internet'; const sz = tr.querySelector('.audio-size'); tr.insertBefore(x, sz || null); }
+      else if(!has && x) x.remove();
+      tr.classList.toggle('aof-no', off && !has);
+    });
+  });
+  let bar = document.getElementById('aofBar');
+  if(!bar){ bar = document.createElement('div'); bar.id = 'aofBar'; list.parentNode.insertBefore(bar, list); bar.addEventListener('click', (e) => { if(e.target.closest('[data-aof="manage"]')) aofManage(); }); }
+  const files = Object.keys(I), tot = files.reduce((a, f) => a + (+I[f].size || 0), 0);
+  bar.className = 'aof-bar' + (off ? ' off' : '');
+  bar.innerHTML = !aofOk() ? '' : files.length || off ? `<span>${off ? '📴 <b>Hors ligne</b> : ' : '📴 '}${files.length ? `${files.length} audio${files.length > 1 ? 's' : ''} sur l’appareil · ${aofFmt(tot)}` : 'aucun audio gardé sur l’appareil'}</span>${files.length ? '<button type="button" class="x-mini" data-aof="manage">Gérer</button>' : ''}` : `<span>✈️ Touche <b>⬇️</b> sur une liste pour l’écouter sans Internet.</span>`;
+}
+function aofPlClick(pi){
+  const d = audioLib.data, p = d && d.playlists[pi]; if(!p) return;
+  if(AOF.job){ if(AOF.job.pi === pi) AOF.job.stop = true; else xToast('⏳ Un téléchargement est en cours', 'Attends qu’il finisse.', '📴'); return; }
+  const I = aofIdx(), n = p.tracks.filter(t => I[t.file]).length;
+  if(n === p.tracks.length && n){
+    xSheet(`<div class="crs-sh-h"><span class="crs-sh-ic" style="--c:#0EA5E9">📴</span><div><b>${xEsc(p.title)}</b><small>Sur l’appareil : ${aofFmt(p.tracks.reduce((a, t) => a + (+(I[t.file] || {}).size || 0), 0))}</small></div></div>
+      <div class="crs-sh-acts"><button type="button" class="crs-act" data-aofx="rm">🗑 <span class="crs-txt"><b>Retirer de l’appareil</b><small>Ces audios se liront de nouveau par Internet</small></span></button></div>`, (sh) => sh.addEventListener('click', (e) => { if(e.target.closest('[data-aofx="rm"]')){ xSheetClose(); aofRemove(p.tracks.map(t => t.file)); } }));
+    return;
+  }
+  if(navigator.onLine === false){ xToast('📴 Pas d’Internet', 'Il faut une connexion pour garder les audios.', '📴'); return; }
+  aofDownload(pi);
+}
+async function aofManage(){
+  const I = aofIdx(), d = audioLib.data, by = {};
+  Object.keys(I).forEach(f => { const k = I[f].pl || '—'; (by[k] = by[k] || { n:0, s:0, files:[] }); by[k].n++; by[k].s += +I[f].size || 0; by[k].files.push(f); });
+  let est = ''; try{ const e = await navigator.storage.estimate(); if(e && e.quota) est = `Espace utilisé par l’appli : ${aofFmt(e.usage || 0)} sur ${aofFmt(e.quota)} possibles.`; }catch(e){}
+  let per = ''; try{ if(navigator.storage && navigator.storage.persisted) per = (await navigator.storage.persisted()) ? ' · 🔒 protégé du ménage automatique' : ''; }catch(e){}
+  const title = (k) => { const p = d && d.playlists.find(x => (x.key || x.title) === k); return p ? p.title : k; };
+  xSheet(`<div class="crs-sh-h"><span class="crs-sh-ic" style="--c:#0EA5E9">📴</span><div><b>Les audios sur l’appareil</b><small>${xEsc(est + per)}</small></div></div>
+    <div class="aof-man">${Object.keys(by).map(k => `<div class="aof-mr"><span><b>${xEsc(title(k))}</b><small>${by[k].n} audio${by[k].n > 1 ? 's' : ''} · ${aofFmt(by[k].s)}</small></span><button type="button" class="x-btn sm ghost" data-aofm="${tbAttr(k)}">🗑 Retirer</button></div>`).join('') || '<p class="x-p">Aucun.</p>'}</div>
+    ${Object.keys(by).length ? '<div class="crs-sh-acts"><button type="button" class="crs-act" data-aofm="*">🗑 <span class="crs-txt"><b>Tout retirer</b><small>Libère la place sur l’appareil</small></span></button></div>' : ''}`, (sh) => sh.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-aofm]'); if(!b) return; const k = b.dataset.aofm;
+      xSheetClose(); aofRemove(k === '*' ? Object.keys(I) : by[k].files);
+    }));
+}
+(function aofHooks(){
+  try{
+    AOF.u0 = audioUrl;
+    audioUrl = function(file){ if(AOF.force && AOF.force === file && AOF.urls[file]) return AOF.urls[file]; return AOF.u0.apply(this, arguments); };
+    const p0 = audioPlay;
+    audioPlay = function(pl, tr){
+      const d = audioLib.data, t = d && d.playlists[pl] && d.playlists[pl].tracks[tr];
+      if(!t || !aofIdx()[t.file]) return p0.apply(this, arguments);
+      const run = () => { AOF.force = t.file; try{ return p0.call(this, pl, tr); } finally { AOF.force = ''; } };
+      const nextT = d.playlists[pl].tracks[tr + 1];
+      if(AOF.urls[t.file]){ const r = run(); if(nextT) aofPrep(nextT.file); return r; }
+      if(navigator.onLine !== false){ aofPrep(t.file); if(nextT) aofPrep(nextT.file); return p0.apply(this, arguments); }   // en ligne : on lit tout de suite, la copie sera prête la prochaine fois
+      aofPrep(t.file).then(u => { if(u) run(); else p0.call(this, pl, tr); if(nextT) aofPrep(nextT.file); });
+    };
+    const r0 = audioRenderList;
+    audioRenderList = function(){ const r = r0.apply(this, arguments); try{ aofPaint(); }catch(e){} return r; };
+  }catch(e){ console.warn('audios hors ligne', e); }
+  window.addEventListener('online', () => { try{ aofPaint(); }catch(e){} });
+  window.addEventListener('offline', () => { try{ aofPaint(); }catch(e){} });
+})();
+
+/* ============ 👓 1.0.74 : LA LECTURE CONFORTABLE ============
+   Une police très lisible (Atkinson Hyperlegible) ou faite pour la dyslexie (OpenDyslexic), tout plus grand d'un réglage,
+   plus de contraste, plus d'espace entre les mots et les lignes, moins d'animations. Pour ce profil, sur tous ses appareils.
+   Les polices viennent de jsDelivr (comme les autres polices de l'appli, de Google) ; l'arabe garde sa police : seules les
+   lettres latines changent. Un profil type (choisi par l'administrateur) peut donner le réglage de départ.
+   (Fonctions et « var » seulement : ce module est chargé tard.) */
+var RDC_FONTS = {
+  atk:['Atkinson Hyperlegible', 'https://cdn.jsdelivr.net/npm/@fontsource/atkinson-hyperlegible@6.0.0/files/atkinson-hyperlegible-latin-', 'Très lisible : chaque lettre a sa forme (Braille Institute)'],
+  dys:['OpenDyslexic', 'https://cdn.jsdelivr.net/npm/@fontsource/opendyslexic@6.0.0/files/opendyslexic-latin-', 'Pour la dyslexie : le bas des lettres est plus lourd'],
+};
+var RDC_RANGE = 'U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0300-0301, U+0303-0304, U+0308, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215';
+/* les polices de l'appli dont les lettres latines prennent la police choisie (l'arabe reste) */
+var RDC_ALIAS = [['Nunito', [400, 500, 600, 700, 800, 900]], ['Inter', [400, 500, 600, 700]], ['Literata', [400, 700, 800]], ['Changa', [400, 500, 600, 700, 800]]];
+function rdcOwn(){ const v = xGet('readCfg', null); return v && typeof v === 'object' ? v : null; }
+function rdcDef(){ try{ const c = mdCfg(); return c && c.rd ? c.rd : null; }catch(e){ return null; } }
+function rdcCfg(){ const o = rdcOwn() || rdcDef() || {}; return { f:RDC_FONTS[o.f] ? o.f : '', z:[1, 1.15, 1.3, 1.5].includes(+o.z) ? +o.z : 1, c:o.c ? 1 : 0, sp:o.sp ? 1 : 0, an:o.an ? 1 : 0 }; }
+function rdcFaces(f){
+  const F = RDC_FONTS[f]; if(!F) return '';
+  return RDC_ALIAS.map(([fam, ws]) => ws.map(w => `@font-face{font-family:'${fam}';font-style:normal;font-weight:${w};font-display:swap;src:url('${F[1]}${w >= 600 ? 700 : 400}-normal.woff2') format('woff2');unicode-range:${RDC_RANGE};}`).join('')).join('\n')
+    + `\n@font-face{font-family:'${F[0]} AIOV';font-style:normal;font-weight:400;font-display:swap;src:url('${F[1]}400-normal.woff2') format('woff2');}@font-face{font-family:'${F[0]} AIOV';font-style:normal;font-weight:700;font-display:swap;src:url('${F[1]}700-normal.woff2') format('woff2');}`;
+}
+function rdcApply(){
+  try{
+    const c = rdcCfg(), b = document.body, h = document.documentElement; if(!b) return;
+    b.classList.toggle('rd-c', !!c.c); b.classList.toggle('rd-sp', !!c.sp); b.classList.toggle('rd-an', !!c.an); b.classList.toggle('rd-z', c.z !== 1);
+    b.classList.toggle('rd-f', !!c.f);
+    h.style.setProperty('--rd-zoom', String(c.z));
+    let st = document.getElementById('rdcFonts');
+    if(c.f){ if(!st){ st = document.createElement('style'); st.id = 'rdcFonts'; } if(st.dataset.f !== c.f){ st.textContent = rdcFaces(c.f); st.dataset.f = c.f; } document.head.appendChild(st); }   // (à la fin du <head> : après celles de Google)
+    else if(st) st.remove();
+  }catch(e){ console.warn('lecture', e); }
+}
+function rdcSet(patch){ const c = Object.assign(rdcCfg(), patch || {}); c.own = 1; xSet('readCfg', c); try{ cloudAutoPush(); }catch(e){} rdcApply(); const r = document.getElementById('rdcReset'); if(r) r.hidden = false; }
+function renderReadCfg(){
+  const card = xScreen(), c = rdcCfg(), def = rdcDef(), own = rdcOwn();
+  if(!document.getElementById('rdcPrev')){ const st = document.createElement('style'); st.id = 'rdcPrev'; st.textContent = Object.keys(RDC_FONTS).map(k => `@font-face{font-family:'${RDC_FONTS[k][0]} AIOV';font-weight:400;font-display:swap;src:url('${RDC_FONTS[k][1]}400-normal.woff2') format('woff2');}@font-face{font-family:'${RDC_FONTS[k][0]} AIOV';font-weight:700;font-display:swap;src:url('${RDC_FONTS[k][1]}700-normal.woff2') format('woff2');}`).join(''); document.head.appendChild(st); }   // (l'aperçu de chaque police)
+  const chip = (k, v, t, sub, extra) => `<button type="button" class="rdc-chip${String(c[k]) === String(v) ? ' on' : ''}" data-rdc="${k}" data-v="${v}" aria-pressed="${String(c[k]) === String(v)}"${extra || ''}><b>${t}</b>${sub ? `<small>${sub}</small>` : ''}</button>`;
+  card.innerHTML = `<div class="x-page rdc-page" id="rdcPage">${xHead('👓 Lecture confortable', 'Lire sans se fatiguer', 'Pour ce profil, sur tous ses appareils. L’arabe garde sa police ; seules les lettres latines changent.')}
+    <div class="x-card"><b>🔤 La police</b><div class="rdc-chips">
+      ${chip('f', '', 'Normale', 'Celle de l’appli')}
+      ${Object.keys(RDC_FONTS).map(k => chip('f', k, RDC_FONTS[k][0], RDC_FONTS[k][2], ` style="font-family:'${RDC_FONTS[k][0]} AIOV',sans-serif"`)).join('')}</div></div>
+    <div class="x-card"><b>🔠 La taille de tout</b><div class="rdc-chips row">${[[1, '100 %'], [1.15, '115 %'], [1.3, '130 %'], [1.5, '150 %']].map(([v, t]) => chip('z', v, t, '')).join('')}</div></div>
+    <div class="x-card">
+      <label class="x-set"><span><b>🌗 Plus de contraste</b><small>Textes plus foncés, bords plus visibles</small></span><input type="checkbox" class="x-sw" data-rdcs="c"${c.c ? ' checked' : ''}></label>
+      <label class="x-set"><span><b>↔️ Plus d’espace</b><small>Entre les mots et entre les lignes</small></span><input type="checkbox" class="x-sw" data-rdcs="sp"${c.sp ? ' checked' : ''}></label>
+      <label class="x-set"><span><b>🐢 Moins d’animations</b><small>Les écrans changent sans bouger</small></span><input type="checkbox" class="x-sw" data-rdcs="an"${c.an ? ' checked' : ''}></label></div>
+    <div class="x-card rdc-prev" aria-label="Aperçu"><b>👀 Aperçu</b><p class="rdc-p">Le renard lit une phrase : « Les élèves découvrent la bibliothèque du quartier. »</p><p class="rdc-p" dir="rtl" lang="ar">الثَّعْلَبُ يَقْرَأُ كِتَابًا جَمِيلًا.</p><p class="rdc-s">b d p q · I l 1 · O 0 · m n rn</p></div>
+    <div class="x-row" id="rdcReset"${own ? '' : ' hidden'}><button type="button" class="x-btn ghost" data-rdc-reset="1">${def ? '↩ Revenir au réglage choisi par l’administrateur' : '↩ Tout remettre comme avant'}</button></div>
+  </div>`;
+  const root = card.querySelector('#rdcPage');
+  root.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-rdc]');
+    if(b){ const k = b.dataset.rdc, v = k === 'z' ? +b.dataset.v : b.dataset.v; rdcSet({ [k]:v }); root.querySelectorAll(`[data-rdc="${k}"]`).forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); try{ haptic('light'); }catch(x){} return; }
+    if(e.target.closest('[data-rdc-reset]')){ try{ localStorage.removeItem(XK('readCfg')); cloudAutoPush(); }catch(x){} rdcApply(); renderReadCfg(); }
+  });
+  root.addEventListener('change', (e) => { const s = e.target.closest('[data-rdcs]'); if(s) rdcSet({ [s.dataset.rdcs]:s.checked ? 1 : 0 }); });
+}
+(function rdcBoot(){
+  try{
+    XGO.lecture = () => renderReadCfg();
+    if(!XF_TOOLS.some(x => x[0] === 'lecture')) XF_TOOLS.push(['lecture', '👓', 'Lecture confortable : police pour la dyslexie, tout plus grand, contraste', 'lecture confortable dyslexie police opendyslexic atkinson grand gros texte taille contraste espace lisible zoom']);
+  }catch(e){}
+  rdcApply();
+  // la synchro vient d'apporter le réglage (autre appareil) : on l'applique
+  try{ const r0 = reloadAllUserState; reloadAllUserState = function(){ const r = r0.apply(this, arguments); try{ rdcApply(); }catch(e){} return r; }; }catch(e){}
+})();
+
 /* 🧭 au rechargement : retour sur l'écran où l'on était (tout le script est chargé à ce stade) */
 try{ navInit(); }catch(e){ console.warn('navInit', e); }
 try{ if(window.__spReady) window.__spReady(); }catch(e){}   // 🌅 l'appli est prête : le splash peut s'effacer
 try{ xLaunch(); }catch(e){}   // 🧰 1.0.67 : raccourci de l'icône (?go=…) ou partage reçu (?shared=1)
 try{ acBoot(); }catch(e){ console.warn('comptes', e); }   // 🔐 1.0.69 : se connecter (si les comptes sont installés)
+try{ scBoot(); }catch(e){ console.warn('compétition', e); }   // 🏆 1.0.70 : la compétition et les messages entre membres
 

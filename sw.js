@@ -3,7 +3,7 @@
    et permet l'installation depuis le navigateur (PWA). */
 
 // 🏷️ Version publiée : mise à jour automatiquement par publier-site.cmd (même numéro que dans index.html)
-const VERSION = '1.0.69';
+const VERSION = '1.0.74';
 const CACHE = 'vocabvision-' + VERSION;
 const ASSETS = [
   './',
@@ -52,11 +52,11 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
 });
 
-// Activation : on nettoie les anciens caches
+// Activation : on nettoie les anciens caches de l'appli (📴 1.0.74 : jamais « aiov-audio », les audios gardés hors ligne)
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k !== CACHE && !k.startsWith('aiov-')).map((k) => caches.delete(k)))
     )
   );
   self.clients.claim();

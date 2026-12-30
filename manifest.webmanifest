@@ -44,7 +44,9 @@
     { "name": "Réviser mes mots", "short_name": "Réviser", "description": "Les mots à revoir aujourd’hui", "url": "./?go=revise", "icons": [{ "src": "sc-revise.png?v=1", "sizes": "96x96", "type": "image/png" }] },
     { "name": "La Tablette", "short_name": "Tablette", "description": "Lire et écouter tes textes", "url": "./?go=tablette", "icons": [{ "src": "sc-tablette.png?v=1", "sizes": "96x96", "type": "image/png" }] },
     { "name": "Ma journée", "short_name": "Ma journée", "description": "Tes objectifs du jour", "url": "./?go=journee", "icons": [{ "src": "sc-journee.png?v=1", "sizes": "96x96", "type": "image/png" }] },
-    { "name": "Mes QCM", "short_name": "QCM", "description": "S’entraîner aux certifications", "url": "./?go=qcm", "icons": [{ "src": "sc-qcm.png?v=1", "sizes": "96x96", "type": "image/png" }] }
+    { "name": "Mes QCM", "short_name": "QCM", "description": "S’entraîner aux certifications", "url": "./?go=qcm", "icons": [{ "src": "sc-qcm.png?v=1", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "La loupe", "short_name": "Loupe", "description": "Toucher un mot sur une image", "url": "./?go=loupe", "icons": [{ "src": "sc-loupe.png?v=1", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Vidéos & audios", "short_name": "Vidéos", "description": "Les sous-titres cliquables", "url": "./?go=video", "icons": [{ "src": "sc-video.png?v=1", "sizes": "96x96", "type": "image/png" }] }
   ],
   "share_target": {
     "action": "./share-target",
@@ -54,7 +56,7 @@
       "title": "title",
       "text": "text",
       "url": "url",
-      "files": [{ "name": "files", "accept": ["application/pdf", "image/*", "text/plain", "text/markdown", ".md", ".txt", ".epub", "application/epub+zip"] }]
+      "files": [{ "name": "files", "accept": ["application/pdf", "image/*", "text/plain", "text/markdown", ".md", ".txt", ".epub", "application/epub+zip", "video/*", "audio/*", ".srt", ".vtt", "text/vtt"] }]
     }
   }
 }
