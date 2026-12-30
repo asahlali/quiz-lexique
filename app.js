@@ -19031,6 +19031,8 @@ const COLOR_PRESETS = {
 /* ============ 🆕 NOUVEAUTÉS — pour que tout ce qui a été ajouté reste découvrable ============ */
 const WHATS_NEW_SECTIONS = [
   { icon:'🆕', title:'Nouveautés', items:[
+    { name:'🗂️ La Formation : les pages enregistrées depuis le navigateur', desc:"Un dossier de pages « Page web complète » (la page + son dossier « _files ») : seules les vraies pages deviennent des leçons, dans l’ordre de leurs numéros (1., 2., 3.…), avec leurs images ; les pages techniques des dossiers « _files » (paiement, publicité, lecteur vidéo) et les vidéos .mp4 restent dehors." },
+    { name:'🔄 Réimporter un cours sans doublon', desc:"Choisis à nouveau le dossier d’un cours : les pages déjà là sont mises à jour (ta progression et tes quiz restent), les nouvelles s’ajoutent. Un cours qui avait des pages en trop le dit : « 📂 Réimporter le dossier » ou « 🧹 Juste les enlever »." },
     { name:'👨‍👩‍👧 Le tableau de bord de la famille', desc:"Pour l’administrateur : qui a appris quoi ces 7 derniers jours (le temps par jour et par module, la série, la dernière connexion, les exercices, les QCM), et une alerte quand quelqu’un décroche (☰ › Tableau de bord de la famille)." },
     { name:'📌 Les devoirs', desc:"Une mission avec une date : des blocs de mots, une leçon de la Formation, une série de QCM, un texte, des dictées, des lettres arabes, du temps… L’accueil de chacun la montre, l’appli voit toute seule quand c’est fait." },
     { name:'📤 Les contenus partagés', desc:"Un cours de la Formation, une série de QCM ou un texte de la Tablette envoyé une fois aux comptes choisis : une copie en lecture seule, mise à jour quand tu envoies la nouvelle version." },
@@ -61200,8 +61202,8 @@ var GD_CH = [
     voice:['la formation', 'mes cours techniques'], kw:'formation cours categorie chapitre docker nextjs nginx creer exporter' },
   { id:'lecons', t:'Les leçons : tes fichiers HTML', d:"Une leçon, c'est une page .html (ou .md) : elle s'affiche telle quelle, avec ses images et ses styles.",
     steps:["Sur ordinateur : **glisse** tes fichiers .html sur un chapitre. Sur téléphone : « 📂 Choisir des fichiers ».", "Un **dossier entier** (ou un .zip) : ses sous-dossiers deviennent des chapitres, ses pages des leçons, dans l'ordre de leurs noms (01-, 02-…).", "Les images, les styles et les scripts posés à côté de la page sont rangés dedans : la leçon s'ouvre même hors ligne.", "« ✍️ Écrire une leçon » : colle du HTML, ou écris en Markdown."],
-    tips:["Un quiz posé à côté de la page (« 01-intro.quiz.json » ou « 01-intro.quiz.txt ») va avec la leçon.", "Le ⋯ d'une leçon : la renommer, remplacer son fichier, la déplacer dans un autre chapitre. Une leçon lue jusqu'en bas est cochée ✓ toute seule."],
-    kw:'lecon lecons html fichier glisser dossier zip importer markdown images styles' },
+    tips:["Une page enregistrée depuis le navigateur (« Page web complète » : la page et son dossier « _files ») : seule la page devient une leçon, avec ses images et ses styles ; ses scripts, ses cadres et les vidéos .mp4 posées à côté restent dehors.", "Le même dossier choisi une 2ᵉ fois : les pages déjà là sont mises à jour (progression et quiz gardés), sans doublon.", "Un quiz posé à côté de la page (« 01-intro.quiz.json » ou « 01-intro.quiz.txt ») va avec la leçon.", "Le ⋯ d'une leçon : la renommer, remplacer son fichier, la déplacer dans un autre chapitre. Une leçon lue jusqu'en bas est cochée ✓ toute seule."],
+    kw:'lecon lecons html fichier glisser dossier zip importer markdown images styles page enregistree files reimporter mettre a jour' },
   { id:'mots', t:'Un mot inconnu dans une leçon', d:"Touche un mot : sa définition et l'arabe, et « ➕ » pour le garder dans tes mots.",
     demo:{ s:[
       [['x', 'tx', 'Un {w1:conteneur} isole une application avec ses {w2:dépendances}.'], ['pop', 'pp', 'conteneur', "Ce qui contient quelque chose ; ici, un environnement isolé.", 'حاوية']]],
@@ -72024,7 +72026,7 @@ function fmBlobDel(pre, id){
 function fmForgetKeys(keys, cloud){
   if(!keys || !keys.length) return;
   try{ const base = syncLoadBase(); let ch = false; keys.forEach(k => { if(k in base){ delete base[k]; ch = true; } }); if(ch) syncSaveBase(); }catch(e){}
-  if(cloud) try{ cloudDeleteKeys(keys); }catch(e){}
+  if(cloud){ if(FM.forget) FM.forget.push.apply(FM.forget, keys); else try{ cloudDeleteKeys(keys); }catch(e){} }
 }
 function fmDocGet(lid){ return fmBlobGet(FM_DOC, lid); }
 function fmDocPut(lid, html){ return fmBlobPut(FM_DOC, lid, html); }
@@ -72196,55 +72198,356 @@ function fmMime(name){
   return tbMdMime(name) || ({ css:'text/css', js:'text/javascript', mjs:'text/javascript', json:'application/json', mp3:'audio/mpeg', m4a:'audio/mp4', wav:'audio/wav', ogg:'audio/ogg', oga:'audio/ogg', opus:'audio/ogg', mp4:'video/mp4', m4v:'video/mp4', webm:'video/webm', ogv:'video/ogg', woff:'font/woff', woff2:'font/woff2', ttf:'font/ttf', otf:'font/otf', ico:'image/x-icon', pdf:'application/pdf' })[x] || 'application/octet-stream';
 }
 async function fmDataUrl(f){
-  const ty = f.type || fmMime(f.name);
-  if(/^image\//.test(ty) && !/svg|gif|x-icon/.test(ty)) return tbDataUrlOf(await fmShrink(f.type ? f : new Blob([f], { type:ty }), 1600));
-  return tbDataUrlOf(f.type ? f : new Blob([f], { type:ty }));
+  let ty = f.type || fmMime(f.name);
+  if(!ty || ty === 'application/octet-stream') ty = (await fmSniff(f)) || ty || 'application/octet-stream';   // (1.0.75 : « image » sans extension)
+  const bl = f.type === ty ? f : new Blob([f], { type:ty });
+  if(/^image\//.test(ty) && !/svg|gif|x-icon/.test(ty)) return tbDataUrlOf(await fmShrink(bl, 1600));
+  return tbDataUrlOf(bl);
 }
-/* les images, les styles et les scripts posés à côté de la page : rangés dedans (la leçon se suffit à elle-même) */
-async function fmInline(doc, pool, dir){
-  const rel = (s) => s && !/^(data:|https?:|blob:|mailto:|tel:|#|javascript:|\/\/)/i.test(s.trim());
-  for(const el of [...doc.querySelectorAll('img[src], source[src], video[poster], audio[src], video[src], input[type=image][src]')]){
-    const at = el.hasAttribute('poster') && el.localName === 'video' && !el.hasAttribute('src') ? 'poster' : 'src', s = el.getAttribute(at);
-    if(!rel(s)) continue; const f = tbMdFindImg(pool, s, dir); if(!f) continue;
-    if(/^(audio|video)$/i.test(el.localName) && f.size > 4e6) continue;            // (une grosse vidéo ne va pas dans la leçon)
-    try{ el.setAttribute(at, await fmDataUrl(f)); }catch(e){}
+/* ============ 🗂️ 1.0.75 : les pages enregistrées depuis le navigateur (« Page web complète ») ============
+   Une page enregistrée, c'est « 1.À labordage.html » + son dossier « 1.À labordage_files » (« _fichiers », « -Dateien »…) :
+   des images, des styles, des polices… et des scripts, des cadres (paiement, publicité, lecteur vidéo) enregistrés en pages
+   .html. Ce dossier n'est que de la matière : jamais des leçons. La leçon garde ce que la page montre — ses images, ses
+   styles (les règles qui servent), ses polices — et laisse dehors sa mécanique (scripts, cadres) : hors du site, elle ne
+   marche pas, et elle pèserait des Mo dans la synchro. */
+var FM_ASSET_RX = /^(.+?)[_.\-](files|fichiers|dateien|archivos|arquivos|bestanden|filer|soubory|pliki|tiedostot)$/i;
+function fmN(x){ x = String(x == null ? '' : x).replace(/\\/g, '/'); try{ x = x.normalize('NFC'); }catch(e){} return x.toLowerCase(); }
+function fmStem(n){ return String(n || '').replace(/\.[^./]+$/, ''); }
+function fmIsPageName(n){ return /\.(html?|xhtml|shtml)$/i.test(String(n || '')); }
+/* les dossiers « de matière » d'un lot de fichiers : le « X_files » d'une page « X.html » posée à côté,
+   ou un « …_files » plein de scripts et de styles (même sans sa page) */
+function fmAssetDirs(pool){
+  const pages = new Set(), dirs = new Map();
+  (pool || []).forEach(f => {
+    const s = fmN(f.relPath || f.name).split('/'), nm = s[s.length - 1];
+    if(fmIsPageName(nm)) pages.add(s.slice(0, -1).concat(fmStem(nm)).join('/'));
+    for(let i = 0; i < s.length - 1; i++){
+      const m = FM_ASSET_RX.exec(s[i]); if(!m) continue;
+      const d = s.slice(0, i + 1).join('/');
+      let v = dirs.get(d); if(!v){ v = { stem:s.slice(0, i).concat(m[1]).join('/'), code:false }; dirs.set(d, v); }
+      if(/\.(js|mjs|css)$/.test(nm) || /^saved_resource/.test(nm)) v.code = true;
+    }
+  });
+  const out = new Set();
+  dirs.forEach((v, d) => { if(pages.has(v.stem) || (v.code && /_files$/.test(d))) out.add(d); });
+  return out;
+}
+function fmInAsset(p, A){
+  if(!A || !A.size) return false;
+  const s = fmN(p).split('/');
+  for(let i = 1; i < s.length; i++) if(A.has(s.slice(0, i).join('/'))) return true;
+  return false;
+}
+/* la page « X.html » a-t-elle son dossier « X_files » dans le lot ? (ou la marque « saved from url » du navigateur) */
+function fmIsSaved(raw, f, A){
+  const head = String(raw || '').slice(0, 8000);
+  if(/<!--\s*saved from url=\(\d+\)/i.test(head) || /Page saved with SingleFile|<meta[^>]+name=["']?savepage-/i.test(head)) return true;
+  if(!A || !A.size) return false;
+  const s = fmN(f.relPath || f.name).split('/'), st = s.slice(0, -1).concat(fmStem(s[s.length - 1])).join('/');
+  for(const d of A){ const i = d.lastIndexOf('/'), m = FM_ASSET_RX.exec(d.slice(i + 1)); if(m && d.slice(0, i + 1) + m[1] === st) return true; }
+  return false;
+}
+
+/* ---------- 🔗 retrouver le fichier d'un lien de la page (« ./X_files/logo.png », « ../img/a.png », « %C3%A0… ») ---------- */
+function fmPoolIx(pool){
+  if(pool.__fmIx) return pool.__fmIx;
+  const by = new Map(), base = new Map();
+  pool.forEach(f => { const p = fmN(f.relPath || f.name); if(!by.has(p)) by.set(p, f); const b = p.slice(p.lastIndexOf('/') + 1); if(!base.has(b)) base.set(b, []); base.get(b).push(f); });
+  const ix = { by, base };
+  try{ Object.defineProperty(pool, '__fmIx', { value:ix, configurable:true }); }catch(e){}
+  return ix;
+}
+function fmJoin(p){ return String(p).split('/').reduce((o, s) => { if(s === '..') o.pop(); else if(s && s !== '.') o.push(s); return o; }, []).join('/'); }
+function fmLocalRef(u){ u = String(u == null ? '' : u).trim(); return !!u && !/^(data:|https?:|blob:|mailto:|tel:|javascript:|about:|#|\/\/)/i.test(u); }
+/* le chemin exact d'abord (depuis le dossier de la page) ; sinon le même chemin vu d'un dossier parent ;
+   sinon le même nom de fichier, le plus près de la page (jamais l'image d'une autre leçon quand la sienne existe) */
+function fmRes(pool, ref, dir, near){
+  let r = String(ref == null ? '' : ref).trim().replace(/^<|>$/g, '');
+  if(!fmLocalRef(r)) return null;
+  r = r.split(/[?#]/)[0]; try{ r = decodeURIComponent(r); }catch(e){}
+  r = fmN(r).replace(/^file:\/+(?:[a-z]:\/)?/, '');
+  if(!r) return null;
+  const X = fmPoolIx(pool), d = fmN(dir || ''), full = fmJoin(r.charAt(0) === '/' ? r : (d ? d + '/' : '') + r);
+  const hit = X.by.get(full); if(hit) return hit;
+  const tail = fmJoin(r), b = tail.slice(tail.lastIndexOf('/') + 1), C = b ? (X.base.get(b) || []) : [];
+  if(!C.length) return null;
+  const P = (g) => fmN(g.relPath || g.name), nr = fmN(near || d);
+  const cpl = (g) => { const a = P(g); let i = 0; while(i < a.length && i < nr.length && a[i] === nr[i]) i++; return i; };
+  let M = C.filter(g => ('/' + P(g)).endsWith('/' + tail));
+  if(!M.length) M = d ? C.filter(g => P(g).startsWith(d + '/')) : [];
+  if(!M.length) return C.length === 1 ? C[0] : null;
+  return M.length === 1 ? M[0] : M.slice().sort((x, y) => cpl(y) - cpl(x))[0];
+}
+/* les candidats d'un srcset (« a.png 1x, b.png 2x » ou « a.png 480w, … ») */
+function fmSrcCands(ss){ return String(ss || '').trim().split(/,\s+/).map(x => { const p = x.trim().split(/\s+/), d = p[1] || '1x'; return { u:p[0] || '', n:parseFloat(d) || 1 }; }).filter(x => x.u); }
+/* un fichier sans extension (« image », « saved_resource ») : on regarde ses premiers octets */
+async function fmSniff(f){
+  try{
+    const b = new Uint8Array(await f.slice(0, 512).arrayBuffer()), s = String.fromCharCode.apply(null, Array.from(b.subarray(0, 16)));
+    if(b[0] === 0x89 && s.slice(1, 4) === 'PNG') return 'image/png';
+    if(b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return 'image/jpeg';
+    if(s.slice(0, 4) === 'GIF8') return 'image/gif';
+    if(s.slice(0, 4) === 'RIFF' && s.slice(8, 12) === 'WEBP') return 'image/webp';
+    if(/^ftyp(avif|avis)/.test(s.slice(4, 12))) return 'image/avif';
+    if(s.slice(0, 4) === 'wOF2') return 'font/woff2';
+    if(s.slice(0, 4) === 'wOFF') return 'font/woff';
+    if(s.slice(0, 4) === 'OTTO') return 'font/otf';
+    if(b[0] === 0 && b[1] === 1 && b[2] === 0 && b[3] === 0) return 'font/ttf';
+    if(b[0] === 0 && b[1] === 0 && b[2] === 1 && b[3] === 0) return 'image/x-icon';
+    const t = new TextDecoder('utf-8').decode(b).replace(/^\uFEFF/, '');
+    if(/^\s*(<\?xml[\s\S]*?\?>\s*)?(<!--[\s\S]*?-->\s*|<!DOCTYPE[^>]*>\s*)*<svg[\s>]/i.test(t)) return 'image/svg+xml';
+  }catch(e){}
+  return '';
+}
+/* le titre d'une page enregistrée : « À l’abordage | Claude 101 – Académie » → la partie qui ressemble au nom du fichier
+   (« 1.À labordage » : la ponctuation d'origine revient), sinon le nom du fichier */
+function fmTitleKey(s){ let x = fmN(s); try{ x = x.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }catch(e){} return x.replace(/[^a-z0-9]+/g, ''); }
+function fmSavedTitle(t, nice){
+  const k = fmTitleKey(nice); if(!k || !t) return '';
+  const strip = (s) => s.replace(/^\s*\d+(\.\d+)*\s*[-_.)·:]*\s*/, '');
+  const segs = String(t).split(/\s+[|·•—–\-:]\s+|\s+::\s+/).map(s => strip(s.replace(/\s+/g, ' ').trim())).filter(Boolean);
+  return segs.find(s => fmTitleKey(s) === k) || segs.find(s => { const x = fmTitleKey(s); return x.length >= 4 && k.length >= 4 && (x.startsWith(k) || k.startsWith(x)); }) || '';
+}
+
+/* ---------- 🧽 une page enregistrée : on garde ce qu'elle montre, pas sa mécanique ---------- */
+function fmCleanSaved(doc){
+  const q = (s) => [...doc.querySelectorAll(s)];
+  q('script, noscript, base, template').forEach(x => x.remove());
+  q('meta[http-equiv]').forEach(x => { if(/^(refresh|content-security-policy|x-frame-options|set-cookie|x-ua-compatible)$/i.test(x.getAttribute('http-equiv') || '')) x.remove(); });
+  q('link').forEach(x => { const r = (x.getAttribute('rel') || '').toLowerCase(); if(!/\bstylesheet\b/.test(r) || /\balternate\b/.test(r)) x.remove(); });
+  // (les cadres : enregistrés en pages à part — paiement, suivi, lecteur vidéo — ils ne marchent pas hors du site)
+  q('iframe, frame, frameset, object, embed, portal').forEach(x => { const s = x.getAttribute('src') || x.getAttribute('data') || ''; if(!s || fmLocalRef(s)) x.remove(); });
+  // (les pixels de suivi)
+  q('img').forEach(x => { const w = x.getAttribute('width'), h = x.getAttribute('height'); if(w === '1' && h === '1' || w === '0' || h === '0') x.remove(); });
+}
+
+/* ---------- 🧹 une grosse feuille de style : les règles qui ne touchent rien dans la page s'en vont ----------
+   Une page enregistrée ne bouge plus (ses scripts sont partis) : une règle qui ne vise aucun élément ne servira jamais.
+   On garde tout ce qui dépend d'un geste (:hover, :focus, ::before, un <details> ouvert…), les @media qui servent,
+   les polices et les animations utilisées. Au moindre doute (un sélecteur inconnu) : on garde. */
+var FM_DYN_RX = /:(?:hover|focus(?:-visible|-within)?|active|visited|link|any-link|target(?:-within)?|checked|indeterminate|default|valid|invalid|user-valid|user-invalid|in-range|out-of-range|required|optional|read-only|read-write|placeholder-shown|autofill|enabled|disabled|fullscreen|modal|popover-open|open|closed|playing|paused|picture-in-picture|current|past|future|focus-ring)(?![\w-])/gi;
+function fmSelCore(sel){
+  let s = String(sel)
+    .replace(/::?[\w-]+\([^()]*\)/g, (m) => /^::|^:(?:-webkit-|-moz-|-ms-)/i.test(m) ? '' : m)
+    .replace(/::[\w-]+/g, '')
+    .replace(/:(?:before|after|first-line|first-letter|-webkit-[\w-]+|-moz-[\w-]+|-ms-[\w-]+)(?![\w-])/gi, '')
+    .replace(FM_DYN_RX, '')
+    .replace(/\[\s*open\s*\]/gi, '')
+    .trim();
+  if(!s || /^[>+~]/.test(s)) s = '*' + (s ? ' ' + s : '');
+  if(/[>+~]$/.test(s)) s += ' *';
+  return s;
+}
+function fmCssUnesc(n){ return n.replace(/\\([0-9a-fA-F]{1,6})\s?/g, (m, h) => { try{ return String.fromCodePoint(parseInt(h, 16)); }catch(e){ return ''; } }).replace(/\\(.)/g, '$1'); }
+/* les classes et les id qu'un sélecteur exige (hors :not(), :is(), :has()… et des [attributs]) : un tri rapide */
+function fmSelNeeds(s){
+  let t = s, prev;
+  do{ prev = t; t = t.replace(/:[\w-]+\((?:[^()]|\([^()]*\))*\)/g, ' '); }while(t !== prev);
+  t = t.replace(/\[(?:[^\]"']|"[^"]*"|'[^']*')*\]/g, ' ');
+  const cls = [], ids = [];
+  t.replace(/([.#])((?:\\[0-9a-fA-F]{1,6}\s?|\\[^\n0-9a-fA-F]|[\w\u00A0-\uFFFF-])+)/g, (m, k, n) => { (k === '.' ? cls : ids).push(fmCssUnesc(n)); return m; });
+  return { cls, ids };
+}
+function fmSelSplit(st){
+  const out = []; let d = 0, q = '', cur = '';
+  for(const ch of String(st)){
+    if(q){ cur += ch; if(ch === q) q = ''; continue; }
+    if(ch === '"' || ch === "'"){ q = ch; cur += ch; continue; }
+    if(ch === '(' || ch === '[') d++; else if(ch === ')' || ch === ']') d--;
+    if(ch === ',' && d <= 0){ out.push(cur.trim()); cur = ''; } else cur += ch;
   }
-  for(const el of [...doc.querySelectorAll('image[href], image[*|href]')]){ const s = el.getAttribute('href') || el.getAttribute('xlink:href'); if(!rel(s)) continue; const f = tbMdFindImg(pool, s, dir); if(f) try{ el.setAttribute('href', await fmDataUrl(f)); }catch(e){} }
-  const cssFix = async (css, cdir) => {
-    const refs = [...new Set([...String(css).matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g)].map(m => m[2]).filter(rel))];
-    for(const r of refs){ const f = tbMdFindImg(pool, r, cdir); if(!f || f.size > 900000) continue; try{ const u = await fmDataUrl(f); css = css.split(r).join(u); }catch(e){} }
-    return css;
+  if(cur.trim()) out.push(cur.trim());
+  return out;
+}
+var FM_PURGE = new WeakMap();
+function fmCssPurge(css, doc){
+  const src = String(css || '');
+  try{
+    if(typeof CSSStyleSheet === 'undefined' || !doc || !doc.documentElement) return src;
+    let S = FM_PURGE.get(doc);
+    if(!S){
+      S = { cl:new Set(), id:new Set(), memo:new Map(), inl:'' };
+      doc.querySelectorAll('[class]').forEach(e => String(e.getAttribute('class') || '').split(/\s+/).forEach(x => { if(x) S.cl.add(x); }));
+      doc.querySelectorAll('[id]').forEach(e => S.id.add(e.getAttribute('id')));
+      doc.querySelectorAll('[style]').forEach(e => { S.inl += (e.getAttribute('style') || '') + '\n'; });
+      FM_PURGE.set(doc, S);
+    }
+    const hit = (sel) => {
+      if(S.memo.has(sel)) return S.memo.get(sel);
+      let ok = true;
+      try{ const core = fmSelCore(sel), T = fmSelNeeds(core); ok = !(T.cls.some(c => !S.cl.has(c)) || T.ids.some(i => !S.id.has(i))) && !!doc.querySelector(core); }
+      catch(e){ ok = true; }
+      S.memo.set(sel, ok); return ok;
+    };
+    const imports = (src.match(/@import\s+[^;]+;/gi) || []).join('\n');
+    const sh = new CSSStyleSheet(); sh.replaceSync(src.replace(/@import\s+[^;]+;/gi, ''));
+    const keep = (rules) => {
+      const out = [];
+      for(const r of rules){
+        const t = r.cssText || '';
+        if(r.type === 1){ if(fmSelSplit(r.selectorText || '').some(hit)) out.push(t); }
+        else if(r.type === 5){ let nm = ''; try{ nm = String(r.style.getPropertyValue('font-family') || ''); }catch(e){} out.push({ ff:nm.trim().replace(/^["']|["']$/g, '').trim().toLowerCase(), text:t }); }
+        else if(r.type === 7){ out.push({ kf:String(r.name || '').toLowerCase(), text:t }); }
+        else if(r.cssRules && /^@(media|supports|container|layer|scope|starting-style|document|-moz-document)\b/i.test(t) && t.indexOf('{') > 0){ const inner = keep(r.cssRules); if(inner.length) out.push({ grp:t.slice(0, t.indexOf('{')), inner }); }
+        else out.push(t);
+      }
+      return out;
+    };
+    const tree = keep(sh.cssRules);
+    let used = S.inl;
+    const flat = (L) => L.forEach(x => { if(typeof x === 'string') used += x + '\n'; else if(x.inner) flat(x.inner); });
+    flat(tree); used = used.toLowerCase();
+    const ser = (L) => L.map(x => {
+      if(typeof x === 'string') return x;
+      if(x.ff != null) return !x.ff || used.includes(x.ff) ? x.text : '';
+      if(x.kf != null) return !x.kf || used.includes(x.kf) ? x.text : '';
+      const s = ser(x.inner); return s.trim() ? x.grp + '{\n' + s + '\n}' : '';
+    }).filter(Boolean).join('\n');
+    const out = fmCssMin((imports ? imports + '\n' : '') + ser(tree));
+    return out.length < src.length ? out : src;
+  }catch(e){ return src; }
+}
+/* le CSS réécrit par le navigateur, serré (sans toucher aux textes entre guillemets) */
+function fmCssMin(s){ return String(s).split(/("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')/).map((x, i) => i % 2 ? x : x.replace(/\s*\n\s*/g, ' ').replace(/\s*([{};])\s*/g, '$1').replace(/;\}/g, '}').replace(/:\s+/g, ':')).join(''); }
+
+/* ---------- 🧺 une ancienne importation avait pris les pages des dossiers « _files » pour des leçons ---------- */
+function fmRelKey(rel){ const s = fmN(rel || '').split('/').filter(Boolean); return s.length >= 2 ? s.slice(-2).join('/') : ''; }
+function fmJunk(c){
+  const L = c ? fmAllLessons(c) : [], stems = new Set();
+  L.forEach(x => { const r = fmN(x.l.rel || ''); if(r && fmIsPageName(r)) stems.add(fmStem(r)); });
+  return L.filter(x => {
+    const s = fmN(x.l.rel || '').split('/');
+    for(let i = 0; i < s.length - 1; i++){ const m = FM_ASSET_RX.exec(s[i]); if(m && (stems.has(s.slice(0, i).concat(m[1]).join('/')) || /_files$/.test(s[i]))) return true; }
+    return false;
+  });
+}
+/* un grand ménage (une importation, des pages en trop) : les morceaux à effacer du cloud partent ensemble, à la fin
+   (sinon : un envoi par leçon). Un ménage dans un ménage rejoint le premier. */
+function fmForgetBatch(fn){
+  if(FM.forget) return fn();
+  const keys = FM.forget = [];
+  const flush = () => { if(FM.forget === keys) FM.forget = null; for(let i = 0; i < keys.length; i += 400) try{ cloudDeleteKeys(keys.slice(i, i + 400)); }catch(e){} };
+  let r; try{ r = fn(); }catch(e){ flush(); throw e; }
+  if(r && typeof r.then === 'function') return r.finally(flush);
+  flush(); return r;
+}
+/* enlever des leçons d'un coup (et les chapitres qui n'avaient qu'elles) */
+function fmDelLessons(c, ids, noSave){
+  const set = new Set(ids || []); if(!c || !set.size) return 0;
+  let n = 0;
+  fmForgetBatch(() => {
+    c.ch = c.ch.filter(h => {
+      const before = h.ls.length;
+      h.ls = h.ls.filter(l => { if(!set.has(l.id)) return true; fmProgDrop(c.id, l.id, fmDropLessonData(l)); c.del[l.id] = fmNow(); n++; return false; });
+      if(before && !h.ls.length){ c.del[h.id] = fmNow(); return false; }
+      return true;
+    });
+  });
+  fmProgSave(c.id, true);
+  if(!noSave) fmSave(c);
+  return n;
+}
+/* la page principale d'un lot (pas une page d'un dossier « _files ») */
+function fmMainPage(pool){ const A = fmAssetDirs(pool); return pool.find(x => fmIsLessonFile(x) && !fmInAsset(x.relPath || x.name, A)) || pool.find(fmIsLessonFile); }
+/* le bandeau d'une catégorie qui a des pages en trop */
+function fmJunkCard(c){
+  const n = fmJunk(c).length; if(!n) return '';
+  return `<div class="x-card fm-junk" role="status"><b>🧹 ${fmPlural(n, 'page en trop', 'pages en trop')} dans ce cours</b>
+    <p>Une ancienne importation a pris les pages techniques des dossiers « _files » (paiement, publicité, lecteur vidéo…) pour des leçons. Choisis à nouveau le dossier du cours : seules les vraies pages restent, avec leurs images, et ta progression est gardée.</p>
+    <div class="x-row"><button type="button" class="x-btn pri sm" data-fm="reimp">📂 Réimporter le dossier</button><button type="button" class="x-btn sm" data-fm="junk">🧹 Juste les enlever</button></div></div>`;
+}
+/* les images, les styles et les scripts posés à côté de la page : rangés dedans (la leçon se suffit à elle-même).
+   1.0.75 : une page enregistrée (opt.saved) garde ses images, ses styles utiles et ses polices, pas sa mécanique ;
+   les srcset, <picture>, images paresseuses (data-src), fonds en style="…", fichiers sans extension sont compris */
+async function fmInline(doc, pool, dir, opt){
+  opt = opt || {};
+  const saved = !!opt.saved, near = opt.near || '', cache = opt.cache || new Map();
+  const R = (s, d, nr) => fmRes(pool, s, d == null ? dir : d, nr == null ? near : nr);
+  const url = async (f) => { const k = f.relPath || f.name; if(cache.has(k)) return cache.get(k); const u = await fmDataUrl(f); cache.set(k, u); return u; };
+  const best = (ss) => { const C = fmSrcCands(ss).filter(x => fmLocalRef(x.u) && R(x.u)).sort((a, b) => b.n - a.n); return C.length ? C[0].u : ''; };
+  const cssFix = async (css, cdir, cnear) => {
+    const RX = /url\(\s*(['"]?)([^'")]+)\1\s*\)/g, M = new Map();
+    for(const m of String(css).matchAll(RX)){ const r = m[2].trim(); if(M.has(r) || !fmLocalRef(r)) continue; const f = R(r, cdir, cnear); M.set(r, f && f.size <= 900000 ? f : null); }
+    for(const [r, f] of M){ if(!f) continue; try{ M.set(r, await url(f)); }catch(e){ M.set(r, null); } }
+    return String(css).replace(RX, (m, q, r) => { const u = M.get(r.trim()); return typeof u === 'string' ? 'url("' + u + '")' : m; });
   };
-  for(const l of [...doc.querySelectorAll('link[rel~="stylesheet"][href]')]){
-    const h = l.getAttribute('href'); if(!rel(h)) continue; const f = tbMdFindImg(pool, h, dir); if(!f) continue;
-    try{ const st = doc.createElement('style'); st.textContent = await cssFix(await tbMdText(f), (f.relPath || '').split('/').slice(0, -1).join('/')); l.replaceWith(st); }catch(e){}
+  if(saved) fmCleanSaved(doc);
+  // <picture> : la meilleure image locale va dans son <img> ; ses <source> (d'autres tailles, d'autres formats) s'en vont
+  for(const s of [...doc.querySelectorAll('picture source[srcset]')]){
+    const ss = s.getAttribute('srcset'); if(!fmSrcCands(ss).some(x => fmLocalRef(x.u))) continue;
+    const im = s.parentNode && s.parentNode.querySelector('img'), cur = im && im.getAttribute('src');
+    if(im && !(fmLocalRef(cur) && R(cur))){ const b = best(ss); if(b) im.setAttribute('src', b); }
+    s.remove();
   }
-  for(const st of [...doc.querySelectorAll('style')]){ if(/url\(/.test(st.textContent || '')) try{ st.textContent = await cssFix(st.textContent, dir); }catch(e){} }
+  for(const el of [...doc.querySelectorAll('img, input[type=image]')]){
+    const s = (el.getAttribute('src') || '').trim();
+    let f = fmLocalRef(s) ? R(s) : null;
+    if(!f) for(const a of ['data-src', 'data-lazy-src', 'data-original', 'data-lazy', 'data-url', 'data-hi-res-src', 'data-full-src']){ const v = el.getAttribute(a); if(fmLocalRef(v) && (f = R(v))) break; }
+    if(!f){ const b = best(el.getAttribute('srcset') || el.getAttribute('data-srcset') || ''); if(b) f = R(b); }
+    if(f){ try{ el.setAttribute('src', await url(f)); ['srcset', 'data-srcset', 'sizes', 'data-src', 'data-lazy-src', 'loading'].forEach(a => el.removeAttribute(a)); }catch(e){} continue; }
+    const ss = el.getAttribute('srcset'); if(ss && fmSrcCands(ss).some(x => fmLocalRef(x.u))) el.removeAttribute('srcset');   // (des tailles qu'on n'a pas : le src suffit)
+    if(saved && (fmLocalRef(s) || (!s && !el.getAttribute('srcset')))){       // une image qui n'est pas dans le dossier : pas d'icône cassée
+      const lz = ['data-src', 'data-lazy-src', 'data-original'].map(a => el.getAttribute(a)).find(v => /^https?:/i.test(v || ''));
+      if(lz) el.setAttribute('src', lz); else el.remove();
+    }
+  }
+  for(const el of [...doc.querySelectorAll('video[poster]')]){ const s = el.getAttribute('poster'); if(!fmLocalRef(s)) continue; const f = R(s); if(f){ try{ el.setAttribute('poster', await url(f)); }catch(e){} } else if(saved) el.removeAttribute('poster'); }
+  for(const el of [...doc.querySelectorAll('video[src], audio[src], video source[src], audio source[src], track[src]')]){
+    const s = el.getAttribute('src'); if(!fmLocalRef(s)) continue; const f = R(s);
+    if(!f || f.size > 4e6) continue;                                             // (une grosse vidéo ne va pas dans la leçon)
+    try{ el.setAttribute('src', await url(f)); }catch(e){}
+  }
+  for(const el of [...doc.querySelectorAll('image')]){ const s = el.getAttribute('href') || el.getAttribute('xlink:href'); if(!fmLocalRef(s)) continue; const f = R(s); if(f) try{ const u = await url(f); el.setAttribute('href', u); if(el.hasAttribute('xlink:href')) el.setAttribute('xlink:href', u); }catch(e){} }
+  const done = new Set();
+  for(const l of [...doc.querySelectorAll('link[rel~="stylesheet"][href]')]){
+    const h = l.getAttribute('href'); if(!fmLocalRef(h)) continue; const f = R(h);
+    if(!f){ if(saved) l.remove(); continue; }
+    try{
+      let css = await tbMdText(f); if(saved && css.length > 20000) css = fmCssPurge(css, doc);
+      const st = doc.createElement('style'), md = (l.getAttribute('media') || '').trim(); if(md && md !== 'all') st.setAttribute('media', md);
+      st.textContent = await cssFix(css, (f.relPath || '').split('/').slice(0, -1).join('/'), f.relPath || '');
+      l.replaceWith(st); done.add(st);
+    }catch(e){}
+  }
+  for(const st of [...doc.querySelectorAll('style')]){
+    if(done.has(st)) continue;
+    const t0 = st.textContent || ''; let t = t0;
+    if(saved && t.length > 20000) t = fmCssPurge(t, doc);
+    if(/url\(/.test(t)) try{ t = await cssFix(t, dir, near); }catch(e){}
+    if(t !== t0) st.textContent = t;
+  }
+  for(const el of [...doc.querySelectorAll('[style*="url("]')]){ try{ const v0 = el.getAttribute('style'), v = await cssFix(v0, dir, near); if(v !== v0) el.setAttribute('style', v); }catch(e){} }
+  if(saved) return;
   for(const s of [...doc.querySelectorAll('script[src]')]){
-    const h = s.getAttribute('src'); if(!rel(h)) continue; const f = tbMdFindImg(pool, h, dir); if(!f) continue;
+    const h = s.getAttribute('src'); if(!fmLocalRef(h)) continue; const f = R(h); if(!f) continue;
     try{ const n = doc.createElement('script'); [...s.attributes].forEach(a => { if(a.name !== 'src') n.setAttribute(a.name, a.value); }); n.textContent = await tbMdText(f); s.replaceWith(n); }catch(e){}
   }
 }
 function fmHasStyle(doc){ return !!doc.querySelector('style, link[rel~="stylesheet"]') || !!(doc.body && doc.body.getAttribute('style')); }
-async function fmLessonFromFile(f, pool){
+async function fmLessonFromFile(f, pool, opt){
+  opt = opt || {};
   const raw = await tbMdText(f), kind = tbMdKind(f), dir = (f.relPath || '').split('/').slice(0, -1).join('/');
-  let html = raw, title = '';
+  const saved = kind === 'html' && fmIsSaved(raw, f, opt.A || fmAssetDirs(pool));         // (1.0.75 : une page enregistrée depuis le navigateur)
+  let html = raw, title = '', t0 = '';
   if(kind === 'md'){ const r = tbMdToHtml(raw), m = /^\s{0,3}#\s+(.+?)\s*#*\s*$/m.exec(String(raw)); title = (r.meta && r.meta.title) || (m ? m[1].replace(/[*_`]/g, '').trim() : ''); html = fmMdDoc(r.html, title); }
   else if(kind === 'txt') html = fmMdDoc(String(raw).split(/\n\s*\n/).map(p => `<p>${escapeHtml(p.trim()).replace(/\n/g, '<br>')}</p>`).join(''));
-  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const doc = new DOMParser().parseFromString(html, 'text/html'), nice = fmNiceName(f.name);
   if(!title){
-    const t = ((doc.querySelector('title') || {}).textContent || '').replace(/\s+/g, ' ').trim(), h1 = doc.querySelector('h1');
-    title = t && !/^(document|untitled|sans titre|index|page|lesson|leçon)$/i.test(t) ? t : (h1 ? h1.textContent.replace(/\s+/g, ' ').trim() : '');
-  }
-  if(!title) title = fmNiceName(f.name) || 'Leçon';
+    const t = ((doc.querySelector('title') || {}).textContent || '').replace(/\s+/g, ' ').trim(), h1 = doc.querySelector('h1'), h = h1 ? h1.textContent.replace(/\s+/g, ' ').trim() : '';
+    t0 = (t && !/^(document|untitled|sans titre|index|page|lesson|leçon)$/i.test(t) ? t : h) || nice || 'Leçon';
+    // une page enregistrée : son <title> porte le nom du site (« À l’abordage | Claude 101 – Académie ») → la partie qui ressemble au fichier
+    title = saved ? (fmSavedTitle(t, nice) || fmSavedTitle(h, nice) || nice || t0) : t0;
+  } else t0 = title;
+  if(!title) title = nice || 'Leçon';
   if(kind === 'html' && !fmHasStyle(doc)){ const st = doc.createElement('style'); st.textContent = FM_MD_CSS; (doc.head || doc.documentElement).appendChild(st); if(doc.body && !doc.body.querySelector('main')){ const m = doc.createElement('main'); m.className = 'fm-md'; while(doc.body.firstChild) m.appendChild(doc.body.firstChild); doc.body.appendChild(m); } }
-  await fmInline(doc, pool, dir);
+  await fmInline(doc, pool, dir, { saved, near:f.relPath || f.name, cache:opt.cache });
   const out = '<!doctype html>\n' + doc.documentElement.outerHTML;
-  return { title:title.slice(0, 140), html:out, src:f.name, rel:/\//.test(f.relPath || '') ? f.relPath : '' };
+  return { title:title.slice(0, 140), t0:String(t0 || title).slice(0, 140), html:out, src:f.name, rel:/\//.test(f.relPath || '') ? f.relPath : '', saved };
 }
 /* une leçon toute neuve (depuis un fichier, ou du texte collé) */
 function fmAddLesson(c, h, x){
   const l = { id:fmId('l'), t:x.title || 'Leçon', src:x.src || '', rel:x.rel || '', upd:fmNow(), sz:(x.html || '').length, nq:0 };
+  if(x.ta) l.ta = String(x.ta).slice(0, 140);
   if(x.html != null && !fmDocPut(l.id, x.html)) return null;
   h.ls.push(l);
   return l;
@@ -72256,12 +72559,19 @@ async function fmQuizFromFile(f){
   return { qs:fmParseQuick(txt).qs };
 }
 /* le gros morceau : des fichiers (ou un dossier, ou un .zip) dans une catégorie.
-   opts.h : le chapitre où tout va ; sinon les sous-dossiers deviennent des chapitres (et le reste va dans opts.loose) */
-async function fmImport(c, files, opts){
+   opts.h : le chapitre où tout va ; sinon les sous-dossiers deviennent des chapitres (et le reste va dans opts.loose).
+   1.0.75 : les dossiers « _files » des pages enregistrées ne donnent jamais de leçons (leurs images vont dans la page) ;
+   une page déjà là (même dossier, même nom) est mise à jour — sa progression et son quiz restent — et les pages en trop
+   d'une ancienne importation s'en vont. opts.all : tout le lot (pour retrouver les images d'un dossier voisin). */
+function fmImport(c, files, opts){ return fmForgetBatch(() => fmImport0(c, files, opts)); }
+async function fmImport0(c, files, opts){
   opts = opts || {};
-  const pool = await fmExpand(files), docs = pool.filter(fmIsLessonFile), quizzes = pool.filter(fmIsQuizFile);
-  const rep = { ls:0, ch:0, q:0, bad:[], big:0, ids:[] };
-  if(!docs.length && !quizzes.length){ rep.empty = true; return rep; }
+  const pool = await fmExpand(files), all = opts.all || pool, A = fmAssetDirs(all), cache = new Map();
+  const inA = (f) => fmInAsset(f.relPath || f.name, A);
+  const docs = pool.filter(f => fmIsLessonFile(f) && !inA(f)), quizzes = pool.filter(f => fmIsQuizFile(f) && !inA(f));
+  const rep = { ls:0, ch:0, q:0, bad:[], big:0, ids:[], up:0, rm:0, skip:pool.filter(f => fmIsPageName(f.name) && inA(f)).length };
+  const junk = opts.h ? [] : fmJunk(c).map(x => x.l.id);
+  if(!docs.length && !quizzes.length){ if(junk.length){ rep.rm = fmDelLessons(c, junk); return rep; } rep.empty = true; return rep; }
   // le dossier commun (« Docker/ ») ne compte pas comme un chapitre
   const segs = docs.map(f => f.relPath.split('/'));
   let root = 0; while(segs.length && segs.every(s => s.length > root + 1 && s[root] === segs[0][root])) root++;
@@ -72271,43 +72581,65 @@ async function fmImport(c, files, opts){
     if(!groups.has(key)) groups.set(key, []); groups.get(key).push(f);
   });
   const subs = [...groups.keys()].some(k => k);
+  // les leçons déjà là, par « dossier/fichier » : mises à jour, pas en double
+  const have = new Map(), junkS = new Set(junk);
+  if(!opts.h) fmAllLessons(c).forEach(x => { const k = fmRelKey(x.l.rel); if(k && !junkS.has(x.l.id) && !have.has(k)) have.set(k, x.l); });
   for(const [key, list] of groups){
     let h = opts.h || null;
-    if(!h && key){ const t = fmNiceName(key) || key; h = c.ch.find(x => x.t.toLowerCase() === t.toLowerCase()) || (rep.ch++, fmNewCh(c, t)); }
-    if(!h) h = opts.loose || (subs ? c.ch.find(x => /^introduction$/i.test(x.t)) : c.ch[c.ch.length - 1]) || (rep.ch++, fmNewCh(c, subs ? 'Introduction' : 'Chapitre 1'));
-    if(!opts.h && !key && subs && c.ch[0] !== h){ c.ch.splice(c.ch.indexOf(h), 1); c.ch.unshift(h); }   // (les pages posées à la racine : en premier)
+    const chap = () => {                                                       // (le chapitre se crée quand une nouvelle leçon y va)
+      if(h) return h;
+      if(key){ const t = fmNiceName(key) || key; h = c.ch.find(x => x.t.toLowerCase() === t.toLowerCase()) || (rep.ch++, fmNewCh(c, t)); return h; }
+      h = opts.loose || (subs ? c.ch.find(x => /^introduction$/i.test(x.t)) : c.ch[c.ch.length - 1]) || (rep.ch++, fmNewCh(c, subs ? 'Introduction' : 'Chapitre 1'));
+      if(subs && c.ch[0] !== h && c.ch.includes(h)){ c.ch.splice(c.ch.indexOf(h), 1); c.ch.unshift(h); }   // (les pages posées à la racine : en premier)
+      return h;
+    };
     for(const f of list){
       try{
         if(opts.onStep) opts.onStep(f.name);
-        const x = await fmLessonFromFile(f, pool);
+        const x = await fmLessonFromFile(f, all, { A, cache });
         if(x.html.length > 12e6){ rep.bad.push(f.name + ' (trop gros)'); continue; }
         if(x.html.length > 3e6) rep.big++;
-        const l = fmAddLesson(c, h, x); if(!l){ rep.bad.push(f.name); continue; }
-        rep.ls++; rep.ids.push(l.id);
+        const k = fmRelKey(x.rel), old = k ? have.get(k) : null;
+        let l = null;
+        if(old){
+          if(!fmDocPut(old.id, x.html)){ rep.bad.push(f.name); continue; }
+          if(old.ta ? old.t === old.ta : old.t === x.t0) old.t = x.title;          // (un titre que tu as changé reste le tien)
+          Object.assign(old, { ta:x.title, src:x.src, rel:x.rel, sz:x.html.length, upd:fmNow() });
+          have.delete(k); l = old; rep.up++;
+        } else {
+          l = fmAddLesson(c, chap(), Object.assign({ ta:x.title }, x)); if(!l){ rep.bad.push(f.name); continue; }
+          rep.ls++;
+        }
+        rep.ids.push(l.id);
+        if(l.nq) continue;                                                         // (un quiz déjà là reste le tien)
         const base = f.relPath.replace(/\.[^./]+$/, '').toLowerCase();
         const qf = quizzes.find(z => z.relPath.toLowerCase().replace(/\.quiz\.(json|txt)$|\.json$/i, '') === base);
         if(qf){ try{ const r = await fmQuizFromFile(qf); if(r.qs && r.qs.length && fmQzWrite(l.id, r.qs)){ l.nq = r.qs.length; rep.q += r.qs.length; } }catch(e){} }
       }catch(e){ console.warn('formation : leçon', e); rep.bad.push(f.name); }
     }
   }
+  if(junk.length) rep.rm = fmDelLessons(c, junk, true);
   fmSave(c);
   return rep;
 }
-/* un dossier (ou un .zip) glissé sur la page d'accueil : une catégorie par dossier */
+/* un dossier (ou un .zip) glissé sur la page d'accueil : une catégorie par dossier
+   (1.0.75 : un cours déjà là sous le même nom est mis à jour, sans doublon) */
 async function fmImportNew(files, onStep){
-  const pool = await fmExpand(files);
-  const forms = pool.filter(f => /\.json$/i.test(f.name) && !/\.quiz\.json$/i.test(f.name));
+  const pool = await fmExpand(files), A = fmAssetDirs(pool), inA = (f) => fmInAsset(f.relPath || f.name, A), isL = (f) => fmIsLessonFile(f) && !inA(f);
+  const forms = pool.filter(f => /\.json$/i.test(f.name) && !/\.quiz\.json$/i.test(f.name) && !inA(f));
   const out = [];
   for(const f of forms){ try{ const d = safeParse(await tbMdText(f), null); if(d && d.fmt === 'aiov-formation'){ const c = await fmImportPack(d); if(c) out.push({ c, rep:{ ls:fmAllLessons(c).length, ch:c.ch.length, q:0, bad:[] } }); } }catch(e){} }
   const rest = pool.filter(f => !out.length || !forms.includes(f));
-  const docs = rest.filter(fmIsLessonFile); if(!docs.length) return out;
+  if(!rest.some(isL)) return out;
   const tops = new Map();
   rest.forEach(f => { const s = f.relPath.split('/'), k = s.length > 1 ? s[0] : ''; if(!tops.has(k)) tops.set(k, []); tops.get(k).push(f); });
   for(const [k, list] of tops){
-    if(!list.some(fmIsLessonFile)) continue;
-    const name = k ? (fmNiceName(k) || k) : (fmNiceName(list.filter(fmIsLessonFile)[0].name) || 'Nouvelle formation');
-    const c = fmNewCat(name);
-    const rep = await fmImport(c, list, { onStep });
+    const ls = list.filter(isL); if(!ls.length) continue;
+    const name = k ? (fmNiceName(k) || k) : (fmNiceName(ls[0].name) || 'Nouvelle formation');
+    const same = fmLoad().find(c => c.name.toLowerCase() === name.trim().slice(0, 60).toLowerCase());
+    const c = same || fmNewCat(name);
+    const rep = await fmImport(c, list, { onStep, all:pool });
+    if(same) rep.same = 1;
     out.push({ c:fmCat(c.id) || c, rep });
   }
   return out;
@@ -72486,6 +72818,9 @@ function fmRep(rep){
   if(rep.ls) parts.push(fmPlural(rep.ls, 'leçon ajoutée', 'leçons ajoutées'));
   if(rep.ch) parts.push(fmPlural(rep.ch, 'chapitre créé', 'chapitres créés'));
   if(rep.q) parts.push(fmPlural(rep.q, 'question', 'questions') + ' de quiz');
+  if(rep.up) parts.push(fmPlural(rep.up, 'leçon mise à jour', 'leçons mises à jour'));
+  if(rep.rm) parts.push('🧹 ' + fmPlural(rep.rm, 'page en trop enlevée', 'pages en trop enlevées'));
+  else if(rep.skip) parts.push(fmPlural(rep.skip, 'page des dossiers « _files » laissée de côté', 'pages des dossiers « _files » laissées de côté'));
   if(rep.bad && rep.bad.length) parts.push(rep.bad.length + ' fichier(s) illisible(s)');
   fmToast('📥 ' + (parts.join(' · ') || 'Rien de nouveau'));
   if(rep.big) setTimeout(() => xToast('Grosse leçon', "Une leçon fait plus de 3 Mo (des images ?) : elle mettra un peu de temps à arriver sur ton autre appareil.", '📦'), 1200);
@@ -72541,6 +72876,7 @@ function renderFmCat(kid){
     <nav class="fm-crumbs" aria-label="Où je suis"><button type="button" data-fm="home">🎓 La Formation</button></nav>
     <div class="fm-chead">${fmIcon(c, 'fm-ic-big')}<div class="fm-chead-t"><h2>${fmEsc(c.name)}</h2>${c.desc ? `<p>${fmEsc(c.desc)}</p>` : ''}<div class="fm-meta">${fmPlural(S.chs, 'chapitre')} · ${fmPlural(S.n, 'leçon')} · ${fmPlural(S.nq, 'question')}</div></div><button type="button" class="x-mini" data-fm="catmenu" aria-label="Modifier la catégorie">⋯</button></div>
     ${S.n ? `<div class="fm-prog">${fmBar(S.pct)}<small>${S.done}/${S.n} leçons lues${S.avg != null ? ` · quiz ${S.avg} %` : ''}</small></div>` : ''}
+    ${fmJunkCard(c)}
     <div class="fm-acts">
       ${nextL ? `<button type="button" class="x-btn pri" data-fm="open" data-l="${tbAttr(nextL.l.id)}">▶ ${S.done ? 'Continuer' : 'Commencer'}</button>` : ''}
       ${S.nq ? `<button type="button" class="x-btn" data-fm="playall">📝 Quiz : tout ${fmEsc(c.name)}</button>` : ''}
@@ -72630,6 +72966,7 @@ function fmBridge(T, TAP){
 }
 function fmFrameDoc(html, tok){
   const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
+  doc.querySelectorAll('meta[http-equiv]').forEach(m => { if(/^(content-security-policy|refresh)$/i.test(m.getAttribute('http-equiv') || '')) m.remove(); });
   let head = doc.head; if(!head){ head = doc.createElement('head'); doc.documentElement.insertBefore(head, doc.documentElement.firstChild); }
   const st = doc.createElement('style'); st.textContent = FM_FRAME_CSS; head.insertBefore(st, head.firstChild);
   const base = doc.createElement('base'); base.setAttribute('target', '_blank'); head.insertBefore(base, head.firstChild);
@@ -73055,7 +73392,7 @@ function fmMoveL(c, l){
 }
 async function fmReplace(c, l){
   const L = await fmPick('.html,.htm,.md,.markdown,.txt,.zip'); if(!L.length) return;
-  const pool = await fmExpand(L), f = pool.find(fmIsLessonFile); if(!f){ xToast('Pas une page', 'Choisis un fichier .html (ou .md).', '📄'); return; }
+  const pool = await fmExpand(L), f = fmMainPage(pool); if(!f){ xToast('Pas une page', 'Choisis un fichier .html (ou .md).', '📄'); return; }
   const x = await fmLessonFromFile(f, pool), c2 = fmCat(c.id), F = fmFind(l.id); if(!F) return;
   if(!fmDocPut(l.id, x.html)) return;
   F.l.src = x.src; F.l.rel = x.rel; F.l.sz = x.html.length; F.l.upd = fmNow(); fmSave(F.c);
@@ -73108,7 +73445,7 @@ function fmCatMenu(c){
     { id:'ed', ic:'✏️', t:'Modifier', s:'Le nom, l’icône, la couleur', main:true },
     { id:'up', ic:'↑', t:'Avant dans la liste', off:i <= 0 },
     { id:'dn', ic:'↓', t:'Après dans la liste', off:i >= L.length - 1 },
-    { id:'dir', ic:'📂', t:'Ajouter un dossier de cours', s:'Ses sous-dossiers deviennent des chapitres' },
+    { id:'dir', ic:'📂', t:'Ajouter ou mettre à jour un dossier', s:'Ses sous-dossiers deviennent des chapitres ; une page déjà là est mise à jour (progression et quiz gardés)' },
     { id:'exp', ic:'⬇️', t:'Exporter la catégorie', s:'Un seul fichier : leçons, quiz et images (sauvegarde, partage)' },
     { id:'del', ic:'🗑️', t:'Supprimer la catégorie', s:'Avec ses chapitres, ses leçons et ses quiz', danger:true },
   ], async (a) => {
@@ -73136,7 +73473,7 @@ async function fmDoImportNew(files){
   const out = await fmImportNew(files, (n) => setStatus('📥 Je range « ' + n + ' »…', 'ok'));
   setStatus('', 'ok');
   if(!out.length){ xToast('Rien à ajouter', 'Glisse un dossier de pages .html (ou .md), ou un .zip, ou un fichier exporté.', '📂'); return; }
-  const rep = out.reduce((a, x) => ({ ls:a.ls + (x.rep.ls || 0), ch:a.ch + (x.rep.ch || 0), q:a.q + (x.rep.q || 0), bad:a.bad.concat(x.rep.bad || []) }), { ls:0, ch:0, q:0, bad:[] });
+  const rep = out.reduce((a, x) => ({ ls:a.ls + (x.rep.ls || 0), ch:a.ch + (x.rep.ch || 0), q:a.q + (x.rep.q || 0), up:a.up + (x.rep.up || 0), rm:a.rm + (x.rep.rm || 0), skip:a.skip + (x.rep.skip || 0), big:a.big + (x.rep.big || 0), bad:a.bad.concat(x.rep.bad || []) }), { ls:0, ch:0, q:0, up:0, rm:0, skip:0, big:0, bad:[] });
   fmRep(rep);
   if(out.length === 1) renderFmCat(out[0].c.id); else renderFormation();
 }
@@ -73164,6 +73501,8 @@ function fmWire(root){
       case 'pick': if(c && h) fmPickInto(c, h); break;
       case 'write': if(c && h) fmWrite(c, h); break;
       case 'pickdir': fmPick('', true, true).then(L => { if(!L.length) return; if(c) fmDoImport(c, L, {}); else fmDoImportNew(L); }); break;
+      case 'reimp': if(c) fmPick('', true, true).then(L => { if(L.length) fmDoImport(c, L, {}); }); break;
+      case 'junk': if(c){ const J = fmJunk(c); if(J.length){ const n = fmDelLessons(c, J.map(x => x.l.id)); fmToast('🧹 ' + fmPlural(n, 'page en trop enlevée', 'pages en trop enlevées')); renderFmCat(c.id); } } break;
       case 'pickzip': fmPick('.zip,.json,.html,.htm,.md,.markdown', true).then(L => { if(L.length) fmDoImportNew(L); }); break;
       case 'playl': if(f) renderFmQuiz('l|' + f.c.id + '|' + lid); break;
       case 'playall': if(c) renderFmQuiz('k|' + c.id); break;
@@ -73206,7 +73545,7 @@ function fmWire(root){
     e.preventDefault(); root.classList.remove('drop'); root.querySelectorAll('.fm-ch.over').forEach(x => x.classList.remove('over'));
     const files = await fmReadDrop(e.dataTransfer), kid = root.dataset.k, c = kid ? fmCat(kid) : null;
     if(!c){ fmDoImportNew(files); return; }
-    if(root.classList.contains('fm-lesson')){ const f = fmFind(root.dataset.l); if(!f) return; const pool = await fmExpand(files), d = pool.find(fmIsLessonFile); if(!d) return; const x = await fmLessonFromFile(d, pool); if(fmDocPut(f.l.id, x.html)){ f.l.src = x.src; f.l.rel = x.rel; f.l.sz = x.html.length; f.l.upd = fmNow(); fmSave(f.c); fmToast('🔁 Contenu de la leçon remplacé'); renderFmLesson(f.c.id, f.l.id); } return; }
+    if(root.classList.contains('fm-lesson')){ const f = fmFind(root.dataset.l); if(!f) return; const pool = await fmExpand(files), d = fmMainPage(pool); if(!d) return; const x = await fmLessonFromFile(d, pool); if(fmDocPut(f.l.id, x.html)){ f.l.src = x.src; f.l.rel = x.rel; f.l.sz = x.html.length; f.l.upd = fmNow(); fmSave(f.c); fmToast('🔁 Contenu de la leçon remplacé'); renderFmLesson(f.c.id, f.l.id); } return; }
     const s = e.target.closest('.fm-ch'), h = s ? c.ch.find(x => x.id === s.dataset.h) : null;
     fmDoImport(c, files, { h });
   });
