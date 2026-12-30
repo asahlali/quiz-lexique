@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- 🏷️ Version de l'appli : augmentée automatiquement par publier-site.cmd à chaque publication -->
-<meta name="app-version" content="1.0.75" data-date="2026-12-30">
+<meta name="app-version" content="1.0.76" data-date="2026-12-30">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <title>AllInOneVision — Lire, écouter, apprendre (FR ↔ AR)</title>
 <script>
@@ -8520,6 +8520,21 @@
   .fm-ch-drop .x-row{ margin:0; }
   .fm-ch.over .fm-ch-drop{ border-color:var(--c); color:var(--text); }
   .fm-addch{ margin-top:14px; }
+  .fm-khint{ display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:-2px 0 10px; padding:8px 10px 8px 14px; border-radius:14px; border:1px dashed color-mix(in srgb, #F43F5E 55%, var(--border)); background:color-mix(in srgb, #F43F5E 7%, var(--surface)); color:var(--text); font-size:13.5px; font-weight:800; }
+  .fm-khint[hidden]{ display:none; }
+  .fm-khint > span{ flex:1 1 220px; }
+  .fm-ltb .x-mini.fm-kbtn.on{ border-color:#F43F5E; background:color-mix(in srgb, #F43F5E 14%, var(--surface)); }
+  .fm-pkbar{ position:fixed; left:50%; bottom:max(14px, env(safe-area-inset-bottom)); transform:translateX(-50%); z-index:10060; width:min(600px, calc(100vw - 20px)); box-sizing:border-box; display:flex; flex-direction:column; gap:8px; padding:10px 12px; border-radius:18px; background:#1B1F3A; color:#fff; box-shadow:0 18px 40px -14px rgba(15,23,42,.75); animation:lpChipIn .2s ease; }
+  .fm-pkbar[hidden]{ display:none; }
+  .fm-pkbar b{ font:900 15px 'Nunito','Inter',sans-serif; }
+  .fm-pkbar small{ display:block; margin-top:2px; color:#C7CBE6; font-size:12.5px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .fm-pk-b{ display:flex; flex-wrap:wrap; gap:6px; }
+  .fm-pk-b button{ flex:1 1 auto; padding:9px 10px; border:0; border-radius:12px; background:rgba(255,255,255,.13); color:#fff; font:800 13.5px 'Nunito','Inter',sans-serif; cursor:pointer; }
+  .fm-pk-b button:hover{ background:rgba(255,255,255,.22); }
+  .fm-pk-b button.pri{ background:#F43F5E; }
+  .fm-pk-b button.pri:hover{ background:#E11D48; }
+  .fm-pk-b button[data-pk="x"]{ flex:0 0 auto; }
+  body.fm-picking .fm-lnav, body.fm-picking #fmLQ{ opacity:.35; pointer-events:none; }
   .fm-junk{ border-left:5px solid #F59E0B; background:color-mix(in srgb, #F59E0B 9%, var(--surface)); }
   .fm-junk > b{ display:block; font:900 15.5px 'Nunito','Inter',sans-serif; color:var(--text); }
   .fm-junk p{ margin:4px 0 10px; color:var(--text-dim); font-weight:700; font-size:13.5px; line-height:1.45; }
@@ -9176,6 +9191,6 @@
   <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display:none;">
 </nav>
 
-<script src="app.js?v=6d0c44ae11"></script>
+<script src="app.js?v=cb71ca0786"></script>
 </body>
 </html>

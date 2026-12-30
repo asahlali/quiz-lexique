@@ -19031,6 +19031,8 @@ const COLOR_PRESETS = {
 /* ============ 🆕 NOUVEAUTÉS — pour que tout ce qui a été ajouté reste découvrable ============ */
 const WHATS_NEW_SECTIONS = [
   { icon:'🆕', title:'Nouveautés', items:[
+    { name:'✂️ La Formation : garder seulement le cours', desc:"Une page d’un site de cours (sa barre de gauche, ses onglets, sa bulle d’aide, un texte qui défile dans une petite boîte) : « ✂️ » dans la leçon, touche la partie à garder — l’appli la propose déjà —, pour cette leçon ou tout le cours d’un coup. Elle prend alors toute la largeur et toute la hauteur." },
+    { name:'↩️ Toujours réversible', desc:"La page enregistrée reste entière : « ✂️ › Voir la page entière », « Cette leçon : toujours la page entière » ou « Tout le cours : les pages entières ». La Tablette, la recherche et Claude (le quiz) lisent la partie gardée." },
     { name:'🗂️ La Formation : les pages enregistrées depuis le navigateur', desc:"Un dossier de pages « Page web complète » (la page + son dossier « _files ») : seules les vraies pages deviennent des leçons, dans l’ordre de leurs numéros (1., 2., 3.…), avec leurs images ; les pages techniques des dossiers « _files » (paiement, publicité, lecteur vidéo) et les vidéos .mp4 restent dehors." },
     { name:'🔄 Réimporter un cours sans doublon', desc:"Choisis à nouveau le dossier d’un cours : les pages déjà là sont mises à jour (ta progression et tes quiz restent), les nouvelles s’ajoutent. Un cours qui avait des pages en trop le dit : « 📂 Réimporter le dossier » ou « 🧹 Juste les enlever »." },
     { name:'👨‍👩‍👧 Le tableau de bord de la famille', desc:"Pour l’administrateur : qui a appris quoi ces 7 derniers jours (le temps par jour et par module, la série, la dernière connexion, les exercices, les QCM), et une alerte quand quelqu’un décroche (☰ › Tableau de bord de la famille)." },
@@ -61202,13 +61204,13 @@ var GD_CH = [
     voice:['la formation', 'mes cours techniques'], kw:'formation cours categorie chapitre docker nextjs nginx creer exporter' },
   { id:'lecons', t:'Les leçons : tes fichiers HTML', d:"Une leçon, c'est une page .html (ou .md) : elle s'affiche telle quelle, avec ses images et ses styles.",
     steps:["Sur ordinateur : **glisse** tes fichiers .html sur un chapitre. Sur téléphone : « 📂 Choisir des fichiers ».", "Un **dossier entier** (ou un .zip) : ses sous-dossiers deviennent des chapitres, ses pages des leçons, dans l'ordre de leurs noms (01-, 02-…).", "Les images, les styles et les scripts posés à côté de la page sont rangés dedans : la leçon s'ouvre même hors ligne.", "« ✍️ Écrire une leçon » : colle du HTML, ou écris en Markdown."],
-    tips:["Une page enregistrée depuis le navigateur (« Page web complète » : la page et son dossier « _files ») : seule la page devient une leçon, avec ses images et ses styles ; ses scripts, ses cadres et les vidéos .mp4 posées à côté restent dehors.", "Le même dossier choisi une 2ᵉ fois : les pages déjà là sont mises à jour (progression et quiz gardés), sans doublon.", "Un quiz posé à côté de la page (« 01-intro.quiz.json » ou « 01-intro.quiz.txt ») va avec la leçon.", "Le ⋯ d'une leçon : la renommer, remplacer son fichier, la déplacer dans un autre chapitre. Une leçon lue jusqu'en bas est cochée ✓ toute seule."],
+    tips:["Une page enregistrée depuis le navigateur (« Page web complète » : la page et son dossier « _files ») : seule la page devient une leçon, avec ses images et ses styles ; ses scripts, ses cadres et les vidéos .mp4 posées à côté restent dehors.", "**✂️** dans la leçon : ne garder que le cours, sans les menus du site — touche la partie (l’appli la propose), pour tout le cours d’un coup ; elle prend toute la page. « Voir la page entière » pour revenir.", "Le même dossier choisi une 2ᵉ fois : les pages déjà là sont mises à jour (progression et quiz gardés), sans doublon.", "Un quiz posé à côté de la page (« 01-intro.quiz.json » ou « 01-intro.quiz.txt ») va avec la leçon.", "Le ⋯ d'une leçon : la renommer, remplacer son fichier, la déplacer dans un autre chapitre. Une leçon lue jusqu'en bas est cochée ✓ toute seule."],
     kw:'lecon lecons html fichier glisser dossier zip importer markdown images styles page enregistree files reimporter mettre a jour' },
   { id:'mots', t:'Un mot inconnu dans une leçon', d:"Touche un mot : sa définition et l'arabe, et « ➕ » pour le garder dans tes mots.",
     demo:{ s:[
       [['x', 'tx', 'Un {w1:conteneur} isole une application avec ses {w2:dépendances}.'], ['pop', 'pp', 'conteneur', "Ce qui contient quelque chose ; ici, un environnement isolé.", 'حاوية']]],
       t:[['tap', 'w1', 'Touche un mot de la leçon : sa définition, l\'arabe, et « ➕ » pour le garder dans tes mots.'], ['show', 'pp', ''], ['hide', 'pp', ''], ['tap', 'w2', 'Sélectionne une phrase : « 🌐 Traduire » donne l\'arabe de tout le passage.']] },
-    body:["**A− A+** : la taille du texte ; **🌙** : la leçon en sombre.", "**📰 Dans la Tablette** : une copie de la leçon, pour l'écouter, surligner et chasser les mots."],
+    body:["**A− A+** : la taille du texte ; **🌙** : la leçon en sombre ; **✂️** : ne garder qu'une partie de la page (le cours, sans les menus du site).", "**📰 Dans la Tablette** : une copie de la leçon, pour l'écouter, surligner et chasser les mots."],
     kw:'mot definition arabe ajouter dictionnaire traduire phrase lecon' },
   { id:'quiz', t:'Le quiz de chaque leçon', d:"Une ou plusieurs questions, une image si tu veux ; les mauvaises réponses peuvent se choisir toutes seules.",
     steps:["Sous la leçon : « ➕ Ajouter des questions ». Écris la question et la bonne réponse ; si tu veux, les mauvaises et l'explication.", "Une image : touche la zone 🖼️, glisse une image ou colle-la (Ctrl+V) — une capture de commande, un schéma…", "« ⚡ Ajout rapide » : plusieurs questions d'un coup — **?** la question, **=** la bonne réponse, **-** une mauvaise, **>** l'explication.", "« 🤖 Créer avec Claude » (avec ta clé) : les questions écrites à partir de la leçon."],
@@ -63542,7 +63544,7 @@ function xFindIndex(){
   }catch(e){}
   try{
     fmLoad().forEach(c => { out.push(ssEntry({ key:'fm:' + c.id, kind:'fm', icon:c.icon || '🎓', title:c.name, sub:'🎓 La Formation', body:(c.desc || '') + ' ' + c.ch.map(h => h.t).join(' · '), open:() => renderFmCat(c.id) }));
-      fmAllLessons(c).forEach(x => { let tx = ''; try{ tx = fmPlain(fmDocGet(x.l.id) || '').slice(0, 3000); }catch(e){}
+      fmAllLessons(c).forEach(x => { let tx = ''; try{ tx = fmPlain(fmDocView(c, x.l) || '').slice(0, 3000); }catch(e){}
         out.push(ssEntry({ key:'fm:' + x.l.id, kind:'fm', icon:'📄', title:x.l.t, sub:'🎓 ' + c.name + ' · ' + x.h.t, body:tx, open:() => renderFmLesson(c.id, x.l.id) })); }); });
   }catch(e){}
   try{
@@ -72762,7 +72764,7 @@ function fmText(html){
   try{ const d = new DOMParser().parseFromString(String(html || ''), 'text/html'); d.querySelectorAll('script, style, noscript, template, svg, nav, footer').forEach(x => x.remove()); return (d.body ? d.body.innerText || d.body.textContent : '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim(); }catch(e){ return ''; }
 }
 async function fmAiQuiz(l, n){
-  const html = fmDocGet(l.id); const txt = fmText(html || '').slice(0, 14000);
+  const F0 = fmFind(l.id), html = F0 ? fmDocView(F0.c, F0.l) : fmDocGet(l.id); const txt = fmText(html || '').slice(0, 14000);
   if(txt.length < 80) throw new Error("la leçon n'a pas assez de texte");
   const out = aiJson(await aiCall({ max:3500, temp:0.4, system:"Tu écris des questions de quiz pour vérifier qu'on a compris une leçon technique. Chaque question a UNE bonne réponse courte et trois mauvaises réponses plausibles (du même genre, de la même longueur), et une explication d'une phrase. Écris dans la langue de la leçon. Réponds uniquement avec un tableau JSON d'objets {\"q\":\"…\",\"ok\":[\"…\"],\"ko\":[\"…\",\"…\",\"…\"],\"ex\":\"…\"}.",
     msgs:[{ role:'user', content:`Leçon : « ${l.t} »\n\n${txt}\n\nÉcris ${n} questions variées (notions, commandes, pièges courants).` }] }));
@@ -72772,19 +72774,20 @@ async function fmAiQuiz(l, n){
 
 /* ---------- ⬇️ exporter / importer une catégorie entière (un seul fichier) ---------- */
 async function fmExportPack(c){
-  const pack = { fmt:'aiov-formation', v:1, at:fmNow(), cat:{ name:c.name, icon:c.icon, color:c.color, desc:c.desc || '', ch:c.ch.map(h => ({ t:h.t, ls:h.ls.map(l => ({ t:l.t, src:l.src || '', id:l.id })) })) }, docs:{}, qz:{}, img:{} };
+  const pack = { fmt:'aiov-formation', v:1, at:fmNow(), cat:{ name:c.name, icon:c.icon, color:c.color, desc:c.desc || '', ch:c.ch.map(h => ({ t:h.t, ls:h.ls.map(l => Object.assign({ t:l.t, src:l.src || '', id:l.id }, l.keep ? { keep:l.keep } : {})) })) }, docs:{}, qz:{}, img:{} };
+  if(c.keep) pack.cat.keep = c.keep;
   fmAllLessons(c).forEach(x => { const d = fmDocGet(x.l.id); if(d) pack.docs[x.l.id] = d; const q = fmQzGet(x.l.id); if(Array.isArray(q) && q.length){ pack.qz[x.l.id] = q.map(z => ({ q:z.q, ok:z.ok, ko:z.ko, ex:z.ex, t:z.t, img:z.img })); q.forEach(z => { if(z.img && !/^(https?:|data:)/.test(z.img)){ const u = fmImgGet(z.img); if(u) pack.img[z.img] = u; } }); } });
   return pack;
 }
 async function fmImportPack(p){
   if(!p || p.fmt !== 'aiov-formation' || !p.cat) return null;
-  const c = fmNewCat(p.cat.name, p.cat.icon, p.cat.color); c.desc = p.cat.desc || '';
+  const c = fmNewCat(p.cat.name, p.cat.icon, p.cat.color); c.desc = p.cat.desc || ''; if(p.cat.keep) c.keep = String(p.cat.keep);
   const imgMap = {};
   for(const k of Object.keys(p.img || {})){ const id = fmId('i'); if(fmBlobPut(FM_IMG, id, p.img[k])) imgMap[k] = id; }
   (p.cat.ch || []).forEach(h0 => {
     const h = fmNewCh(c, h0.t);
     (h0.ls || []).forEach(l0 => {
-      const l = fmAddLesson(c, h, { title:l0.t, src:l0.src, html:(p.docs || {})[l0.id] || fmMdDoc('<p>(leçon vide)</p>') }); if(!l) return;
+      const l = fmAddLesson(c, h, { title:l0.t, src:l0.src, html:(p.docs || {})[l0.id] || fmMdDoc('<p>(leçon vide)</p>') }); if(!l) return; if(l0.keep) l.keep = String(l0.keep);
       const qs = ((p.qz || {})[l0.id] || []).map(z => fmQNorm(Object.assign({}, z, { id:'', img:z.img ? (imgMap[z.img] || (/^(https?:|data:)/.test(z.img) ? z.img : '')) : '' })));
       if(qs.length && fmQzWrite(l.id, qs)) l.nq = qs.length;
     });
@@ -72835,7 +72838,7 @@ function fmWaitKv(fn, args){
   return true;
 }
 /* quitter une page de la formation : le quiz en cours s'arrête, la bulle aussi */
-function fmLeaveRun(){ FM.run = null; FM.frame = null; fmPillHide(); document.body.classList.remove('quiz-active'); }
+function fmLeaveRun(){ if(FM.pk) fmPickStop(false); FM.run = null; FM.frame = null; fmPillHide(); document.body.classList.remove('quiz-active'); }
 function fmCatCard(c){
   const S = fmStats(c);
   return `<button type="button" class="fm-card" data-fm="cat" data-k="${tbAttr(c.id)}" style="--c:${tbAttr(c.color)}">
@@ -72905,8 +72908,199 @@ function fmChHtml(c, h, i, folded){
 }
 
 /* ---------- 📖 une leçon : la page telle quelle, et ses mots touchables ---------- */
+/* ============ ✂️ 1.0.76 : garder une partie de la page (le cours, sans les menus du site) ============
+   Une page enregistrée depuis un site de cours garde tout l'écran du site : la barre de gauche, l'en-tête, les onglets,
+   la bulle d'aide… et son texte défile dans une petite boîte. « ✂️ » dans la leçon : on touche la partie à garder
+   (l'appli propose déjà la plus probable, encadrée), pour cette leçon ou pour tout le cours (les pages d'un même site se
+   ressemblent : la même partie est retrouvée dans chacune). La page enregistrée reste entière : on revient en arrière
+   d'un geste. À l'affichage, la partie reste à sa place dans la page (ses styles, ses couleurs suivent), tout le reste
+   s'en va, et elle prend toute la largeur et toute la hauteur : plus de boîte qui défile. */
+var FM_KEEP_CSS = 'html,body{height:auto!important;min-height:0!important;max-height:none!important;overflow:visible!important;width:auto!important;min-width:0!important}'
+  + '[data-fmk="up"]{display:block!important;position:static!important;inset:auto!important;float:none!important;width:auto!important;min-width:0!important;max-width:none!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;padding:0!important;overflow:visible!important;transform:none!important;flex:none!important;border:0!important;box-shadow:none!important;clip-path:none!important;contain:none!important}'
+  + '[data-fmk="el"]{position:static!important;inset:auto!important;float:none!important;width:auto!important;min-width:0!important;max-width:none!important;height:auto!important;min-height:0!important;max-height:none!important;margin:0!important;overflow:visible!important;transform:none!important;flex:none!important;box-sizing:border-box!important;padding-left:max(16px,1em)!important;padding-right:max(16px,1em)!important;contain:none!important}'
+  + '[data-fmk="in"]{width:auto!important;min-width:0!important;max-width:none!important;margin-left:0!important;margin-right:0!important;height:auto!important;max-height:none!important;overflow:visible!important}';
+/* la partie à garder d'une leçon : la sienne, sinon celle du cours ; « * » : cette leçon reste entière */
+function fmKeepOf(c, l){ const v = l && l.keep; if(v === '*') return ''; return v || (c && c.keep) || ''; }
+/* la partie dans une page (un sélecteur CSS) ; une page un peu différente : le dernier maillon seul (s'il dit quelque chose) */
+function fmKeepFind(doc, sel){
+  if(!doc || !doc.body || !sel) return null;
+  let L = []; try{ L = [...doc.querySelectorAll(sel)]; }catch(e){ return null; }
+  if(!L.length){ const t = String(sel).split(/\s*>\s*/).pop().replace(/:nth-child\(\d+\)/g, ''); if(t && t !== sel && /[.#]/.test(t)) try{ L = [...doc.querySelectorAll(t)]; }catch(e){} }
+  L = L.filter(e => e !== doc.body && e !== doc.documentElement && doc.body.contains(e));
+  if(!L.length) return null;
+  return L.length === 1 ? L[0] : L.sort((a, b) => (b.textContent || '').length - (a.textContent || '').length)[0];
+}
+/* la partie gardée, en place : ses parents restent (leurs styles, leurs couleurs), tout le reste s'en va ; → l'élément, ou null */
+function fmKeepApply(doc, sel){
+  const el = fmKeepFind(doc, sel); if(!el) return null;
+  for(let n = el; n && n !== doc.body && n.parentElement; n = n.parentElement){
+    const up = n.parentElement;
+    [...up.children].forEach(s => { if(s !== n && !/^(style|link|meta|base|title)$/i.test(s.localName)) s.remove(); });
+    up.setAttribute('data-fmk', 'up');
+  }
+  el.setAttribute('data-fmk', 'el');
+  // (une enveloppe seule dedans, étroite et centrée : elle s'étale aussi)
+  for(let w = el, i = 0; i < 3; i++){ const K = [...w.children].filter(x => !/^(script|style|link|meta|template)$/i.test(x.localName)); if(K.length !== 1 || !/^(div|section|article|main)$/i.test(K[0].localName)) break; w = K[0]; w.setAttribute('data-fmk', 'in'); }
+  const st = doc.createElement('style'); st.textContent = FM_KEEP_CSS; (doc.head || doc.documentElement).appendChild(st);
+  return el;
+}
+/* un maillon de sélecteur qui tient d'une page à l'autre : un id lisible, sinon la balise et ses classes durables */
+function fmSelTok(el){
+  const esc = (s) => (window.CSS && CSS.escape) ? CSS.escape(s) : String(s).replace(/[^\w-]/g, '\\$&');
+  const tag = el.localName, id = el.getAttribute('id') || '';
+  if(id && id.length <= 40 && /^[A-Za-z][\w-]*$/.test(id) && !/\d{3,}|^(mat|cdk|ng|ember|react|radix|headlessui|mui|chakra|tippy|popper|rc|el)-/i.test(id)) return '#' + esc(id);
+  const cls = [...el.classList].filter(c => c.length <= 40 && /^[A-Za-z_][\w-]*$/.test(c)
+    && !/^(ng-|cdk-|mat-mdc-|mdc-|is-|has-|js-|ui-state)|^(active|selected|open|opened|show|shown|hidden|visible|current|focus|focused|hover|expanded|collapsed|disabled|loading|loaded|aos-init|aos-animate|in|fade)$|\d{3,}/i.test(c)).slice(0, 3);
+  return tag + cls.map(c => '.' + esc(c)).join('');
+}
+/* le sélecteur le plus court qui désigne cet élément, et lui seul */
+function fmMakeSel(doc, el){
+  const chain = []; for(let n = el; n && n !== doc.body && n !== doc.documentElement; n = n.parentElement) chain.push(n);
+  const toks = chain.map(fmSelTok);
+  for(let k = 1; k <= chain.length; k++){
+    const sel = toks.slice(0, k).reverse().join(' > ');
+    if(k === 1 && !/[.#]/.test(sel)) continue;
+    try{ const L = doc.querySelectorAll(sel); if(L.length === 1 && L[0] === el) return sel; }catch(e){}
+  }
+  return 'body > ' + chain.slice().reverse().map(n => fmSelTok(n) + ':nth-child(' + ([...n.parentElement.children].indexOf(n) + 1) + ')').join(' > ');
+}
+/* une place dans la page : les rangs depuis <body> (le cadre et l'appli lisent la même page) */
+function fmPathOf(doc, el){ const p = []; for(let n = el; n && n !== doc.body && n.parentElement; n = n.parentElement) p.unshift([...n.parentElement.children].indexOf(n)); return p; }
+function fmPathEl(doc, path){ let n = doc.body; for(const i of (path || [])){ n = n && n.children[i]; } return n || null; }
+/* la partie la plus probable : là où il y a le plus de vrai texte (des paragraphes, peu de liens), hors menus */
+function fmMainGuess(doc){
+  const body = doc && doc.body; if(!body) return null;
+  const S = new Map(), add = (el, v) => { if(el && el !== doc.documentElement) S.set(el, (S.get(el) || 0) + v); };
+  body.querySelectorAll('p, pre, li, td, blockquote, h2, h3, h4, dd, figcaption, div').forEach(e => {
+    if(e.localName === 'div' && e.querySelector('p, div, pre, ul, ol, table, section, article, h1, h2, h3, li, blockquote')) return;   // (une div : seulement si elle ne contient que du texte)
+    if(e.closest('[hidden], [aria-hidden="true"], [style*="display:none"], [style*="display: none"]')) return;                       // (un onglet caché : la vidéo, le quiz…)
+    const t = (e.textContent || '').replace(/\s+/g, ' ').trim(); if(t.length < 25) return;
+    const v = 1 + Math.min(4, (t.match(/[,;.]/g) || []).length * 0.3) + Math.min(3, t.length / 100);
+    const p = e.parentElement; add(p, v); if(p){ add(p.parentElement, v / 2); if(p.parentElement) add(p.parentElement.parentElement, v / 3); }
+  });
+  const BAD = /(^|[\s_-])(nav|navbar|navigation|sidebar|side-?bar|aside|menu|header|footer|toolbar|breadcrumbs?|tabs|tablist|tab-?bar|tab-?list|tab-?nav|comments?|share|social|cookies?|banner|modal|popup|overlay|ads?|advert|promo|related|widget|chat|intercom|crisp)([\s_-]|$)/i;
+  const GOOD = /(^|[\s_-])(content|article|lesson|lecon|course|cours|post|entry|text|markdown|prose|chapter|chapitre|reader|document|rich)([\s_-]|$)/i;
+  let best = null, bs = 0;
+  S.forEach((v, el) => {
+    if(el === body) v *= 0.4;
+    const tx = (el.textContent || '').length || 1, ln = [...el.querySelectorAll('a')].reduce((s, a) => s + (a.textContent || '').length, 0);
+    const nm = (el.getAttribute('class') || '') + ' ' + (el.getAttribute('id') || '') + ' ' + el.localName + ' ' + (el.getAttribute('role') || '');
+    let sc = v * (1 - Math.min(0.9, ln / tx));
+    if(BAD.test(nm) || /^(nav|aside|header|footer)$/.test(el.localName) || (el.closest && el.closest('nav, aside, header, footer, [role=navigation]'))) sc *= 0.25;
+    if(GOOD.test(nm) || /^(main|article)$/.test(el.localName)) sc *= 1.3;
+    if(sc > bs){ bs = sc; best = el; }
+  });
+  return best;
+}
+/* la leçon telle qu'on la lit : sa partie gardée (pour la Tablette, la recherche, Claude qui écrit le quiz) */
+var FM_VIEW = new Map();
+function fmDocView(c, l, html){
+  if(html == null) html = fmDocGet(l.id);
+  if(!html) return html;
+  const k = fmKeepOf(c, l); if(!k) return html;
+  const key = l.id + '|' + (l.upd || 0) + '|' + k + '|' + html.length;
+  if(FM_VIEW.has(key)) return FM_VIEW.get(key);
+  let out = html;
+  try{ const doc = new DOMParser().parseFromString(html, 'text/html'); if(fmKeepApply(doc, k)) out = '<!doctype html>\n' + doc.documentElement.outerHTML; }catch(e){}
+  if(FM_VIEW.size > 60) FM_VIEW.delete(FM_VIEW.keys().next().value);
+  FM_VIEW.set(key, out);
+  return out;
+}
+
+/* ---------- ✂️ dans la leçon : le bouton, l'astuce, le choix ---------- */
+function fmKeepUi(c, l){
+  const F = FM.frame, b = document.querySelector('#fmRoot [data-fm="keep"]'), hint = document.getElementById('fmKHint');
+  const k = fmKeepOf(c, l), on = !!(F && F.kept);
+  if(b){ b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.title = on ? 'Seule une partie de la page est gardée (toucher pour changer)' : 'Garder une partie de la page : le cours, sans les menus du site'; }
+  if(!hint) return;
+  const seen = (xDev('fm.khint', {}) || {})[c.id];
+  if(k && F && !F.kept && !F.pick && !F.full){ hint.innerHTML = `<span>✂️ La partie gardée pour ce cours n'est pas sur cette page : elle est affichée entière.</span><button type="button" class="x-btn sm" data-fm="kpick">✂️ Choisir</button>`; hint.hidden = false; }
+  else if(!k && !seen && F && F.guess && (F.guess.share < 0.8 || F.guess.chrome) && !F.pick && !F.full){ hint.innerHTML = `<span>✂️ Garder seulement le cours, sans les menus du site ?</span><button type="button" class="x-btn sm pri" data-fm="kpick">✂️ Choisir la partie</button><button type="button" class="x-mini" data-fm="khintx" aria-label="Fermer l'astuce">✕</button>`; hint.hidden = false; }
+  else { hint.hidden = true; hint.innerHTML = ''; }
+}
+function fmKeepMenu(c, l){
+  const F = FM.frame, k = fmKeepOf(c, l), on = !!(F && F.kept);
+  fmMenu('✂️ Une partie de la page', on ? 'Seule la partie gardée est affichée' : (k ? 'La partie choisie n’est pas sur cette page' : 'Toute la page est affichée'), [
+    { id:'pick', ic:'✂️', t:k ? 'Choisir une autre partie' : 'Choisir la partie à garder', s:'Le cours, sans les menus du site : touche-la (l’appli la propose déjà)', main:true },
+    on ? { id:'full1', ic:'👁️', t:'Voir la page entière, cette fois' } : null,
+    c.keep && !l.keep ? { id:'one', ic:'📄', t:'Cette leçon : toujours la page entière', s:'Les autres leçons gardent leur partie' } : null,
+    l.keep ? { id:'rm1', ic:'↩️', t:c.keep ? 'Cette leçon : comme les autres' : 'Cette leçon : la page entière', s:c.keep ? 'La partie choisie pour tout le cours' : '' } : null,
+    c.keep ? { id:'rmall', ic:'🗂️', t:'Tout le cours : les pages entières', s:'Le choix est oublié (les pages, elles, n’ont pas bougé)' } : null,
+  ], (a) => {
+    const C = fmCat(c.id), G = fmFind(l.id); if(!C || !G) return;
+    if(a === 'pick') fmPickStart();
+    else if(a === 'full1') fmLoadFrame(G.c, G.l, { full:true });
+    else if(a === 'one'){ G.l.keep = '*'; G.l.upd = fmNow(); fmSave(G.c); fmLoadFrame(G.c, G.l); fmToast('📄 Cette leçon reste entière'); }
+    else if(a === 'rm1'){ delete G.l.keep; G.l.upd = fmNow(); fmSave(G.c); fmLoadFrame(G.c, G.l); fmToast(G.c.keep ? '✂️ Comme les autres leçons' : '📄 La page entière'); }
+    else if(a === 'rmall'){ delete G.c.keep; fmSave(G.c); const H = fmFind(l.id); fmLoadFrame(H.c, H.l); fmToast('🗂️ Tout le cours : les pages entières'); }
+  });
+}
+/* le choix : la page entière, la partie la plus probable encadrée ; on touche, ⬆️ plus grand, ⬇️ plus petit, ✓ */
+function fmPickStart(){
+  const F = FM.frame, f = F && fmFind(F.l); if(!f) return;
+  if(fmDocGet(f.l.id) === false){ xToast('Un instant', 'Cette leçon arrive encore de ton autre appareil.', '⏳'); return; }
+  FM.pk = { l:f.l.id, path:null };
+  fmLoadFrame(f.c, f.l, { full:true, pick:true });
+  let bar = document.getElementById('fmPkBar');
+  if(!bar){
+    bar = document.createElement('div'); bar.id = 'fmPkBar'; bar.className = 'fm-pkbar'; bar.setAttribute('role', 'dialog'); bar.setAttribute('aria-label', 'Garder une partie de la page');
+    bar.innerHTML = `<div class="fm-pk-t"><b>✂️ Touche la partie à garder</b><small id="fmPkInfo">L'appli cherche le cours dans la page…</small></div>
+      <div class="fm-pk-b"><button type="button" data-pk="up">⬆️ Plus grand</button><button type="button" data-pk="down">⬇️ Plus petit</button><button type="button" class="pri" data-pk="ok">✓ Garder cette partie</button><button type="button" data-pk="x" aria-label="Annuler">✕</button></div>`;
+    document.body.appendChild(bar);
+    bar.addEventListener('click', (e) => { const b = e.target.closest('[data-pk]'); if(!b) return; const a = b.dataset.pk;
+      if(a === 'up') fmFramePost({ t:'pkUp' }); else if(a === 'down') fmFramePost({ t:'pkDown' }); else if(a === 'ok') fmPickSave(); else fmPickStop(true); });
+  }
+  bar.hidden = false; document.body.classList.add('fm-picking');
+  try{ bkPush('fmPick', () => fmPickStop(true)); }catch(e){}
+}
+document.addEventListener('keydown', (e) => { if(e.key === 'Escape' && FM.pk) fmPickStop(true); });   // (Échap : dans le cadre, ou ailleurs)
+function fmPickStop(reload){
+  const was = FM.pk; FM.pk = null;
+  const bar = document.getElementById('fmPkBar'); if(bar) bar.hidden = true;
+  document.body.classList.remove('fm-picking');
+  try{ bkPop('fmPick'); }catch(e){}
+  if(reload && was){ const f = fmFind(was.l); if(f && FM.frame && FM.frame.l === was.l) fmLoadFrame(f.c, f.l); }
+}
+function fmPickInfo(d){
+  const P = FM.pk; if(!P) return;
+  Object.assign(P, { path:d.path, tag:d.tag, x:String(d.x || ''), w:+d.w || 0 });
+  const i = document.getElementById('fmPkInfo');
+  if(i) i.textContent = P.x ? `« ${P.x.slice(0, 60)}${P.x.length > 60 ? '…' : ''} » · ${fmPlural(P.w, 'mot')}` : 'Touche le texte du cours dans la page';
+  if(!P.seen && FM.frame && FM.frame.el){ P.seen = 1; const B = FM.frame.el.getBoundingClientRect(), z = FM.frame.z || 1; window.scrollTo({ top:Math.max(0, B.top + window.scrollY + (+d.y || 0) * z - 90), behavior:'smooth' }); }
+}
+/* ✓ : le sélecteur de la partie, puis « pour tout le cours » ou « seulement cette leçon » */
+async function fmPickSave(){
+  const P = FM.pk, f = P && fmFind(P.l); if(!f || !P.path){ xToast('Rien de choisi', 'Touche la partie de la page à garder.', '✂️'); return; }
+  setStatus('✂️ Je cherche cette partie dans les autres leçons…', 'ok'); await new Promise(r => setTimeout(r, 30));
+  const html = fmDocGet(f.l.id); if(!html) return;
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const norm = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+  let el = fmPathEl(doc, P.path);
+  if(!el || (P.x && !norm(el.textContent).startsWith(P.x.slice(0, 30)))){   // (la page a bougé en s'affichant : on la retrouve par son texte)
+    const alt = [...doc.body.querySelectorAll(P.tag || '*')].filter(e => P.x && norm(e.textContent).startsWith(P.x.slice(0, 30))).sort((a, b) => a.textContent.length - b.textContent.length)[0];
+    if(alt) el = alt;
+  }
+  if(!el || el === doc.body){ xToast('Partie introuvable', 'Touche une autre partie de la page.', '✂️'); return; }
+  const sel = fmMakeSel(doc, el), all = fmAllLessons(f.c);
+  let found = 0, n = 0;
+  all.forEach(x => { const d = x.l.id === f.l.id ? html : fmDocGet(x.l.id); if(!d) return; n++; try{ if(fmKeepFind(new DOMParser().parseFromString(d, 'text/html'), sel)) found++; }catch(e){} });
+  setStatus('', 'ok');
+  if(FM.pk !== P) return;                                                          // (le choix a été arrêté entre-temps)
+  fmMenu('✂️ Garder cette partie', `« ${norm(el.textContent).slice(0, 48)}… »`, [
+    all.length > 1 ? { id:'all', ic:'📚', t:`Pour tout le cours (${fmPlural(all.length, 'leçon')})`, s:found >= n ? 'Retrouvée dans chaque leçon' : `Retrouvée dans ${found} leçon(s) sur ${n} : les autres restent entières`, main:true } : null,
+    { id:'one', ic:'📄', t:'Seulement cette leçon', main:all.length <= 1 },
+  ], (a) => {
+    const G = fmFind(f.l.id); if(!G) return;
+    if(a === 'all'){ G.c.keep = sel; delete G.l.keep; }
+    else G.l.keep = sel;
+    G.l.upd = fmNow();
+    fmSave(G.c); fmPickStop(false);
+    const H = fmFind(f.l.id); fmLoadFrame(H.c, H.l);
+    fmToast(a === 'all' ? `✂️ Seule cette partie est gardée, dans ${fmPlural(found, 'leçon')}` : '✂️ Seule cette partie est gardée');
+  });
+}
 var FM_FRAME_CSS = 'html{-webkit-text-size-adjust:100%}img,video,canvas{max-width:100%;height:auto}pre{max-width:100%;overflow:auto}::highlight(fmw){background-color:rgba(250,204,21,.62);color:inherit}html.fm-dark{filter:invert(.92) hue-rotate(180deg);background:#fff}html.fm-dark img,html.fm-dark video,html.fm-dark picture,html.fm-dark canvas,html.fm-dark iframe{filter:invert(1) hue-rotate(180deg)}';
-function fmBridge(T, TAP){
+function fmBridge(T, TAP, KEEP){
   var P = window.parent, lastH = 0, grow = 0;
   function post(o){ o.fm = T; try{ P.postMessage(o, '*'); }catch(e){} }
   function H(){ var d = document.documentElement, b = document.body; return Math.ceil(Math.max(d ? d.scrollHeight : 0, b ? b.scrollHeight : 0)); }
@@ -72944,7 +73138,7 @@ function fmBridge(T, TAP){
     try{ if(window.CSS && CSS.highlights && window.Highlight) CSS.highlights.set('fmw', new Highlight(r)); }catch(e2){}
   });
   var selT = 0;
-  function selEnd(){ clearTimeout(selT); selT = setTimeout(function(){
+  function selEnd(){ clearTimeout(selT); if(PK) return; selT = setTimeout(function(){
     var s = window.getSelection(); if(!s || s.isCollapsed || !s.rangeCount){ post({ t:'sel0' }); return; }
     var x = String(s).replace(/\s+/g, ' ').trim(); if(!x || x.length > 2000 || !LR.test(x)) return;
     var rg = s.getRangeAt(0), an = rg.commonAncestorContainer, el = an.nodeType === 1 ? an : an.parentElement;
@@ -72956,23 +73150,65 @@ function fmBridge(T, TAP){
   document.addEventListener('keyup', function(e){ if(e.shiftKey || e.key === 'Shift') selEnd(); });
   document.addEventListener('selectionchange', function(){ var s = window.getSelection(); if(!s || s.isCollapsed) post({ t:'sel0' }); });
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape') post({ t:'esc' }); });
+  // ✂️ 1.0.76 : la partie gardée défilait dans sa petite boîte (une boîte du site) : elle se déroule
+  function unroll(){
+    var root = document.querySelector('[data-fmk="el"]'); if(!root) return;
+    var L = root.querySelectorAll('*');
+    for(var i = 0; i < L.length; i++){ var e = L[i]; if(/^(pre|code|textarea|select|svg|canvas|video|iframe|table)$/i.test(e.localName)) continue; var s = getComputedStyle(e);
+      if(/auto|scroll/.test(s.overflowY) && e.clientHeight > 0 && e.scrollHeight > e.clientHeight + 4){ e.style.setProperty('height', 'auto', 'important'); e.style.setProperty('max-height', 'none', 'important'); e.style.setProperty('overflow-y', 'visible', 'important'); } }
+    sendH();
+  }
+  if(KEEP) window.addEventListener('load', function(){ unroll(); setTimeout(unroll, 400); setTimeout(unroll, 1600); });
+  // ✂️ choisir la partie à garder : un cadre suit la partie choisie ; toucher en choisit une autre
+  var PK = null;
+  function pkPath(el){ var p = []; for(var n = el; n && n !== document.body && n.parentElement; n = n.parentElement) p.unshift([].indexOf.call(n.parentElement.children, n)); return p; }
+  function pkAt(path){ var n = document.body; for(var i = 0; n && path && i < path.length; i++) n = n.children[path[i]]; return n || null; }
+  function pkBlock(el){ while(el && el.nodeType === 1 && el !== document.body){ var d = ''; try{ d = getComputedStyle(el).display; }catch(x){} if(d && d !== 'inline' && d !== 'contents' && !/^(span|a|b|i|u|em|strong|code|small|sup|sub|mark|abbr|img|svg|path|use|g|label|br)$/i.test(el.localName)) return el; el = el.parentElement; } return el && el.nodeType === 1 && el !== document.body ? el : null; }
+  function pkDraw(){
+    if(!PK) return;
+    if(!PK.box){ PK.box = document.createElement('div'); PK.box.setAttribute('aria-hidden', 'true'); PK.box.style.cssText = 'position:absolute;z-index:2147483647;pointer-events:none;border:3px solid #F43F5E;border-radius:8px;background:rgba(244,63,94,.08);box-shadow:0 0 0 100000px rgba(15,23,42,.42);transition:left .15s,top .15s,width .15s,height .15s;display:none'; document.body.appendChild(PK.box); }
+    var el = PK.el; if(!el || !el.isConnected){ PK.box.style.display = 'none'; return; }
+    var r = el.getBoundingClientRect(), sx = window.scrollX || 0, sy = window.scrollY || 0;
+    PK.box.style.display = 'block'; PK.box.style.left = (r.left + sx - 4) + 'px'; PK.box.style.top = (r.top + sy - 4) + 'px'; PK.box.style.width = (r.width + 8) + 'px'; PK.box.style.height = (r.height + 8) + 'px';
+  }
+  function pkSet(el){
+    if(!PK || !el || el === document.body || el === document.documentElement) return;
+    PK.el = el; var it = (el.innerText || '').replace(/\s+/g, ' ').trim(), tc = (el.textContent || '').replace(/\s+/g, ' ').trim(), r = el.getBoundingClientRect();
+    post({ t:'pk', path:pkPath(el), tag:el.localName, w:it ? it.split(' ').length : 0, x:tc.slice(0, 120), y:r.top + (window.scrollY || 0) }); pkDraw();
+  }
+  document.addEventListener('click', function(e){ if(!PK) return; e.preventDefault(); e.stopImmediatePropagation(); var el = pkBlock(e.target); if(el){ PK.st = []; pkSet(el); } }, true);
+  document.addEventListener('scroll', function(){ if(PK) pkDraw(); }, true);
+  window.addEventListener('resize', function(){ if(PK) pkDraw(); });
   window.addEventListener('message', function(e){
     var d = e.data || {}; if(d.fm !== T) return;
+    if(d.t === 'pk'){ if(d.on){ PK = PK || { el:null, st:[], box:null }; PK.st = []; var e0 = d.path ? pkAt(d.path) : null; if(e0 && e0 !== document.body) pkSet(e0); else pkDraw(); } else { if(PK && PK.box) PK.box.remove(); PK = null; } return; }
+    if(d.t === 'pkUp'){ if(PK && PK.el && PK.el.parentElement && PK.el.parentElement !== document.body){ PK.st.push(PK.el); pkSet(PK.el.parentElement); } return; }
+    if(d.t === 'pkDown'){ if(!PK || !PK.el) return; if(PK.st.length){ pkSet(PK.st.pop()); return; } var kids = [].filter.call(PK.el.children, function(x){ return (x.textContent || '').trim().length > 40; }).sort(function(a, b){ return b.textContent.length - a.textContent.length; }); if(kids[0]) pkSet(kids[0]); return; }
     if(d.t === 'clear'){ try{ CSS.highlights.delete('fmw'); }catch(x){} }
     else if(d.t === 'dark') document.documentElement.classList.toggle('fm-dark', !!d.on);
     else if(d.t === 'tap') TAP = !!d.on;
     else if(d.t === 'text') post({ t:'text', x:(document.body ? document.body.innerText : '').slice(0, 300000) });
   });
 }
-function fmFrameDoc(html, tok){
+function fmFrameDoc(html, tok, opt){
+  opt = opt || {};
   const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
   doc.querySelectorAll('meta[http-equiv]').forEach(m => { if(/^(content-security-policy|refresh)$/i.test(m.getAttribute('http-equiv') || '')) m.remove(); });
+  const kept = opt.keep ? fmKeepApply(doc, opt.keep) : null;                     // ✂️ 1.0.76 : la partie gardée, en place
+  if(opt.info){
+    opt.info.kept = !!kept; opt.info.guess = null;
+    if(!kept && doc.body) try{
+      const g = fmMainGuess(doc), T = (x) => (x.textContent || '').replace(/\s+/g, ' ').length;
+      // (« une page de site » : des menus, des onglets, un en-tête autour de la partie devinée)
+      if(g) opt.info.guess = { path:fmPathOf(doc, g), share:T(g) / Math.max(1, T(doc.body)), chrome:[...doc.body.querySelectorAll('nav, aside, header, footer, [role=navigation], [role=tablist], [role=banner]')].some(e => !g.contains(e) && !e.contains(g)) };
+    }catch(e){}
+  }
   let head = doc.head; if(!head){ head = doc.createElement('head'); doc.documentElement.insertBefore(head, doc.documentElement.firstChild); }
   const st = doc.createElement('style'); st.textContent = FM_FRAME_CSS; head.insertBefore(st, head.firstChild);
   const base = doc.createElement('base'); base.setAttribute('target', '_blank'); head.insertBefore(base, head.firstChild);
   if(!doc.querySelector('meta[charset]')){ const m = doc.createElement('meta'); m.setAttribute('charset', 'utf-8'); head.insertBefore(m, head.firstChild); }
   if(!doc.querySelector('meta[name="viewport"]')){ const m = doc.createElement('meta'); m.setAttribute('name', 'viewport'); m.setAttribute('content', 'width=device-width,initial-scale=1'); head.appendChild(m); }
-  const s = doc.createElement('script'); s.textContent = '(' + fmBridge.toString() + ')(' + JSON.stringify(tok) + ', ' + (xDev('fm.tap', true) ? 'true' : 'false') + ');';
+  const s = doc.createElement('script'); s.textContent = '(' + fmBridge.toString() + ')(' + JSON.stringify(tok) + ', ' + (xDev('fm.tap', true) ? 'true' : 'false') + ', ' + (kept ? 'true' : 'false') + ');';
   (doc.body || doc.documentElement).appendChild(s);
   return '<!doctype html>' + doc.documentElement.outerHTML;
 }
@@ -72997,10 +73233,12 @@ async function renderFmLesson(kid, lid){
       <button type="button" class="x-mini" data-fm="zo" title="Plus petit" aria-label="Texte plus petit">A−</button><button type="button" class="x-mini" data-fm="zi" title="Plus grand" aria-label="Texte plus grand">A+</button>
       <button type="button" class="x-mini${xDev('fm.dark', false) ? ' on' : ''}" data-fm="dark" title="Lecture sombre" aria-label="Lecture sombre" aria-pressed="${!!xDev('fm.dark', false)}">🌙</button>
       <button type="button" class="x-mini${xDev('fm.tap', true) ? ' on' : ''}" data-fm="tap" title="Toucher un mot pour son sens (à couper pour une leçon interactive)" aria-label="Toucher un mot pour son sens" aria-pressed="${!!xDev('fm.tap', true)}">👆</button>
+      <button type="button" class="x-mini fm-kbtn" data-fm="keep" title="Garder une partie de la page : le cours, sans les menus du site" aria-label="Garder une partie de la page" aria-pressed="false">✂️</button>
       <span class="fm-ltb-sp"></span>
       <button type="button" class="x-btn sm" data-fm="totab" title="Lire, écouter, surligner dans la Tablette">📰 Dans la Tablette</button>
       <button type="button" class="x-mini" data-fm="lmenu" aria-label="La leçon">⋯</button>
     </div>
+    <div class="fm-khint" id="fmKHint" role="status" hidden></div>
     <div class="fm-frame-wrap" id="fmWrap"><div class="fm-frame-ld" id="fmLd"><i class="lp-spin dark"></i> J'ouvre la leçon…</div></div>
     <div class="fm-end" id="fmEnd" aria-hidden="true"></div>
     <div class="fm-tip fm-ltip">👆 Touche un mot de la leçon : sa définition et l'arabe · sélectionne une phrase pour la traduire</div>
@@ -73015,19 +73253,25 @@ async function renderFmLesson(kid, lid){
   if(!root.isConnected) return;
   fmLoadFrame(c, l);
 }
-function fmLoadFrame(c, l){
+function fmLoadFrame(c, l, o){
+  o = o || {};
+  if(!o.pick && FM.pk) fmPickStop(false);                                          // (une autre leçon, un rechargement : le choix s'arrête)
   const wrap = document.getElementById('fmWrap'); if(!wrap) return;
   const html = fmDocGet(l.id);
   if(html === false){ wrap.innerHTML = `<div class="fm-frame-ld">⏳ Cette leçon arrive de ton autre appareil… <button type="button" class="x-link" data-fm="reload">Réessayer</button></div>`; FM.frame = { pending:l.id }; return; }
   if(!html){ wrap.innerHTML = `<div class="fm-frame-ld fm-nodoc">📄 Pas encore de contenu : glisse ici le fichier HTML de cette leçon, ou <button type="button" class="x-link" data-fm="replace">choisis-le</button>.</div>`; FM.frame = null; return; }
   const tok = 'fm' + Math.random().toString(36).slice(2, 10);
   const fr = document.createElement('iframe');
-  fr.className = 'fm-frame'; fr.title = l.t; fr.setAttribute('sandbox', 'allow-scripts allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox');   // (jamais allow-same-origin : la leçon ne voit pas l'appli) fr.setAttribute('referrerpolicy', 'no-referrer');
-  FM.frame = { el:fr, wrap, tok, c:c.id, l:l.id, h:600, z:fmZoom(), auto:!fmIsDone(l, c.id), t0:Date.now() };
+  fr.className = 'fm-frame'; fr.title = l.t; fr.setAttribute('sandbox', 'allow-scripts allow-forms allow-modals allow-downloads allow-popups allow-popups-to-escape-sandbox');   // (jamais allow-same-origin : la leçon ne voit pas l'appli)
+  fr.setAttribute('referrerpolicy', 'no-referrer');
+  FM.frame = { el:fr, wrap, tok, c:c.id, l:l.id, h:600, z:fmZoom(), auto:!fmIsDone(l, c.id), t0:Date.now(), full:!!o.full, pick:!!o.pick, kept:false, guess:null };
   wrap.innerHTML = ''; wrap.appendChild(fr);
   fmFrameFit();
-  fr.srcdoc = fmFrameDoc(html, tok);
-  fr.addEventListener('load', () => { if(xDev('fm.dark', false)) fmFramePost({ t:'dark', on:true }); });
+  const info = {}, F0 = FM.frame;
+  fr.srcdoc = fmFrameDoc(html, tok, { keep:o.full ? '' : fmKeepOf(c, l), info });
+  F0.kept = !!info.kept; F0.guess = info.guess || null;
+  fr.addEventListener('load', () => { if(xDev('fm.dark', false)) fmFramePost({ t:'dark', on:true }); if(o.pick && FM.pk && FM.frame === F0) fmFramePost({ t:'pk', on:true, path:F0.guess ? F0.guess.path : null }); });
+  fmKeepUi(c, l);
   fmWatchEnd();
 }
 function fmFramePost(o){ const F = FM.frame; if(!F || !F.el || !F.el.contentWindow) return; o.fm = F.tok; try{ F.el.contentWindow.postMessage(o, '*'); }catch(e){} }
@@ -73041,7 +73285,8 @@ window.addEventListener('message', (e) => {
   else if(d.t === 'w'){ fmPillHide(); const w = String(d.w || '').slice(0, 80); if(!w) return; FM.keepHl = 1; try{ wtShow(w, toP(d.r || {}), ctx(lpSentAround(String(d.x || ''), +d.a || 0, +d.z || 0))); }finally{ FM.keepHl = 0; } }
   else if(d.t === 'sel'){ fmPillShow(String(d.x || ''), toP(d.r || {}), ctx(String(d.s || '').replace(/\s+/g, ' ').trim().slice(0, 600))); }
   else if(d.t === 'sel0') fmPillHide();
-  else if(d.t === 'tap0' || d.t === 'esc'){ fmPillHide(); if(WT.el) wtClose(); }
+  else if(d.t === 'tap0' || d.t === 'esc'){ fmPillHide(); if(WT.el) wtClose(); if(d.t === 'esc' && FM.pk) fmPickStop(true); }
+  else if(d.t === 'pk'){ if(FM.pk && FM.pk.l === F.l) fmPickInfo(d); }
   else if(d.t === 'go'){ const B = R(); window.scrollTo({ top:Math.max(0, B.top + window.scrollY + (+d.y || 0) * z - 80), behavior:'smooth' }); }
   else if(d.t === 'lnk'){ const href = String(d.href || '').split(/[?#]/)[0]; let nm = href.split('/').pop(); try{ nm = decodeURIComponent(nm); }catch(x){} nm = nm.toLowerCase();
     const to = fmAllLessons(f.c).find(x => nm && ((x.l.src || '').toLowerCase() === nm || (x.l.rel || '').toLowerCase().endsWith('/' + nm) || (x.l.rel || '').toLowerCase() === nm));
@@ -73515,6 +73760,9 @@ function fmWire(root){
       case 'totab': if(f) fmToTablette(f); break;
       case 'reload': if(f) fmLoadFrame(f.c, f.l); break;
       case 'replace': if(f) fmReplace(f.c, f.l); break;
+      case 'keep': if(f) fmKeepMenu(f.c, f.l); break;
+      case 'kpick': fmPickStart(); break;
+      case 'khintx': if(f){ const D = xDev('fm.khint', {}) || {}; D[f.c.id] = 1; xDevSet('fm.khint', D); const hn = document.getElementById('fmKHint'); if(hn) hn.hidden = true; } break;
       case 'quick': fmQuick(); break;
       case 'qjson': fmQJson(); break;
       case 'qreset': fmQReset(); break;
@@ -73552,7 +73800,7 @@ function fmWire(root){
 }
 /* 📰 la leçon dans la Tablette : lire à voix haute, surligner, ses mots… (une copie : la leçon reste ici) */
 async function fmToTablette(f){
-  const d = fmDocGet(f.l.id); if(!d) return;
+  const d = fmDocView(f.c, f.l); if(!d) return;
   const name = (f.l.t || 'Leçon').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 80) + '.html';
   let ids = []; try{ ids = await tbMdImport([new File([d], name, { type:'text/html' })]); }catch(e){ console.warn('formation → tablette', e); }
   if(ids && ids.length){ try{ renderTabletteHome(); setTimeout(() => { try{ const a = tbGet(ids[0]); if(a) tbOpen(a); }catch(e){} }, 80); }catch(e){} }
@@ -74227,13 +74475,14 @@ function famFmInstall(e, p){
   const keep = new Set(), L = fmLoad();
   const c = { id, name:String(p.cat.name || e.t || 'Formation').slice(0, 60), icon:p.cat.icon || '📚', color:p.cat.color || FM_COLORS[0], desc:p.cat.desc || '',
     at:old ? old.at : fmNow(), ord:old ? old.ord : (L.length ? Math.max(...L.map(x => x.ord || 0)) + 1 : 0), del:{}, sh:famShMeta(e) };
+  if(p.cat.keep) c.keep = String(p.cat.keep);
   c.ch = (p.cat.ch || []).map((h0, i) => ({ id:String(h0.id || ('c' + sid + i)), t:String(h0.t || 'Chapitre'), upd:fmNow(), ls:(h0.ls || []).filter(l0 => l0 && l0.id).map(l0 => {
     const lid = String(l0.id); keep.add(lid);
     const html = (p.docs || {})[lid] || fmMdDoc('<p>(leçon vide)</p>');
     fmDocPut(lid, html);
     const qs = ((p.qz || {})[lid] || []).map((z, j) => fmQNorm(Object.assign({}, z, { id:z.id || ('q' + sid + lid.slice(-6) + j), img:z.img ? (imgMap[z.img] || (/^(https?:|data:)/.test(z.img) ? z.img : '')) : '' })));
     if(qs.length) fmQzWrite(lid, qs); else fmBlobDel(FM_QZ, lid);
-    return { id:lid, t:String(l0.t || 'Leçon'), src:l0.src || '', upd:fmNow(), sz:html.length, nq:qs.length };
+    return Object.assign({ id:lid, t:String(l0.t || 'Leçon'), src:l0.src || '', upd:fmNow(), sz:html.length, nq:qs.length }, l0.keep ? { keep:String(l0.keep) } : {});
   }) }));
   if(old) fmAllLessons(old).forEach(x => { if(!keep.has(x.l.id)) fmDropLessonData(x.l); });
   return fmSave(c) !== false;
