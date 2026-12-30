@@ -19031,6 +19031,9 @@ const COLOR_PRESETS = {
 /* ============ 🆕 NOUVEAUTÉS — pour que tout ce qui a été ajouté reste découvrable ============ */
 const WHATS_NEW_SECTIONS = [
   { icon:'🆕', title:'Nouveautés', items:[
+    { name:'📝 Le QCM de la Formation, version pro', desc:"Comme sur le site du cours : « Question 1 sur 3 », les réponses numérotées (touches 1 à 4), ta réponse en rouge ⓧ ou en vert ✓, « Entrée pour continuer ». Après chaque réponse : son message (« Correct. … » / « Incorrect. … ») et, si c’est faux, la bonne réponse avec le sien. À la fin : « Revoir les questions manquées » (tes bonnes réponses sont conservées) et la correction de chaque question." },
+    { name:'💬 Un message pour chaque réponse', desc:"Dans « ✏️ Les questions », chaque réponse (la bonne et les fausses) peut avoir son message. « 🤖 Claude écrit les messages manquants » les propose d’après la leçon (à relire). Dans l’ajout rapide : « >> » sous une réponse = son message." },
+    { name:'🦊 Abdel et Souky réalistes dans le QCM', desc:"Un vrai renard roux, avec ses lunettes : attentif pendant la question, content ou désolé selon ta réponse, fier à la fin. Le bouton 🦊 en haut du quiz le cache ou le fait revenir." },
     { name:'📋 Coller le quiz d’un site de cours', desc:"Sur le site, réponds à une question, copie l’écran (Ctrl+A puis Ctrl+C) ; dans la leçon, « 📋 Coller le quiz ». Plusieurs écrans à la suite, même « Questions à revoir » : l’appli lit la question, les réponses, la bonne (✓ / ✗, « Correct » / « Incorrect ») et laisse le reste. Une bonne réponse inconnue : tu la touches dans l’aperçu, ou Claude la propose d’après la leçon." },
     { name:'💬 Le mot de chaque mauvaise réponse', desc:"« Incorrect. Anthropic existait déjà en 2023. » : collé avec le quiz, il revient quand on choisit cette réponse. La même question collée deux fois n’est pas doublée." },
     { name:'🖼️ La Formation en images', desc:"Chaque cours a sa couverture (en haut du cours et sur sa carte) et son logo ; chaque chapitre peut avoir son image. De ton appareil (choisir, glisser, coller), des photos libres d’Internet (Openverse, Wikimedia Commons : l’auteur reste noté), ou créées par l’IA (Pollinations, gratuit ; ou Claude qui dessine)." },
@@ -61217,9 +61220,9 @@ var GD_CH = [
     body:["**A− A+** : la taille du texte ; **🌙** : la leçon en sombre ; **✂️** : ne garder qu'une partie de la page (le cours, sans les menus du site).", "**📰 Dans la Tablette** : une copie de la leçon, pour l'écouter, surligner et chasser les mots."],
     kw:'mot definition arabe ajouter dictionnaire traduire phrase lecon' },
   { id:'quiz', t:'Le quiz de chaque leçon', d:"Une ou plusieurs questions, une image si tu veux ; les mauvaises réponses peuvent se choisir toutes seules.",
-    steps:["Le quiz d’un site de cours : réponds à une question sur le site, copie l’écran (**Ctrl+A** puis **Ctrl+C**), puis sous la leçon « **📋 Coller le quiz** ». Recommence pour chaque question (et « Questions à revoir ») : tout s’ajoute, sans doublon.", "Sous la leçon : « ➕ Ajouter des questions ». Écris la question et la bonne réponse ; si tu veux, les mauvaises et l'explication.", "Une image : touche la zone 🖼️, glisse une image ou colle-la (Ctrl+V) — une capture de commande, un schéma…", "« ⚡ Ajout rapide » : plusieurs questions d'un coup — **?** la question, **=** la bonne réponse, **-** une mauvaise, **>** l'explication.", "« 🤖 Créer avec Claude » (avec ta clé) : les questions écrites à partir de la leçon."],
-    tips:["Dans l’aperçu, une question sans bonne réponse connue est en orange : touche la bonne, ou « 🤖 Claude propose » (d’après la leçon) — vérifie ses choix.", "Un fichier « 1.À labordage.quiz.txt » posé à côté de la leçon peut contenir les écrans copiés : il est lu à l’import du dossier.", "Sans mauvaises réponses écrites, l'appli prend les bonnes réponses de tes autres questions (la leçon, le chapitre, le cours) : le quiz se crée tout seul.", "Sur la page de la catégorie : le quiz de tout le cours, celui d'un chapitre (son ⋯), et « 🎯 Mes erreurs »."],
-    kw:'quiz questions image reponses ajout rapide claude erreurs qcm coller site copier ecran' },
+    steps:["Le quiz : touche une réponse (ou **1** à **4** au clavier) ; son message s’affiche, avec la bonne réponse si c’est faux. **Entrée** pour continuer. À la fin : « **Revoir les questions manquées** », puis la correction de chaque question.", "Le quiz d’un site de cours : réponds à une question sur le site, copie l’écran (**Ctrl+A** puis **Ctrl+C**), puis sous la leçon « **📋 Coller le quiz** ». Recommence pour chaque question (et « Questions à revoir ») : tout s’ajoute, sans doublon.", "Sous la leçon : « ➕ Ajouter des questions ». Écris la question et la bonne réponse ; si tu veux, les mauvaises et l'explication.", "Une image : touche la zone 🖼️, glisse une image ou colle-la (Ctrl+V) — une capture de commande, un schéma…", "« ⚡ Ajout rapide » : plusieurs questions d'un coup — **?** la question, **=** la bonne réponse, **-** une mauvaise, **>** l'explication.", "« 🤖 Créer avec Claude » (avec ta clé) : les questions écrites à partir de la leçon."],
+    tips:["💬 Dans « ✏️ Les questions », chaque réponse peut avoir son message (pourquoi elle est juste ou fausse) ; « 🤖 Claude écrit les messages manquants » les propose d’après la leçon.", "🦊 Le renard du quiz se cache ou revient avec le bouton 🦊, en haut du quiz.", "Dans l’aperçu, une question sans bonne réponse connue est en orange : touche la bonne, ou « 🤖 Claude propose » (d’après la leçon) — vérifie ses choix.", "Un fichier « 1.À labordage.quiz.txt » posé à côté de la leçon peut contenir les écrans copiés : il est lu à l’import du dossier.", "Sans mauvaises réponses écrites, l'appli prend les bonnes réponses de tes autres questions (la leçon, le chapitre, le cours) : le quiz se crée tout seul.", "Sur la page de la catégorie : le quiz de tout le cours, celui d'un chapitre (son ⋯), et « 🎯 Mes erreurs »."],
+    kw:'quiz questions image reponses ajout rapide claude erreurs qcm coller site copier ecran message correction explication renard mascotte revoir' },
   ] },
 { id:'jour', icon:'☀️', c:'#FFC800', t:'Rendez-vous du jour', s:'La lecture du jour et la leçon d\'arabe en dialogues.',
   topics:[
@@ -72671,7 +72674,7 @@ function fmParseQuick(text){
   const push = (b, n) => { if(!b) return; b.q = b.q.trim(); if(!b.q){ return; } if(!b.ok.length && b.opts.length){ const m = b.opts.filter(o => o.good); if(m.length){ b.ok = m.map(o => o.t); b.ko = b.ko.concat(b.opts.filter(o => !o.good).map(o => o.t)); } else if(b.ans){ const ix = b.ans.toLowerCase().split(/[\s,]+/).map(x => x.charCodeAt(0) - 97).filter(i => i >= 0 && i < b.opts.length); b.ok = ix.map(i => b.opts[i].t); b.ko = b.ko.concat(b.opts.filter((o, i) => !ix.includes(i)).map(o => o.t)); } }
     else if(b.opts.length) b.ko = b.ko.concat(b.opts.map(o => o.t));
     if(!b.ok.length){ errs.push(`Question ${n} : pas de bonne réponse (« = … »)`); return; }
-    qs.push(fmQNorm({ q:b.q, ok:b.ok, ko:b.ko, ex:b.ex })); };
+    qs.push(fmQNorm({ q:b.q, ok:b.ok, ko:b.ko, ex:b.ex, fb:b.fb })); };
   // une question par ligne, au format des QCM (avec des « ; »)
   const lines = T.split('\n');
   if(lines.filter(l => l.trim()).every(l => (l.match(/;/g) || []).length >= 2 && /;\s*\*/.test(l))){
@@ -72679,7 +72682,7 @@ function fmParseQuick(text){
     return { qs, errs };
   }
   let b = null, n = 0, lastKind = '';
-  const start = (q) => { if(b) push(b, n); n++; b = { q, ok:[], ko:[], ex:'', opts:[], ans:'' }; lastKind = 'q'; };
+  const start = (q) => { if(b) push(b, n); n++; b = { q, ok:[], ko:[], ex:'', opts:[], ans:'', fb:{}, last:'' }; lastKind = 'q'; };
   lines.forEach(raw => {
     const l = raw.trim();
     if(!l){ if(b && (b.ok.length || b.opts.length || b.ko.length)){ push(b, n); b = null; } lastKind = ''; return; }
@@ -72688,13 +72691,14 @@ function fmParseQuick(text){
     if((m = /^\d{1,3}\s*[.)-]\s+(.+)$/.exec(l)) && (!b || b.ok.length || b.opts.length || b.ko.length)) return start(m[1]);
     if(!b) return start(l);
     if((m = /^(?:=|\+|\*|✓|✔|✅|r\s*[:.)-]|réponse\s*[:.)-]|reponse\s*[:.)-]|bonne\s*réponse\s*[:.)-])\s*(.+)$/i.exec(l))){
-      if(/^(r|réponse|reponse)/i.test(l) && b.opts.length && /^[a-h](\s*[,et ]+\s*[a-h])*$/i.test(m[1].trim())) b.ans = m[1]; else b.ok.push(m[1]);
+      if(/^(r|réponse|reponse)/i.test(l) && b.opts.length && /^[a-h](\s*[,et ]+\s*[a-h])*$/i.test(m[1].trim())) b.ans = m[1]; else { b.ok.push(m[1]); b.last = m[1]; }
       lastKind = 'a'; return;
     }
-    if((m = /^(?:-|–|x\s|✗|✘|❌)\s*(.+)$/i.exec(l))){ b.ko.push(m[1]); lastKind = 'a'; return; }
+    if((m = /^(?:-|–|x\s|✗|✘|❌)\s*(.+)$/i.exec(l))){ b.ko.push(m[1]); b.last = m[1]; lastKind = 'a'; return; }
+    if((m = /^>>\s*(.+)$/.exec(l)) && b.last){ b.fb[b.last] = (b.fb[b.last] ? b.fb[b.last] + ' ' : '') + m[1]; lastKind = 'f'; return; }
     if((m = /^(?:>|!|e\s*[:.)-]|explication\s*[:.)-]|pourquoi\s*[:.)-])\s*(.+)$/i.exec(l))){ b.ex += (b.ex ? ' ' : '') + m[1]; lastKind = 'e'; return; }
-    if((m = /^\(?([a-h])[).]\s+(.+)$/i.exec(l))){ let t = m[2].trim(), good = false; if(/\s\*$|\(\s*[x✓✔]\s*\)$|✓$|✔$/.test(t)){ good = true; t = t.replace(/\s*(\*|\(\s*[x✓✔]\s*\)|✓|✔)$/, '').trim(); } if(/^\*/.test(t)){ good = true; t = t.slice(1).trim(); } b.opts.push({ t, good }); lastKind = 'a'; return; }
-    if(lastKind === 'q') b.q += ' ' + l; else if(lastKind === 'e') b.ex += ' ' + l; else if(lastKind === '') start(l);
+    if((m = /^\(?([a-h])[).]\s+(.+)$/i.exec(l))){ let t = m[2].trim(), good = false; if(/\s\*$|\(\s*[x✓✔]\s*\)$|✓$|✔$/.test(t)){ good = true; t = t.replace(/\s*(\*|\(\s*[x✓✔]\s*\)|✓|✔)$/, '').trim(); } if(/^\*/.test(t)){ good = true; t = t.slice(1).trim(); } b.opts.push({ t, good }); b.last = t; lastKind = 'a'; return; }
+    if(lastKind === 'q') b.q += ' ' + l; else if(lastKind === 'e') b.ex += ' ' + l; else if(lastKind === 'f' && b.last) b.fb[b.last] += ' ' + l; else if(lastKind === '') start(l);
     else b.q += ' ' + l;
   });
   if(b) push(b, n);
@@ -72789,7 +72793,7 @@ async function fmExportPack(c){
   ['cover', 'logo', 'lvl', 'dur'].forEach(k => { if(c[k]) pack.cat[k] = typeof c[k] === 'object' ? Object.assign({}, c[k]) : c[k]; });
   c.ch.forEach((h, i) => { if(h.img && pack.cat.ch[i]) pack.cat.ch[i].img = Object.assign({}, h.img); });
   fmMediaIds(c).forEach(id => { const u = fmImgGet(id); if(typeof u === 'string' && u) pack.img[id] = u; });
-  fmAllLessons(c).forEach(x => { const d = fmDocGet(x.l.id); if(d) pack.docs[x.l.id] = d; const q = fmQzGet(x.l.id); if(Array.isArray(q) && q.length){ pack.qz[x.l.id] = q.map(z => ({ q:z.q, ok:z.ok, ko:z.ko, ex:z.ex, t:z.t, img:z.img })); q.forEach(z => { if(z.img && !/^(https?:|data:)/.test(z.img)){ const u = fmImgGet(z.img); if(u) pack.img[z.img] = u; } }); } });
+  fmAllLessons(c).forEach(x => { const d = fmDocGet(x.l.id); if(d) pack.docs[x.l.id] = d; const q = fmQzGet(x.l.id); if(Array.isArray(q) && q.length){ pack.qz[x.l.id] = q.map(z => ({ q:z.q, ok:z.ok, ko:z.ko, ex:z.ex, t:z.t, img:z.img, fb:z.fb })); q.forEach(z => { if(z.img && !/^(https?:|data:)/.test(z.img)){ const u = fmImgGet(z.img); if(u) pack.img[z.img] = u; } }); } });
   return pack;
 }
 async function fmImportPack(p){
@@ -73683,6 +73687,7 @@ function renderFmQuizEdit(kid, lid){
       <button type="button" class="x-btn" data-fm="quick">⚡ Ajout rapide</button>
       <button type="button" class="x-btn" data-fm="qjson">📥 Importer (JSON)</button>
       ${ai ? '<button type="button" class="x-btn" data-fm="qai">🤖 Créer avec Claude</button>' : ''}
+      ${ai ? '<button type="button" class="x-btn" data-fm="qaifb" id="fmQAiFb" hidden title="Un message court pour chaque réponse qui n’en a pas (pourquoi elle est juste ou fausse), d’après la leçon">💬 Claude écrit les messages manquants (<span>0</span>)</button>' : ''}
     </div>
     <div id="fmQList" class="fm-qlist"></div>
     <form class="x-card fm-qform" id="fmQForm" autocomplete="off">
@@ -73691,18 +73696,20 @@ function renderFmQuizEdit(kid, lid){
       <div class="fm-qimg" id="fmQImg" tabindex="0" role="button" aria-label="Ajouter une image à la question"></div>
       <label class="fm-f"><span>✓ La bonne réponse <small>(une par ligne s'il y en a plusieurs)</small></span><textarea name="ok" rows="1" required placeholder="docker ps"></textarea></label>
       <label class="fm-f"><span>✗ Les mauvaises réponses <small>facultatif : sinon je les choisis parmi tes autres questions</small></span><textarea name="ko" rows="2" placeholder="docker ls&#10;docker images"></textarea></label>
+      <div class="fm-f fm-fbs" id="fmQFbs" hidden><span>💬 Le message de chaque réponse <small>facultatif : montré quand on la choisit (« Correct. … » / « Incorrect. … »)</small></span><div class="fm-fbs-l" id="fmQFbL"></div></div>
       <label class="fm-f"><span>💡 L'explication <small>facultatif, montrée après la réponse</small></span><textarea name="ex" rows="1" placeholder="docker ps -a montre aussi les conteneurs arrêtés."></textarea></label>
       <label class="x-set fm-txtsw"><span>Réponse à écrire<small>Pas de choix : on tape la réponse</small></span><input type="checkbox" class="x-sw" name="txt"></label>
       <div class="x-row"><button type="submit" class="x-btn pri" id="fmQSave">✓ Ajouter la question</button><button type="button" class="x-btn" data-fm="qreset">Effacer</button></div>
     </form>
   </div>`;
-  FM.edit = { k:c.id, l:l.id, qid:'', img:'' };
+  FM.edit = { k:c.id, l:l.id, qid:'', img:'', fb:{} };
   const root = card.querySelector('#fmRoot');
   fmWire(root);
   fmQListDraw();
   fmQImgDraw();
   const form = root.querySelector('#fmQForm');
   form.addEventListener('submit', (e) => { e.preventDefault(); fmQSave(form); });
+  ['ok', 'ko'].forEach(n => form.elements[n].addEventListener('input', fmQFbDraw)); form.elements.txt.addEventListener('change', fmQFbDraw);
   form.addEventListener('paste', (e) => { const it = [...((e.clipboardData && e.clipboardData.items) || [])].find(x => x.kind === 'file' && /^image\//.test(x.type)); const file = it && it.getAsFile(); if(file){ e.preventDefault(); fmQImgSet(file); } });
   const zone = root.querySelector('#fmQImg');
   zone.addEventListener('dragover', (e) => { e.preventDefault(); e.stopPropagation(); zone.classList.add('over'); });
@@ -73726,11 +73733,12 @@ function fmQListDraw(){
   const qs = fmQzGet(E.l);
   if(qs === false){ box.innerHTML = '<div class="fm-none">⏳ Les questions arrivent de ton autre appareil…</div>'; return; }
   const btn = document.getElementById('fmTry'); if(btn) btn.disabled = !qs.length;
+  const ab = document.getElementById('fmQAiFb'); if(ab && !ab.disabled){ const n = fmQFbMissing(qs).n; ab.hidden = !n; const sp = ab.querySelector('span'); if(sp) sp.textContent = n; }
   box.innerHTML = qs.length ? qs.map((q, i) => { const u = q.img ? fmImgGet(q.img) : ''; return `<div class="fm-q${E.qid === q.id ? ' edit' : ''}" data-q="${tbAttr(q.id)}">
       <span class="fm-q-n">${i + 1}</span>
       <div class="fm-q-b">${u ? `<img class="fm-q-img" src="${tbAttr(u)}" alt="">` : ''}<div class="fm-q-t">${fmEsc(q.q)}</div>
         <div class="fm-q-a">${q.ok.map(a => `<span class="ok">✓ ${fmEsc(a)}</span>`).join('')}${q.t === 'txt' ? '<span class="auto">✍️ à écrire</span>' : q.ko.length ? q.ko.map(a => `<span class="ko">✗ ${fmEsc(a)}</span>`).join('') : '<span class="auto">✗ choisies automatiquement</span>'}</div>
-        ${q.ex ? `<div class="fm-q-ex">💡 ${fmEsc(q.ex)}</div>` : ''}${q.fb ? Object.keys(q.fb).map(t => `<div class="fm-q-ex fm-q-fb">💬 ${fmEsc(t)} : ${fmEsc(q.fb[t])}</div>`).join('') : ''}</div>
+        ${q.ex ? `<div class="fm-q-ex">💡 ${fmEsc(q.ex)}</div>` : ''}${q.fb ? Object.keys(q.fb).map(t => `<div class="fm-q-ex fm-q-fb">💬 <b>${fqIsGood(q, t) ? '✓' : '✗'}</b> ${fmEsc(t)} : ${fmEsc(q.fb[t])}</div>`).join('') : ''}</div>
       <div class="fm-q-act no-lud"><button type="button" class="x-mini" data-fm="qup" aria-label="Monter" ${i ? '' : 'disabled'}>↑</button><button type="button" class="x-mini" data-fm="qdn" aria-label="Descendre" ${i < qs.length - 1 ? '' : 'disabled'}>↓</button><button type="button" class="x-mini" data-fm="qed" aria-label="Modifier">✏️</button><button type="button" class="x-mini" data-fm="qdel" aria-label="Supprimer">🗑</button></div>
     </div>`; }).join('') : '<div class="fm-none">Pas encore de question. Écris-en une ci-dessous, ou ⚡ plusieurs d\'un coup.</div>';
 }
@@ -73740,8 +73748,7 @@ async function fmQSave(form){
   if(!v('q') || !lines('ok').length){ xToast('Il manque…', 'La question et sa bonne réponse.', '📝'); return; }
   if(E.file){ E.busy = 1; let id = ''; try{ id = await fmImgPut(E.file); }catch(e){} E.busy = 0; if(!id){ xToast('Image illisible', "Cette image n'a pas pu être gardée.", '🖼️'); return; } if(FM.edit !== E) return; if(E.url) try{ URL.revokeObjectURL(E.url); }catch(e){} E.file = null; E.url = ''; E.img = id; }
   const qs = fmQzGet(E.l); if(qs === false) return;
-  const prev = E.qid ? qs.find(x => x.id === E.qid) : null;          // (le mot de ses mauvaises réponses reste)
-  const q = fmQNorm({ id:E.qid || '', q:v('q'), ok:lines('ok'), ko:lines('ko'), ex:v('ex'), img:E.img, t:form.elements.txt.checked ? 'txt' : '', upd:fmNow(), fb:prev && prev.fb });
+  const q = fmQNorm({ id:E.qid || '', q:v('q'), ok:lines('ok'), ko:lines('ko'), ex:v('ex'), img:E.img, t:form.elements.txt.checked ? 'txt' : '', upd:fmNow(), fb:fmQFbCollect(form) });   // (💬 le message de chaque réponse)
   const i = qs.findIndex(x => x.id === q.id);
   if(i >= 0){ if(qs[i].img && qs[i].img !== q.img) fmBlobDel(FM_IMG, qs[i].img); qs[i] = q; } else qs.push(q);
   fmQzPut(E.l, qs);
@@ -73752,15 +73759,57 @@ async function fmQSave(form){
 function fmQReset(form){
   form = form || document.getElementById('fmQForm'); if(!form || !FM.edit) return;
   form.reset(); FM.edit.qid = ''; fmQImgClear(); fmQImgDraw();
+  { const L = document.getElementById('fmQFbL'); if(L) L.innerHTML = ''; FM.edit.fb = {}; fmQFbDraw(); }
   const t = document.getElementById('fmQFormT'); if(t) t.textContent = '➕ Une nouvelle question';
   const b = document.getElementById('fmQSave'); if(b) b.textContent = '✓ Ajouter la question';
   fmQListDraw();
+}
+/* 💬 1.0.79 : le message de chaque réponse dans le formulaire (gardé par réponse, même si on retape la liste) */
+function fmQFbDraw(){
+  const E = FM.edit, form = document.getElementById('fmQForm'), box = document.getElementById('fmQFbL'), wrap = document.getElementById('fmQFbs'); if(!E || !form || !box || !wrap) return;
+  E.fb = E.fb || {};
+  box.querySelectorAll('input[data-o]').forEach(x => { E.fb[fmNormAns(x.dataset.o)] = { t:x.dataset.o, m:x.value }; });
+  const lines = (n) => (form.elements[n].value || '').split('\n').map(t => t.trim()).filter(Boolean), seen = new Set();
+  const opts = lines('ok').map(t => ({ t, g:1 })).concat(form.elements.txt.checked ? [] : lines('ko').map(t => ({ t, g:0 }))).filter(o => { const k = fmNormAns(o.t); if(seen.has(k)) return false; seen.add(k); return true; });
+  wrap.hidden = !opts.length;
+  box.innerHTML = opts.map(o => { const v = (E.fb[fmNormAns(o.t)] || {}).m || ''; return `<label class="fm-fbr ${o.g ? 'ok' : 'ko'}"><span>${o.g ? '✓' : '✗'} ${fmEsc(o.t)}</span><input type="text" data-o="${tbAttr(o.t)}" value="${tbAttr(v)}" maxlength="400" placeholder="${o.g ? 'Pourquoi c’est juste… (facultatif)' : 'Pourquoi c’est faux… (facultatif)'}"></label>`; }).join('');
+}
+function fmQFbCollect(form){ const out = {}; (form || document).querySelectorAll('#fmQFbL input[data-o]').forEach(x => { const v = x.value.trim(); if(v) out[x.dataset.o] = v; }); return Object.keys(out).length ? out : null; }
+/* les réponses (écrites) qui n'ont pas encore de message */
+function fmQFbMissing(qs){ const L = []; let n = 0; (qs || []).forEach(q => { if(q.t === 'txt') return; const miss = q.ok.concat(q.ko).filter(t => !fqMsg(q, t)); if(miss.length){ n += miss.length; L.push(q); } }); return { n, qs:L }; }
+/* 🤖 Claude écrit les messages qui manquent (d'après la leçon) ; ceux qui existent ne sont jamais remplacés */
+async function fmQAiFb(lid, qs){
+  const F0 = fmFind(lid), html = F0 ? fmDocView(F0.c, F0.l) : '', txt = fmText(html || '').slice(0, 8000);
+  const items = qs.map(q => q.ok.map(t => ({ t, g:1 })).concat(q.ko.map(t => ({ t, g:0 }))));
+  const body = qs.map((q, k) => `${k + 1}. ${q.q}\n${items[k].map((o, j) => { const m = fqMsg(q, o.t); return `   ${j}) ${o.t} — ${o.g ? 'BONNE réponse' : 'mauvaise réponse'} — ${m ? 'déjà : « ' + m + ' »' : 'À ÉCRIRE'}`; }).join('\n')}`).join('\n\n');
+  const out = aiJson(await aiCall({ max:3000, temp:0.2, system:"Tu es formateur. Pour chaque question de QCM, écris le message affiché quand on choisit chaque réponse marquée « À ÉCRIRE » : une seule phrase courte (25 mots au plus), en français, sans commencer par « Correct » ni « Incorrect ». Pour la bonne réponse : pourquoi elle est juste. Pour une mauvaise : pourquoi elle est fausse, en mettant sur la voie de la bonne. Appuie-toi sur la leçon donnée, ou sur tes connaissances si elle ne le dit pas. Réponds uniquement avec un tableau JSON d'objets {\"n\":numéro de la question,\"fb\":{\"numéro du choix\":\"message\"}}.",
+    msgs:[{ role:'user', content:(txt ? `La leçon :\n${txt}\n\n` : '') + 'Les questions :\n' + body }] }));
+  if(!Array.isArray(out)) throw new Error('réponse inattendue');
+  const r = [];
+  out.forEach(o => { const k = (+o.n || 0) - 1; if(!items[k] || !o.fb || typeof o.fb !== 'object') return; const m = r[k] || {}; Object.keys(o.fb).forEach(j => { const opt = items[k][+j], v = String(o.fb[j] == null ? '' : o.fb[j]).replace(/^\s*(?:in)?correct\s*[.!:,–—-]\s*/i, '').trim(); if(opt && v) m[opt.t] = v.slice(0, 400); }); r[k] = m; });
+  return r;
+}
+async function fmQAiFbRun(lid, btn){
+  const qs = fmQzGet(lid); if(!Array.isArray(qs)) return;
+  const M = fmQFbMissing(qs); if(!M.n){ fmToast('💬 Chaque réponse a déjà son message'); return; }
+  if(btn){ if(btn.disabled) return; btn.disabled = true; btn.dataset.t = btn.innerHTML; btn.textContent = '🤖 Claude écrit les messages…'; }
+  let n = 0;
+  try{
+    for(let k = 0; k < M.qs.length; k += 15){
+      const part = M.qs.slice(k, k + 15), r = await fmQAiFb(lid, part), cur = fmQzGet(lid); if(!Array.isArray(cur)) break;
+      part.forEach((q, j) => { const add = r[j], x = add && cur.find(y => y.id === q.id); if(!x) return; let ch = 0; x.fb = x.fb || {}; Object.keys(add).forEach(t => { if(!fqMsg(x, t)){ x.fb[t] = add[t]; n++; ch++; } }); if(ch) x.upd = fmNow(); });
+      fmQzPut(lid, cur);
+    }
+    fmToast(n ? `🤖 ${fmPlural(n, 'message écrit', 'messages écrits')} par Claude : relis-les dans la liste` : '🤖 Claude n’a rien proposé');
+  }catch(e){ xToast('Claude ne répond pas', (e && e.message) || 'Réessaie dans un moment.', '🤖'); }
+  finally{ if(btn){ btn.disabled = false; if(btn.dataset.t) btn.innerHTML = btn.dataset.t; } fmQListDraw(); }
 }
 function fmQEdit(qid){
   const E = FM.edit, form = document.getElementById('fmQForm'); if(!E || !form) return;
   const qs = fmQzGet(E.l) || [], q = qs.find(x => x.id === qid); if(!q) return;
   fmQImgClear(); E.qid = q.id; E.img = q.img;
   form.elements.q.value = q.q; form.elements.ok.value = q.ok.join('\n'); form.elements.ko.value = q.ko.join('\n'); form.elements.ex.value = q.ex; form.elements.txt.checked = q.t === 'txt';
+  { const L = document.getElementById('fmQFbL'); if(L) L.innerHTML = ''; E.fb = {}; Object.keys(q.fb || {}).forEach(t => { E.fb[fmNormAns(t)] = { t, m:q.fb[t] }; }); fmQFbDraw(); }
   fmQImgDraw();
   document.getElementById('fmQFormT').textContent = '✏️ Modifier la question ' + (qs.indexOf(q) + 1);
   document.getElementById('fmQSave').textContent = '✓ Enregistrer';
@@ -73812,7 +73861,7 @@ function fmParseSite(text){
     let ex = '', any = '';
     if(fb){
       const sel = marks.length ? opts[marks[marks.length - 1].ix] : null;
-      if(fb.good){ if(sel && !kn.has(sel)) ok.add(sel); ex = fb.t; }
+      if(fb.good){ if(sel && !kn.has(sel)){ ok.add(sel); if(fb.t) fbo[sel] = fb.t; } else ex = fb.t; }
       else if(sel && !ok.has(sel)){ kn.add(sel); if(fb.t) fbo[sel] = fb.t; }
       else any = fb.t;
     }
@@ -73890,7 +73939,7 @@ function fmQuick(lid, text, hint){
   const S = FM.qk = { lid, t:null, qs:[], site:false, errs:[], pick:{}, aip:{} };
   xSheet(`<div class="crs-sh-h"><span class="crs-sh-ic" style="--c:#F59E0B">⚡</span><div><b>Ajout rapide</b><small>${fmEsc(f.l.t)} · plusieurs questions d'un coup</small></div></div>
     <textarea class="fm-quick-ta" id="fmQuickTa" rows="8" placeholder="Colle ici les écrans du quiz d'un site (Ctrl+V), à la suite.&#10;&#10;Ou écris :&#10;? Quelle commande liste les conteneurs en cours ?&#10;= docker ps&#10;- docker ls&#10;> docker ps -a montre aussi les arrêtés.">${fmEsc(text || '')}</textarea>
-    <p class="fm-quick-help"><b>📋 Le quiz d'un site</b> : réponds à une question, copie l'écran (Ctrl+A puis Ctrl+C) et colle-le ici ; puis la suivante, à la suite — même « Questions à revoir » : la bonne réponse est retrouvée. <b>Ou écris</b> : <b>?</b> la question · <b>=</b> la bonne réponse · <b>-</b> une mauvaise · <b>&gt;</b> l'explication.</p>
+    <p class="fm-quick-help"><b>📋 Le quiz d'un site</b> : réponds à une question, copie l'écran (Ctrl+A puis Ctrl+C) et colle-le ici ; puis la suivante, à la suite — même « Questions à revoir » : la bonne réponse est retrouvée. <b>Ou écris</b> : <b>?</b> la question · <b>=</b> la bonne réponse · <b>-</b> une mauvaise · <b>&gt;&gt;</b> sous une réponse : son message · <b>&gt;</b> l'explication.</p>
     <div class="fm-quick-st" id="fmQuickSt" role="status">${hint ? '👉 Colle ici (Ctrl+V) l’écran copié sur le site' : '0 question'}</div>
     <div class="fm-qprev" id="fmQPrev"></div>
     <div class="crs-sh-acts">
@@ -73906,7 +73955,7 @@ function fmQuick(lid, text, hint){
       pv.innerHTML = S.qs.map((x, i) => { const E = eff(i), pickable = !x.ok.length; return `<div class="fm-qp${E.length ? '' : ' need'}"><b>${i + 1}. ${fmEsc(x.q)}</b>
         <div class="fm-qp-o">${x.opts.map((o, j) => { const good = E.includes(o), bad = !good && x.kn.includes(o), byAi = good && pickable && S.pick[i] == null && S.aip[i] === j;
           return `<button type="button" class="fm-qp-c${good ? ' good' : ''}${bad ? ' bad' : ''}${byAi ? ' ai' : ''}" data-qp="${i}" data-o="${j}"${pickable ? '' : ' disabled'} aria-pressed="${good}">${good ? '✓ ' : bad ? '✗ ' : ''}${fmEsc(o)}${byAi ? ' <small>🤖</small>' : ''}</button>`; }).join('')}${!x.opts.length ? '' : ''}</div>
-        ${x.fb ? Object.keys(x.fb).map(t => `<small class="fm-qp-fb">💬 ${fmEsc(t)} : ${fmEsc(x.fb[t])}</small>`).join('') : ''}${x.ex ? `<small class="fm-qp-fb">💡 ${fmEsc(x.ex)}</small>` : ''}
+        ${x.fb ? Object.keys(x.fb).map(t => `<small class="fm-qp-fb">💬 ${E.some(g => fmNormAns(g) === fmNormAns(t)) ? '✓' : '✗'} ${fmEsc(t)} : ${fmEsc(x.fb[t])}</small>`).join('') : ''}${x.ex ? `<small class="fm-qp-fb">💡 ${fmEsc(x.ex)}</small>` : ''}
         ${pickable && !E.length ? '<small class="fm-qp-need">👆 Touche la bonne réponse</small>' : ''}</div>`; }).join('');
       go.disabled = !ready; go.querySelector('b').textContent = ready ? `Ajouter ${fmPlural(ready, 'question')}` : 'Ajouter les questions';
       if(aib){
@@ -73920,7 +73969,7 @@ function fmQuick(lid, text, hint){
       const t = ta.value; if(t === S.t) return draw();
       S.t = t; S.pick = {}; S.aip = {}; S.errs = []; S.site = fmIsSiteQuiz(t);
       if(S.site) S.qs = fmParseSite(t);
-      else { const r = fmParseQuick(t); S.qs = r.qs.map(q => ({ q:q.q, opts:q.ok.concat(q.ko), ok:q.ok, kn:q.ko, ex:q.ex, fb:null, t:q.t, img:q.img, need:false })); S.errs = r.errs; }
+      else { const r = fmParseQuick(t); S.qs = r.qs.map(q => ({ q:q.q, opts:q.ok.concat(q.ko), ok:q.ok, kn:q.ko, ex:q.ex, fb:q.fb || null, t:q.t, img:q.img, need:false })); S.errs = r.errs; }
       draw();
     };
     ta.addEventListener('input', upd); upd(); setTimeout(() => { ta.focus(); try{ ta.setSelectionRange(ta.value.length, ta.value.length); }catch(e){} }, 50);
@@ -73981,94 +74030,403 @@ function fmQAi(kid, lid){
 }
 
 /* ---------- ▶ le quiz ---------- */
+/* ============ 🦊 1.0.79 : Abdel & Souky « réalistes » — le renard du QCM de la Formation ============
+   Un vrai renard roux, dessiné en vectoriel avec du relief : le pelage (dégradés, mèches, bords duveteux), le masque
+   blanc des joues, des yeux ambrés, la truffe brillante, de fines lunettes rondes (Abdel : son foulard turquoise ;
+   Souky : son nœud rose). Il réagit à tes réponses : attentif, content, désolé, fier. Rien n'est chargé d'Internet. */
+var FX_N = 0;
+function fxRnd(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+/* un chemin (M L C Q Z, coordonnées absolues) vu dans le miroir (x → 200 − x) */
+function fxMir(d){ return d.replace(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g, (m, x, y) => (Math.round((200 - +x) * 10) / 10) + ' ' + y); }
+function fxSegs(d){
+  const t = d.match(/[MLCQ]|-?\d+(?:\.\d+)?/g) || [], S = []; let i = 0, c = '';
+  while(i < t.length){
+    if(/[MLCQ]/.test(t[i])) c = t[i++];
+    const n = (k) => [+t[i + k], +t[i + k + 1]];
+    if(c === 'M'){ S.push({ c:'M', p:n(0) }); i += 2; c = 'L'; }
+    else if(c === 'L'){ S.push({ c:'L', p:n(0) }); i += 2; }
+    else if(c === 'Q'){ S.push({ c:'Q', a:n(0), p:n(2) }); i += 4; }
+    else if(c === 'C'){ S.push({ c:'C', a:n(0), b:n(2), p:n(4) }); i += 6; }
+    else i++;
+  }
+  return S;
+}
+/* une forme symétrique : la moitié gauche (d'un point du milieu à un autre), complétée par son reflet */
+function fxSym(half){
+  const S = fxSegs(half), f = (p) => p.join(' '), m = (p) => (Math.round((200 - p[0]) * 10) / 10) + ' ' + p[1];
+  let d = 'M' + f(S[0].p);
+  for(let k = 1; k < S.length; k++){ const s = S[k]; d += s.c === 'C' ? ` C${f(s.a)} ${f(s.b)} ${f(s.p)}` : s.c === 'Q' ? ` Q${f(s.a)} ${f(s.p)}` : ` L${f(s.p)}`; }
+  for(let k = S.length - 1; k >= 1; k--){ const s = S[k], q = S[k - 1].p; d += s.c === 'C' ? ` C${m(s.b)} ${m(s.a)} ${m(q)}` : s.c === 'Q' ? ` Q${m(s.a)} ${m(q)}` : ` L${m(q)}`; }
+  return d + ' Z';
+}
+/* les mèches du pelage : de petits traits qui suivent le sens du poil */
+function fxHair(R, n, inside, dir, len, cols, w){
+  let s = '';
+  for(let k = 0, tries = 0; k < n && tries < n * 30; tries++){
+    const p = inside(R); if(!p) continue;
+    const a = dir(p[0], p[1]) + (R() - 0.5) * 0.5, L = len[0] + R() * (len[1] - len[0]), bend = (R() - 0.5) * 2.2;
+    const x2 = p[0] + Math.cos(a) * L, y2 = p[1] + Math.sin(a) * L, mx = (p[0] + x2) / 2 - Math.sin(a) * bend, my = (p[1] + y2) / 2 + Math.cos(a) * bend;
+    const col = cols[k % cols.length];
+    s += `<path d="M${p[0].toFixed(1)} ${p[1].toFixed(1)} Q${mx.toFixed(1)} ${my.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="${col[0]}" stroke-opacity="${col[1]}" stroke-width="${(w[0] + R() * (w[1] - w[0])).toFixed(2)}"/>`;
+    k++;
+  }
+  return s;
+}
+function fxSvg(o){
+  o = o || {};
+  const who = o.who === 'souky' ? 'souky' : 'abdel', id = 'fx' + (++FX_N) + (o.id || ''), u = (k) => `url(#${id}-${k})`, R = fxRnd(who === 'souky' ? 11 : 5);
+  const C = who === 'souky' ? { f1:'#FFB36B', f2:'#EC8434', f3:'#BC561C', f4:'#7C3311' } : { f1:'#F9A55A', f2:'#DF7629', f3:'#AD4A17', f4:'#6A2A0C' };
+  const head = fxSym('M100 45 C84 45 70 50 60 59 C51 67 46 78 44 90 C42 101 36 111 25 120 C31 121 36 121 40 120 C34 127 28 132 20 136 C27 138 33 138 39 137 C35 143 31 148 26 152 C33 153 40 152 46 150 C44 156 43 161 43 166 C49 164 54 161 58 158 C61 165 65 171 71 175 C79 180 89 183 100 184');
+  const mask = fxSym('M100 151 C96 147 93 141 92 133 C91 125 90 119 87 115 C79 113 70 113 60 114 C48 115 34 117 12 118 L12 210 L100 210');
+  const chest = fxSym('M100 158 C80 158 58 165 45 176 C34 187 29 201 27 222 L100 222');
+  const bib = fxSym('M100 163 C87 164 75 170 68 181 C63 190 64 199 70 207 C77 215 88 220 100 222');
+  const earL = 'M48 91 C41 65 35 41 33 13 C51 25 72 42 91 60 C78 68 61 78 48 91 Z', earIn = 'M54 85 C49 64 44 44 42 27 C56 38 70 50 83 62 C73 68 62 76 54 85 Z';
+  const tuftMass = 'M55 85 C51 72 49 60 48 47 C52 53 56 57 59 60 C59 52 58 45 57 37 C62 45 65 51 67 57 C68 51 68 46 68 40 C71 48 73 55 74 62 C76 59 79 60 82 62 C73 70 64 77 55 85 Z';
+  const tufts = ['M58 82 C56 71 53 60 50 50', 'M63 79 C62 68 60 58 58 49', 'M68 75 C67 66 66 58 64 52', 'M73 70 C72 64 71 59 69 55', 'M54 76 C52 66 50 57 48 50', 'M77 67 C76 63 75 60 73 57'];
+  const eye = 'M90 106 C86 95 70 92 62 101 C67 110 81 112 90 106 Z';
+  const inHead = (x, y) => { const dx = Math.abs(x - 100); return y > 50 && y < 180 && dx < 52 - Math.max(0, 70 - y) * 0.45 + Math.max(0, y - 110) * 0.35; };
+  const nearEye = (x, y) => (Math.hypot(x - 76, y - 103) < 19 || Math.hypot(x - 124, y - 103) < 19);
+  const crown = fxHair(R, 120, (r) => { const x = 50 + r() * 100, y = 50 + r() * 62; return inHead(x, y) && !nearEye(x, y) && !(y > 104 && Math.abs(x - 100) > 10) ? [x, y] : null; },
+    (x, y) => Math.atan2(y - 150, x - 100), [4, 8], [[C.f1, 0.6], [C.f4, 0.32], ['#FFD3A1', 0.35], [C.f3, 0.4]], [0.7, 1.15]);
+  const cheeks = fxHair(R, 150, (r) => { const x = 22 + r() * 156, y = 116 + r() * 66; return inHead(x, y) && Math.abs(x - 100) > 9 && !nearEye(x, y) ? [x, y] : null; },
+    (x, y) => Math.atan2(y - 118, x - 100) + (x < 100 ? 0.25 : -0.25), [4, 9], [['#FFFFFF', 0.7], ['#C9BBAE', 0.55], ['#FFFFFF', 0.5], ['#B8A898', 0.4]], [0.7, 1.2]);
+  const bridge = fxHair(R, 26, (r) => { const x = 93 + r() * 14, y = 98 + r() * 40; return [x, y]; }, () => Math.PI / 2, [4, 7], [[C.f1, 0.6], [C.f4, 0.3]], [0.7, 1]);
+  const chestH = fxHair(R, 46, (r) => { const x = 30 + r() * 140, y = 174 + r() * 46; return Math.abs(x - 100) > 36 ? [x, y] : null; }, (x) => Math.PI / 2 + (x - 100) / 140, [5, 8], [[C.f2, 0.45], [C.f4, 0.4]], [0.8, 1.1])
+    + fxHair(R, 40, (r) => { const x = 68 + r() * 64, y = 172 + r() * 48; return [x, y]; }, (x) => Math.PI / 2 + (x - 100) / 90, [4, 7], [['#FFFFFF', 0.6], ['#C7B8AA', 0.5]], [0.7, 1.1]);
+  const eyeL = (side) => {
+    const T = side === 'r' ? fxMir : (d) => d, cx = side === 'r' ? 124 : 76, gx = side === 'r' ? 125.5 : 74.5;
+    return `<g class="fx-eo fx-eo-${side}">
+      <path d="${T(eye)}" fill="${u('iris-' + side)}"/>
+      <g class="fx-pup"><ellipse cx="${cx}" cy="103.5" rx="3.5" ry="5.4" fill="#140B06"/><circle cx="${gx - 2}" cy="100" r="1.7" fill="#fff"/><circle cx="${cx + 3}" cy="106" r="0.8" fill="#fff" opacity=".6"/></g>
+      <path d="${T(eye)}" fill="${u('lid')}"/>
+      <path d="${T(eye)}" fill="none" stroke="#1A0E07" stroke-width="1.9" stroke-linejoin="round"/>
+      <path d="${T('M62 101 C70 92 86 95 90 106')}" fill="none" stroke="#1A0E07" stroke-width="2" stroke-linecap="round"/>
+    </g>
+    <g class="fx-eh fx-eh-${side}"><path d="${T('M63 104 C70 98 82 99 88 106 C80 108 70 108 63 104 Z')}" fill="#7A440F"/><path d="${T('M61 103 C68 96 82 96 89 106')}" fill="none" stroke="#1A0E07" stroke-width="2.6" stroke-linecap="round"/><path d="${T('M66 107 C72 109 80 110 86 108')}" fill="none" stroke="#1A0E07" stroke-width="1.2" stroke-linecap="round" opacity=".7"/></g>`;
+  };
+  const acc = who === 'souky'
+    ? `<g class="fx-bow"><path d="M64 64 C55 53 44 55 45 64 C46 73 57 73 64 67 Z" fill="${u('bow')}"/><path d="M64 64 C71 51 84 53 83 62 C82 71 71 71 64 67 Z" fill="${u('bow')}"/><path d="M50 60 C53 58 57 59 60 62 M70 59 C74 56 78 57 80 60" stroke="#FFE4F1" stroke-width="1.3" fill="none" stroke-linecap="round" opacity=".8"/><circle cx="64" cy="65.5" r="3.8" fill="#BE185D"/><circle cx="63" cy="64.5" r="1.3" fill="#FBCFE8" opacity=".8"/></g>
+       <path class="fx-lash" d="M63 99 L57.5 96.5 M64.5 97.5 L60.5 93.5 M66.5 96.5 L64 92.5 ${fxMir('M63 99 L57.5 96.5 M64.5 97.5 L60.5 93.5 M66.5 96.5 L64 92.5')}" stroke="#1A0E07" stroke-width="1.3" stroke-linecap="round"/>`
+    : '';
+  const scarf = who === 'abdel'
+    ? `<g class="fx-scarf"><path d="M56 172 C68 185 85 191 100 191 C115 191 132 185 144 172 L149 183 C135 198 117 205 100 205 C83 205 65 198 51 183 Z" fill="${u('scarf')}"/><path d="M60 180 C74 191 88 195 100 195 C112 195 126 191 140 180" stroke="#0B5D57" stroke-width="1.2" fill="none" opacity=".55"/><path d="M92 202 L83 222 L99 216 Z" fill="${u('scarf')}"/><path d="M108 202 L118 222 L101 216 Z" fill="${u('scarf')}"/><ellipse cx="100" cy="200" rx="9.5" ry="7.5" fill="#14A394"/><path d="M94 197 C97 195 103 195 106 197" stroke="#7FF0E1" stroke-width="1.2" fill="none" opacity=".7"/></g>`
+    : '';
+  return `<svg class="fx fx-${who}" viewBox="0 0 200 222" role="img" aria-label="${who === 'souky' ? 'Souky' : 'Abdel'}, le renard" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="${id}-fur" gradientUnits="userSpaceOnUse" cx="100" cy="76" r="98"><stop offset="0" stop-color="${C.f1}"/><stop offset=".45" stop-color="${C.f2}"/><stop offset=".8" stop-color="${C.f3}"/><stop offset="1" stop-color="${C.f4}"/></radialGradient>
+    <radialGradient id="${id}-shade" gradientUnits="userSpaceOnUse" cx="100" cy="98" r="104"><stop offset=".55" stop-color="#3A1405" stop-opacity="0"/><stop offset=".86" stop-color="#3A1405" stop-opacity=".26"/><stop offset="1" stop-color="#240B02" stop-opacity=".5"/></radialGradient>
+    <radialGradient id="${id}-shine" gradientUnits="userSpaceOnUse" cx="100" cy="64" r="36"><stop offset="0" stop-color="#FFF1DC" stop-opacity=".32"/><stop offset="1" stop-color="#FFF1DC" stop-opacity="0"/></radialGradient>
+    <linearGradient id="${id}-white" gradientUnits="userSpaceOnUse" x1="0" y1="112" x2="0" y2="186"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".6" stop-color="#F6F0EA"/><stop offset="1" stop-color="#D8CCC0"/></linearGradient>
+    <radialGradient id="${id}-whiteAo" gradientUnits="userSpaceOnUse" cx="100" cy="128" r="70"><stop offset=".5" stop-color="#8C7A6B" stop-opacity="0"/><stop offset="1" stop-color="#8C7A6B" stop-opacity=".38"/></radialGradient>
+    <linearGradient id="${id}-earL" gradientUnits="userSpaceOnUse" x1="34" y1="14" x2="70" y2="82"><stop offset="0" stop-color="#1B120D"/><stop offset=".28" stop-color="#4A2412"/><stop offset=".55" stop-color="${C.f3}"/><stop offset="1" stop-color="${C.f2}"/></linearGradient>
+    <linearGradient id="${id}-earR" gradientUnits="userSpaceOnUse" x1="166" y1="14" x2="130" y2="82"><stop offset="0" stop-color="#1B120D"/><stop offset=".28" stop-color="#4A2412"/><stop offset=".55" stop-color="${C.f3}"/><stop offset="1" stop-color="${C.f2}"/></linearGradient>
+    <linearGradient id="${id}-earIn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22140D"/><stop offset="1" stop-color="#5A3424"/></linearGradient>
+    <linearGradient id="${id}-tuft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6EA" stop-opacity=".75"/><stop offset=".55" stop-color="#F3E3CF"/><stop offset="1" stop-color="#D9C2A6"/></linearGradient>
+    <linearGradient id="${id}-chest" gradientUnits="userSpaceOnUse" x1="0" y1="158" x2="0" y2="222"><stop offset="0" stop-color="${C.f3}"/><stop offset="1" stop-color="${C.f4}"/></linearGradient>
+    <radialGradient id="${id}-iris-l" gradientUnits="userSpaceOnUse" cx="76" cy="103" r="13"><stop offset="0" stop-color="#FFD98A"/><stop offset=".36" stop-color="#EFA834"/><stop offset=".76" stop-color="#B8650F"/><stop offset="1" stop-color="#5E300A"/></radialGradient>
+    <radialGradient id="${id}-iris-r" gradientUnits="userSpaceOnUse" cx="124" cy="103" r="13"><stop offset="0" stop-color="#FFD98A"/><stop offset=".36" stop-color="#EFA834"/><stop offset=".76" stop-color="#B8650F"/><stop offset="1" stop-color="#5E300A"/></radialGradient>
+    <linearGradient id="${id}-lid" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A1408" stop-opacity=".42"/><stop offset=".36" stop-color="#2A1408" stop-opacity="0"/></linearGradient>
+    <radialGradient id="${id}-nose" gradientUnits="userSpaceOnUse" cx="100" cy="139" r="17"><stop offset="0" stop-color="#5A5552"/><stop offset=".5" stop-color="#232120"/><stop offset="1" stop-color="#0B0A0A"/></radialGradient>
+    <linearGradient id="${id}-frame" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C9A66B"/><stop offset=".5" stop-color="#8A6A3A"/><stop offset="1" stop-color="#4A3518"/></linearGradient>
+    <radialGradient id="${id}-lens" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".22"/><stop offset=".6" stop-color="#FFFFFF" stop-opacity=".05"/><stop offset="1" stop-color="#BFE3FF" stop-opacity=".12"/></radialGradient>
+    <linearGradient id="${id}-scarf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2FD3C0"/><stop offset="1" stop-color="#0E7A70"/></linearGradient>
+    <linearGradient id="${id}-bow" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FBA8D2"/><stop offset=".55" stop-color="#EC4899"/><stop offset="1" stop-color="#BE185D"/></linearGradient>
+    <linearGradient id="${id}-fadeG" gradientUnits="userSpaceOnUse" x1="0" y1="194" x2="0" y2="222"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <mask id="${id}-fade" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="222"><rect x="0" y="0" width="200" height="222" fill="${u('fadeG')}"/></mask>
+    <clipPath id="${id}-head"><path d="${head}"/></clipPath>
+    <filter id="${id}-fuzz" x="-8%" y="-8%" width="116%" height="116%"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="${who === 'souky' ? 4 : 2}" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="3.4" xChannelSelector="R" yChannelSelector="G"/></filter>
+    <filter id="${id}-soft" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.6"/></filter>
+  </defs>
+  <g class="fx-all">
+    <g class="fx-body" mask="${u('fade')}">
+      <path d="${chest}" fill="${u('chest')}" filter="${u('fuzz')}"/>
+      <path d="${bib}" fill="${u('white')}" filter="${u('fuzz')}"/>
+      <g fill="none" stroke-linecap="round">${chestH}</g>
+      ${scarf}
+    </g>
+    <g class="fx-head">
+      <g class="fx-ear fx-earL"><path d="${earL}" fill="${u('earL')}" filter="${u('fuzz')}"/><path d="${earIn}" fill="${u('earIn')}"/><path d="${tuftMass}" fill="${u('tuft')}" filter="${u('fuzz')}"/><g fill="none" stroke="#FFF7EC" stroke-linecap="round" opacity=".7">${tufts.map((t, k) => `<path d="${t}" stroke-width="${(0.7 + (k % 3) * 0.25).toFixed(2)}"/>`).join('')}</g></g>
+      <g class="fx-ear fx-earR"><path d="${fxMir(earL)}" fill="${u('earR')}" filter="${u('fuzz')}"/><path d="${fxMir(earIn)}" fill="${u('earIn')}"/><path d="${fxMir(tuftMass)}" fill="${u('tuft')}" filter="${u('fuzz')}"/><g fill="none" stroke="#FFF7EC" stroke-linecap="round" opacity=".7">${tufts.map((t, k) => `<path d="${fxMir(t)}" stroke-width="${(0.7 + (k % 3) * 0.25).toFixed(2)}"/>`).join('')}</g></g>
+      <g filter="${u('fuzz')}">
+        <path d="${head}" fill="${u('fur')}"/>
+        <g clip-path="${u('head')}"><path d="${mask}" fill="${u('white')}"/><path d="${mask}" fill="${u('whiteAo')}"/></g>
+      </g>
+      <g clip-path="${u('head')}">
+        <g fill="none" stroke-linecap="round">${crown}${bridge}${cheeks}</g>
+        <path d="${head}" fill="${u('shade')}"/>
+        <path d="${head}" fill="${u('shine')}"/>
+        <g class="fx-brw fx-brwL"><ellipse cx="73" cy="89" rx="8" ry="3.4" transform="rotate(-14 73 89)" fill="#FCE6C8" opacity=".6" filter="${u('soft')}"/></g>
+        <g class="fx-brw fx-brwR"><ellipse cx="127" cy="89" rx="8" ry="3.4" transform="rotate(14 127 89)" fill="#FCE6C8" opacity=".6" filter="${u('soft')}"/></g>
+        <ellipse cx="76" cy="104" rx="17" ry="11" transform="rotate(-12 76 104)" fill="#5C2309" opacity=".34" filter="${u('soft')}"/>
+        <ellipse cx="124" cy="104" rx="17" ry="11" transform="rotate(12 124 104)" fill="#5C2309" opacity=".34" filter="${u('soft')}"/>
+        <path d="M88 109 C90 117 91 126 92 134 M112 109 C110 117 109 126 108 134" stroke="#3B1E10" stroke-width="2.4" stroke-linecap="round" fill="none" opacity=".55" filter="${u('soft')}"/>
+      </g>
+      ${eyeL('l')}${eyeL('r')}
+      <g class="fx-whisk" fill="none" stroke="#3B2A20" stroke-width=".7" stroke-linecap="round" opacity=".5">
+        <path d="M86 152 C74 150 62 150 49 152 M86 155 C74 156 63 158 51 163 M87 158 C77 161 68 166 58 172 ${fxMir('M86 152 C74 150 62 150 49 152 M86 155 C74 156 63 158 51 163 M87 158 C77 161 68 166 58 172')}"/>
+      </g>
+      <g fill="#3B2A20" opacity=".45"><circle cx="84" cy="152" r=".7"/><circle cx="86.5" cy="156" r=".7"/><circle cx="83" cy="157.5" r=".6"/><circle cx="116" cy="152" r=".7"/><circle cx="113.5" cy="156" r=".7"/><circle cx="117" cy="157.5" r=".6"/></g>
+      <g class="fx-mn"><path d="M100 156 L100 161 M100 161 C97 165 91 166 86 163 M100 161 C103 165 109 166 114 163" fill="none" stroke="#2A1810" stroke-width="1.7" stroke-linecap="round"/></g>
+      <g class="fx-mo"><path d="M100 155 L100 160" stroke="#2A1810" stroke-width="1.7" stroke-linecap="round"/><path d="M84 160 C89 161 95 162 100 162 C105 162 111 161 116 160 C114 171 108 177 100 177 C92 177 86 171 84 160 Z" fill="#3A1814" stroke="#2A1810" stroke-width="1.4" stroke-linejoin="round"/><path d="M90 171 C94 166 106 166 110 171 C107 175.5 103.5 177 100 177 C96.5 177 93 175.5 90 171 Z" fill="#E27C85"/><path d="M100 168 L100 175" stroke="#B9505C" stroke-width="1" opacity=".7"/></g>
+      <g class="fx-ms"><path d="M100 156 L100 162 M100 162 C96 163 91 165 87.5 168.5 M100 162 C104 163 109 165 112.5 168.5" fill="none" stroke="#2A1810" stroke-width="1.7" stroke-linecap="round"/></g>
+      <g class="fx-nose"><path d="M87 143 C87 136 113 136 113 143 C113 150 105 156 100 156 C95 156 87 150 87 143 Z" fill="${u('nose')}"/><path d="M92.5 148.5 C94 146.5 97 146.8 97.5 149.2 M107.5 148.5 C106 146.5 103 146.8 102.5 149.2" stroke="#000" stroke-width="1.6" fill="none" stroke-linecap="round" opacity=".8"/><ellipse cx="96" cy="140" rx="4.2" ry="2" fill="#fff" opacity=".42"/><ellipse cx="104.5" cy="140.6" rx="1.6" ry="1" fill="#fff" opacity=".28"/></g>
+      ${acc}
+      <g class="fx-gl">
+        <circle cx="76" cy="103" r="17" fill="${u('lens')}" stroke="${u('frame')}" stroke-width="2.3"/>
+        <circle cx="124" cy="103" r="17" fill="${u('lens')}" stroke="${u('frame')}" stroke-width="2.3"/>
+        <path d="M93 100 C96 95.5 104 95.5 107 100 M59.2 99.5 L47 95.5 M140.8 99.5 L153 95.5" stroke="${u('frame')}" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <path d="M64 95 C66.5 90.5 71 88.5 76 88.6 M112 95 C114.5 90.5 119 88.5 124 88.6" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round" opacity=".5"/>
+      </g>
+    </g>
+  </g>
+</svg>`;
+}
+/* le renard dans la page : fxFox({ who, mood }) → un élément ; fxMood(el, 'happy' | 'sad' | 'idle' | 'proud') */
+function fxFox(o){
+  o = o || {};
+  const el = document.createElement('span');
+  el.className = 'fx-fox m-' + (o.mood || 'idle') + (o.cls ? ' ' + o.cls : '');
+  el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = fxSvg(o);
+  return el;
+}
+function fxMood(el, mood){
+  if(!el) return;
+  el.classList.remove('m-idle', 'm-happy', 'm-sad', 'm-proud', 'fx-hop', 'fx-shake');
+  void el.offsetWidth;
+  el.classList.add('m-' + (mood || 'idle'));
+  if(mood === 'happy' || mood === 'proud') el.classList.add('fx-hop'); else if(mood === 'sad') el.classList.add('fx-shake');
+}
+
 function renderFmQuiz(spec){
   fmLeaveRun();
   if(fmWaitKv('renderFmQuiz', [spec])) return;
   const G = fmGather(spec);
   if(!G || !G.qs.length){ xToast('Pas de question', "Ce quiz n'a pas encore de question.", '📝'); if(G && G.back) fmGoto.apply(null, G.back); else renderFormation(); return; }
   const items = fmShuffle(G.qs).map(q => ({ q, p:fmPrep(q, G.pools(q)) }));
-  FM.run = { spec, G, items, i:0, ok:0, t0:Date.now(), wrong:[], answered:false, sel:new Set() };
-  const card = xScreen();
-  card.innerHTML = `<div class="fm-root fm-play" id="fmRoot" style="--c:${tbAttr(G.c.color)}">
-    <div class="fm-ptop"><button type="button" class="x-mini" data-fm="quit" aria-label="Arrêter le quiz">✕</button><div class="fm-pbar" aria-hidden="true"><i id="fmPBar"></i></div><span class="fm-pn" id="fmPN"></span></div>
+  FM.run = { spec, G, items, i:0, ok:0, t0:Date.now(), wrong:[], answered:false, sel:new Set(), round:0, roundDone:-1, order:items.map(x => x.q), res:new Map(), who:Math.random() < 0.5 ? 'abdel' : 'souky', fox:null, first:null, tot:0 };
+  const card = xScreen(), on = fqFoxOn();
+  card.innerHTML = `<div class="fm-root fm-play fq${on ? '' : ' fq-nofox'}" id="fmRoot" style="--c:${tbAttr(G.c.color)};--ci:${fqInk(G.c.color)}">
+    <div class="fm-ptop"><button type="button" class="x-mini" data-fm="quit" aria-label="Arrêter le quiz">✕</button><div class="fq-seg" id="fqSeg" aria-hidden="true"></div><span class="fm-pn" id="fmPN"></span><button type="button" class="x-mini fq-foxtg" data-fq="fox" aria-pressed="${on}" aria-label="Le renard : afficher ou cacher" title="Le renard : afficher ou cacher">🦊</button></div>
     <div class="fm-ptitle">${fmEsc(G.c.icon)} ${fmEsc(G.title)}</div>
     <div class="fm-qcard" id="fmQCard" aria-live="polite"></div>
   </div>`;
   document.body.classList.add('quiz-active');
-  fmWire(card.querySelector('#fmRoot'));
+  const root = card.querySelector('#fmRoot');
+  fmWire(root);
+  root.addEventListener('click', fqClick);
   fmQDraw();
 }
+/* ============ 📝 1.0.79 : le QCM de la Formation, version « pro » ============
+   Comme sur le site du cours : « Question 1 sur 3 », les réponses numérotées (touches 1 à 4), la réponse choisie en rouge ⓧ
+   ou en vert ✓, le message de CETTE réponse (« Incorrect. … » / « Correct. … ») et, si c'est faux, la bonne réponse avec
+   le sien ; « Entrée pour continuer ». À la dernière question : « 1 question validée sur 3. Tes bonnes réponses sont
+   conservées. » et « Revoir les 2 questions manquées » (un tour « Questions à revoir »). À la fin : le score, et la
+   correction de chaque question (ta réponse, la bonne, leurs messages, les autres réponses). Le renard réaliste (Abdel ou
+   Souky) suit tes réponses ; 🦊 le cache (réglage gardé sur cet appareil). */
+var FQ_FOX_KEY = 'vocabVision.fmFox';
+function fqFoxOn(){ try{ return localStorage.getItem(FQ_FOX_KEY) !== 'off'; }catch(e){ return true; } }
+function fqInk(hex){ const m = /^#?([0-9a-f]{6})$/i.exec(String(hex || '')); if(!m) return '#fff'; const n = parseInt(m[1], 16), L = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * L[0] + 0.7152 * L[1] + 0.0722 * L[2] > 0.33 ? '#111' : '#fff'; }
+var FQ_IC = {
+  ok:'<svg class="fq-ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M6 10.4l2.6 2.6 5.4-5.6" fill="none" stroke="var(--fq-icin)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  ko:'<svg class="fq-ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="9" fill="currentColor"/><path d="M7 7l6 6M13 7l-6 6" fill="none" stroke="var(--fq-icin)" stroke-width="2.2" stroke-linecap="round"/></svg>'
+};
+/* le message d'une réponse : écrit avec elle, collé du site ou proposé par Claude */
+function fqMsg(q, t){ return fmFbOf(q, [t]); }
+function fqIsGood(q, t){ return q.ok.some(g => fmNormAns(g) === fmNormAns(t)); }
+function fqNb(h){ return String(h).replace(/ ([%:;!?»])/g, '\u00A0$1').replace(/« /g, '«\u00A0'); }   // (« 80 % » ne se coupe pas avant « % »)
+function fqPraise(){ return ['Bien vu !', 'Exactement.', 'C’est bien ça.', 'Parfait.'][Math.floor(Math.random() * 4)]; }
+function fqValidated(){ const R = FM.run; if(!R) return 0; return R.order.filter(q => { const r = R.res.get(q.id); return r && r.tries.length && r.tries[r.tries.length - 1].ok; }).length; }
+function fqSegDraw(all){
+  const R = FM.run, el = document.getElementById('fqSeg'); if(!R || !el) return;
+  if(all){ el.className = 'fq-seg'; el.innerHTML = R.order.length > 40 ? '' : R.order.map(q => { const r = R.res.get(q.id), t = r && r.tries[r.tries.length - 1]; return `<i class="${t ? (t.ok ? 'ok' : 'ko') : ''}"></i>`; }).join(''); return; }
+  const n = R.items.length;
+  if(n > 40){ el.className = 'fq-seg bar'; el.innerHTML = `<i style="width:${Math.round((R.i + (R.answered ? 1 : 0)) / n * 100)}%"></i>`; return; }
+  el.className = 'fq-seg';
+  el.innerHTML = R.items.map((it, k) => `<i class="${k < R.i || (k === R.i && R.answered) ? it.st || '' : k === R.i ? 'cur' : ''}"></i>`).join('');
+}
+function fqFoxPut(mood, slot){
+  const R = FM.run, av = document.getElementById(slot || 'fqAv'); if(!R || !av || typeof fxFox !== 'function') return;
+  if(!R.fox) R.fox = fxFox({ who:R.who, mood:'idle' });
+  if(R.fox.parentNode !== av) av.appendChild(R.fox);
+  fxMood(R.fox, mood);
+}
+function fqTop(){ try{ const c = document.getElementById('fmRoot'); if(c && c.getBoundingClientRect().top < 0) window.scrollTo({ top:0, behavior:'smooth' }); }catch(e){} }
 function fmQDraw(){
   const R = FM.run, box = document.getElementById('fmQCard'); if(!R || !box) return;
-  const it = R.items[R.i], q = it.q, p = it.p, u = q.img ? fmImgGet(q.img) : '';
+  const it = R.items[R.i], q = it.q, p = it.p, u = q.img ? fmImgGet(q.img) : '', n = R.items.length;
   R.answered = false; R.sel = new Set(); R.ts = Date.now();
-  document.getElementById('fmPBar').style.width = Math.round(R.i / R.items.length * 100) + '%';
-  document.getElementById('fmPN').textContent = (R.i + 1) + ' / ' + R.items.length;
-  box.innerHTML = `${u ? `<button type="button" class="fm-qc-img" data-fm="zoomimg" aria-label="Agrandir l'image"><img src="${tbAttr(u)}" alt=""></button>` : ''}
-    <div class="fm-qc-q">${fmEsc(q.q)}</div>
-    ${p.mode === 'many' ? '<div class="fm-qc-hint">Plusieurs bonnes réponses : coche-les toutes, puis « Valider ».</div>' : ''}
-    ${p.mode === 'txt' ? `<form class="fm-qc-txt" id="fmTxt" autocomplete="off"><input type="text" id="fmTxtIn" placeholder="Ta réponse…" autocapitalize="off" spellcheck="false" aria-label="Ta réponse"><button type="submit" class="x-btn pri">Valider</button></form>`
-      : `<div class="fm-chs-g${p.choices.length === 2 ? ' two' : ''}">${p.choices.map((t, i) => `<button type="button" class="fm-c" data-fm="ans" data-i="${i}"><span class="fm-c-k">${String.fromCharCode(65 + i)}</span><span class="fm-c-t">${fmEsc(t)}</span></button>`).join('')}</div>
-        ${p.mode === 'many' ? '<button type="button" class="x-btn pri fm-val" data-fm="val">Valider</button>' : ''}`}
-    <div class="fm-fb" id="fmFb"></div>`;
+  fqSegDraw();
+  const pn = document.getElementById('fmPN'); if(pn) pn.textContent = (R.i + 1) + ' / ' + n;
+  const hint = R.i ? '' : p.mode === 'many' ? 'Plusieurs bonnes réponses : coche-les toutes, puis « Valider ».' : p.mode === 'txt' ? 'Écris ta réponse, puis « Valider ».' : `À toi : choisis la bonne réponse.<span class="fq-kbd"> Touches 1 à ${p.choices.length}.</span>`;
+  box.innerHTML = `<div class="fq-kick">${R.round ? `Questions à revoir · ${R.i + 1} sur ${n}` : `Question ${R.i + 1} sur ${n}`}</div>
+    ${u ? `<button type="button" class="fm-qc-img" data-fm="zoomimg" aria-label="Agrandir l'image"><img src="${tbAttr(u)}" alt=""></button>` : ''}
+    <h3 class="fm-qc-q">${fmEsc(q.q)}</h3>
+    ${p.mode === 'txt' ? `<form class="fm-qc-txt" id="fmTxt" autocomplete="off"><input type="text" id="fmTxtIn" placeholder="Ta réponse…" autocapitalize="off" spellcheck="false" aria-label="Ta réponse"><button type="submit" class="fq-btn pri">Valider</button></form>`
+      : `<div class="fm-chs-g" role="group" aria-label="Les réponses">${p.choices.map((t, i) => `<button type="button" class="fm-c" data-fm="ans" data-i="${i}"><span class="fm-c-k">${i + 1}</span><span class="fm-c-t">${fqNb(fmEsc(t))}</span><span class="fm-c-ic"></span></button>`).join('')}</div>`}
+    <div class="fq-coach" id="fqCoach"><span class="fq-av" id="fqAv"></span><div class="fq-bub" id="fmFb">${hint ? `<p class="fq-hint">${hint}</p>` : ''}</div></div>
+    <div class="fq-foot" id="fqFoot">${p.mode === 'many' ? '<button type="button" class="fq-btn pri fm-val" data-fm="val">Valider</button>' : ''}</div>`;
+  fqFoxPut('idle');
   const tf = box.querySelector('#fmTxt');
   if(tf){ tf.addEventListener('submit', (e) => { e.preventDefault(); fmAnswer(); }); setTimeout(() => { try{ box.querySelector('#fmTxtIn').focus(); }catch(e){} }, 60); }
+}
+/* le message après la réponse : « Correct. … » ou « Incorrect. … » (le mot de la réponse choisie), puis la bonne réponse et le sien */
+function fqFbHtml(q, picked, ok, near){
+  const used = [], good = q.ok;
+  let h = '';
+  if(ok){
+    const m = near ? '' : (fmFbOf(q, picked) || fmFbOf(q, good) || q.ex || '');
+    if(m) used.push(m);
+    h = `<p class="fq-m"><b class="fq-h ok">${near ? 'Presque parfait.' : 'Correct.'}</b> ${near ? `<span>Une petite faute : on écrit <b>${fmEsc(good[0])}</b>.</span>` : `<span class="fm-ex" lang="fr">${fmEsc(m || fqPraise())}</span>`}</p>`;
+  } else {
+    const m = fmFbOf(q, picked.filter(t => !fqIsGood(q, t))), gm = fmFbOf(q, good) || q.ex || '';
+    if(m) used.push(m); if(gm) used.push(gm);
+    h = `<p class="fq-m fm-fb-mine"><b class="fq-h ko">Incorrect.</b>${m ? ` <span class="fm-ex" lang="fr">${fmEsc(m)}</span>` : ''}</p>
+      <div class="fq-right fm-fb-a"><span class="fq-rl">${good.length > 1 ? 'Bonnes réponses' : 'Bonne réponse'}\u00A0:</span> <b>${fqNb(fmEsc(good.join(' · ')))}</b>${gm ? `<span class="fq-rm fm-ex" lang="fr">${fmEsc(gm)}</span>` : ''}</div>`;
+  }
+  if(q.ex && !used.includes(q.ex)) h += `<p class="fq-x fm-ex" lang="fr">💡 ${fmEsc(q.ex)}</p>`;
+  return h + `<button type="button" class="fq-say" data-fq="say" aria-label="Écouter le message" title="Écouter">🔊</button>`;
 }
 function fmAnswer(i){
   const R = FM.run; if(!R || R.answered) return;
   const it = R.items[R.i], q = it.q, p = it.p, box = document.getElementById('fmQCard'); if(!box) return;
-  let ok = false, near = false;
-  if(p.mode === 'txt'){ const v = (box.querySelector('#fmTxtIn') || {}).value || ''; if(!v.trim()) return; const j = fmJudgeTxt(q, v); ok = j > 0; near = j === 1; box.querySelector('#fmTxtIn').disabled = true; }
-  else if(p.mode === 'many'){ if(i != null){ const b = box.querySelector(`.fm-c[data-i="${i}"]`); if(R.sel.has(i)) R.sel.delete(i); else R.sel.add(i); if(b) b.classList.toggle('on', R.sel.has(i)); return; } if(!R.sel.size) return; ok = R.sel.size === p.good.length && p.good.every(g => R.sel.has(g)); }
-  else { if(i == null) return; R.sel = new Set([i]); ok = p.good.includes(i); }
-  R.answered = true;
+  let ok = false, near = false, picked = [];
+  if(p.mode === 'txt'){ const inp = box.querySelector('#fmTxtIn'), v = (inp || {}).value || ''; if(!v.trim()) return; const j = fmJudgeTxt(q, v); ok = j > 0; near = j === 1; picked = [v.trim()]; inp.disabled = true; const sb = box.querySelector('#fmTxt button'); if(sb) sb.disabled = true; }
+  else if(p.mode === 'many'){ if(i != null){ const b = box.querySelector(`.fm-c[data-i="${i}"]`); if(R.sel.has(i)) R.sel.delete(i); else R.sel.add(i); if(b){ b.classList.toggle('on', R.sel.has(i)); b.setAttribute('aria-pressed', R.sel.has(i)); } return; } if(!R.sel.size) return; ok = R.sel.size === p.good.length && p.good.every(g => R.sel.has(g)); picked = [...R.sel].map(k => p.choices[k]); }
+  else { if(i == null) return; R.sel = new Set([i]); ok = p.good.includes(i); picked = [p.choices[i]]; }
+  R.answered = true; it.st = ok ? 'ok' : 'ko';
   if(ok) R.ok++; else R.wrong.push(q);
   fmRecordQ(q, ok);
-  box.querySelectorAll('.fm-c').forEach(b => { const k = +b.dataset.i; b.disabled = true; if(p.good.includes(k)) b.classList.add('good'); else if(R.sel.has(k)) b.classList.add('bad'); });
-  const v = box.querySelector('.fm-val'); if(v) v.remove();
+  const rec = R.res.get(q.id) || { tries:[] }; rec.tries.push({ picked, ok, near, round:R.round }); R.res.set(q.id, rec);
+  box.querySelectorAll('.fm-c').forEach(b => {
+    const k = +b.dataset.i, g = p.good.includes(k), s = R.sel.has(k);
+    b.disabled = true; b.classList.remove('on'); b.classList.add(g ? 'good' : s ? 'bad' : 'dim');
+    if(g || s){ b.querySelector('.fm-c-ic').innerHTML = g ? FQ_IC.ok : FQ_IC.ko; b.setAttribute('aria-label', (s ? (g ? 'Ta réponse, juste : ' : 'Ta réponse, fausse : ') : 'La bonne réponse : ') + p.choices[k]); }
+  });
   try{ ok ? playCorrectSound() : playWrongSound(); }catch(e){}
   try{ haptic(ok ? 'success' : 'error'); }catch(e){}
-  const fb = box.querySelector('#fmFb'), last = R.i >= R.items.length - 1;
-  fb.className = 'fm-fb ' + (ok ? 'ok' : 'ko');
-  fb.innerHTML = `<div class="fm-fb-t">${ok ? (near ? '✅ Presque parfait (une petite faute)' : ['✅ Bravo !', '✅ Exact !', '✅ Bien vu !'][R.ok % 3]) : '❌ Pas tout à fait'}</div>
-    ${!ok || near ? `<div class="fm-fb-a">La bonne réponse : <b>${fmEsc(q.ok.join(' · '))}</b></div>` : ''}
-    ${!ok && q.fb ? (() => { const t = fmFbOf(q, [...R.sel].map(k => p.choices[k])); return t ? `<div class="fm-fb-ex fm-fb-mine fm-ex" lang="fr">💬 ${fmEsc(t)}</div>` : ''; })() : ''}
-    ${q.ex ? `<div class="fm-fb-ex fm-ex" lang="fr">💡 ${fmEsc(q.ex)}</div>` : ''}
-    <button type="button" class="x-btn pri fm-next" data-fm="next">${last ? 'Voir mon score' : 'Suivant ›'}</button>`;
-  setTimeout(() => { try{ fb.querySelector('.fm-next').focus({ preventScroll:true }); fb.scrollIntoView({ block:'nearest', behavior:'smooth' }); }catch(e){} }, 30);
+  fqSegDraw();
+  box.querySelector('#fmFb').innerHTML = fqFbHtml(q, picked, ok, near);
+  box.querySelector('#fqCoach').className = 'fq-coach show ' + (ok ? 'ok' : 'ko');
+  fqFoxPut(ok ? 'happy' : 'sad');
+  if(R.i >= R.items.length - 1) fqRoundEnd();                                      // (le score est gardé dès la dernière réponse)
+  fqFootDraw();
+  setTimeout(() => { try{
+    const nb = box.querySelector('.fq-foot .fm-next'); if(nb) nb.focus({ preventScroll:true });
+    const fr = box.querySelector('#fqFoot').getBoundingClientRect(), cr = box.querySelector('#fqCoach').getBoundingClientRect(), vh = window.innerHeight;
+    let dy = fr.bottom > vh - 96 ? fr.bottom - (vh - 96) : 0;                   // (le bouton au-dessus des boutons flottants du bas, la bulle toujours visible)
+    if(cr.top - dy < 64) dy = cr.top - 64;
+    if(dy > 0) window.scrollBy({ top:dy, behavior:'smooth' });
+  }catch(e){} }, 30);
 }
-function fmNextQ(){ const R = FM.run; if(!R || !R.answered) return; if(R.i < R.items.length - 1){ R.i++; fmQDraw(); window.scrollTo({ top:0, behavior:'smooth' }); } else fmQEnd(); }
-function fmQEnd(){
-  const R = FM.run, box = document.getElementById('fmQCard'); if(!R || !box) return;
-  document.body.classList.remove('quiz-active');
+/* « Question suivante », ou à la dernière : le bilan du tour, comme sur le site */
+function fqFootDraw(){
+  const R = FM.run, foot = document.getElementById('fqFoot'); if(!R || !foot) return;
+  const enter = '<span class="fq-enter"><kbd>Entrée</kbd> pour continuer</span>';
+  if(R.i < R.items.length - 1){ foot.innerHTML = `${enter}<button type="button" class="fq-btn pri fm-next" data-fm="next">Question suivante</button>`; return; }
+  const tot = R.order.length, val = fqValidated(), miss = tot - val;
+  foot.innerHTML = `<p class="fq-sum" role="status">${miss ? `${fmPlural(val, 'question validée', 'questions validées')} sur ${tot}. Tes bonnes réponses sont conservées.` : 'Quiz terminé · Toutes les questions sont validées.'}</p>
+    <div class="fq-foot-b">${miss ? '<button type="button" class="fq-btn ghost" data-fq="res">Voir la correction</button>' : ''}${enter}<button type="button" class="fq-btn pri fm-next" data-fm="next">${miss ? `Revoir ${miss > 1 ? 'les ' + miss + ' questions manquées' : 'la question manquée'}` : 'Voir le résultat'}</button></div>`;
+}
+function fmNextQ(){
+  const R = FM.run; if(!R || !R.answered || !document.querySelector('#fmQCard .fm-qc-q')) return;
+  if(R.i < R.items.length - 1){ R.i++; fmQDraw(); fqTop(); return; }
+  fqRoundEnd();
+  if(R.order.length - fqValidated() > 0) fqReview(); else fmQEnd();
+}
+/* la fin d'un tour : le score du 1ᵉʳ tour est celui de la leçon (les tours « à revoir » ne le gonflent pas) */
+function fqRoundEnd(){
+  const R = FM.run; if(!R || R.roundDone === R.round) return;
+  R.roundDone = R.round;
   const n = R.items.length, pct = Math.round(R.ok / n * 100), sec = Math.round((Date.now() - R.t0) / 1000), S = fmSpec(R.spec);
-  document.getElementById('fmPBar').style.width = '100%';
-  if(S.t === 'l'){ const P = fmProg(S.k), x = P.qz[S.x] || { best:0, n:0 }; x.best = Math.max(x.best || 0, pct); x.last = pct; x.n = (x.n || 0) + 1; x.at = fmNow(); P.qz[S.x] = x; }
+  R.tot += sec;
+  if(R.round === 0){
+    R.first = { ok:R.ok, n, pct };
+    if(S.t === 'l'){ const P = fmProg(S.k), x = P.qz[S.x] || { best:0, n:0 }; x.best = Math.max(x.best || 0, pct); x.last = pct; x.n = (x.n || 0) + 1; x.at = fmNow(); P.qz[S.x] = x; }
+  }
   fmProgSave(S.k);
-  try{ recordDailyStats(Math.min(sec, 900), pct >= 90, R.ok * 2 + (pct >= 90 ? 5 : 0), 'qcm'); }catch(e){}
-  if(pct >= 90) try{ launchConfetti(); }catch(e){}
-  const f = S.t === 'l' ? fmFind(S.x) : null, all = f ? fmAllLessons(f.c) : [], at = f ? all.findIndex(x => x.l.id === S.x) : -1, next = at >= 0 ? all[at + 1] : null;
-  const msg = pct === 100 ? 'Parfait !' : pct >= 80 ? 'Très bien !' : pct >= 50 ? 'Pas mal, encore un effort' : 'On relit la leçon et on recommence ?';
-  box.innerHTML = `<div class="fm-res">
-    <div class="fm-res-sc" style="--p:${pct}"><b>${pct} %</b></div>
-    <div class="fm-res-m">${msg}</div>
-    <div class="fm-res-d">${R.ok} bonne${R.ok > 1 ? 's' : ''} réponse${R.ok > 1 ? 's' : ''} sur ${n} · ${sec >= 60 ? Math.floor(sec / 60) + ' min ' : ''}${sec % 60} s</div>
-    ${R.wrong.length ? `<div class="fm-res-w"><b>À revoir</b>${R.wrong.map(q => `<div class="fm-res-q"><span>${fmEsc(q.q)}</span><em>✓ ${fmEsc(q.ok.join(' · '))}</em>${q.ex ? `<small class="fm-ex" lang="fr">💡 ${fmEsc(q.ex)}</small>` : ''}</div>`).join('')}</div>` : ''}
-    <div class="fm-res-b">${R.wrong.length ? '<button type="button" class="x-btn pri" data-fm="redo1">🔁 Refaire mes erreurs</button>' : ''}<button type="button" class="x-btn" data-fm="redo">🔁 Tout refaire</button>
-      ${next ? `<button type="button" class="x-btn${R.wrong.length ? '' : ' pri'}" data-fm="open" data-k="${tbAttr(f.c.id)}" data-l="${tbAttr(next.l.id)}">➡️ Leçon suivante</button>` : ''}
-      <button type="button" class="x-btn" data-fm="back">← ${S.t === 'l' ? 'La leçon' : 'La catégorie'}</button></div>
-  </div>`;
+  try{ recordDailyStats(Math.min(sec, 900), pct >= 90, R.ok * 2 + (R.round === 0 && pct >= 90 ? 5 : 0), 'qcm'); }catch(e){}
+}
+/* « Revoir les questions manquées » : seulement celles qui ne sont pas encore validées */
+function fqReview(){
+  const R = FM.run; if(!R) return;
+  if(document.querySelector('#fmQCard .fm-qc-q')){ if(!R.answered) return; fqRoundEnd(); }
+  const miss = R.order.filter(q => { const r = R.res.get(q.id); return !r || !r.tries.length || !r.tries[r.tries.length - 1].ok; });
+  if(!miss.length) return fmQEnd();
+  R.items = fmShuffle(miss).map(q => ({ q, p:fmPrep(q, R.G.pools(q)) })); R.i = 0; R.ok = 0; R.wrong = []; R.t0 = Date.now(); R.round++;
+  document.body.classList.add('quiz-active'); fmQDraw(); fqTop();
 }
 function fmRedo(onlyWrong){
   const R = FM.run; if(!R) return;
-  const qs = onlyWrong ? R.wrong.slice() : R.items.map(x => x.q);
-  R.items = fmShuffle(qs).map(q => ({ q, p:fmPrep(q, R.G.pools(q)) })); R.i = 0; R.ok = 0; R.wrong = []; R.t0 = Date.now();
-  document.body.classList.add('quiz-active'); fmQDraw();
+  if(onlyWrong) return fqReview();
+  R.items = fmShuffle(R.order).map(q => ({ q, p:fmPrep(q, R.G.pools(q)) })); Object.assign(R, { i:0, ok:0, wrong:[], t0:Date.now(), round:0, roundDone:-1, res:new Map(), first:null, tot:0, conf:false });
+  document.body.classList.add('quiz-active'); fmQDraw(); fqTop();
+}
+/* la correction d'une question : ta réponse (et son message), la bonne (et le sien), les autres réponses */
+function fqCorItem(q, rec, n){
+  const T = rec ? rec.tries : [], last = T[T.length - 1], ok = !!(last && last.ok), firstOk = !!(T[0] && T[0].ok), wrong = T.find(t => !t.ok);
+  const st = !T.length ? 'none' : ok ? 'ok' : 'ko', good = q.ok, gm = fmFbOf(q, good) || q.ex || '';
+  const tag = !T.length ? 'Pas répondue' : ok ? (firstOk ? 'Réussie' : `Réussie au ${T.length}ᵉ essai`) : 'À revoir';
+  let a = '';
+  if(wrong){ const m = fmFbOf(q, wrong.picked.filter(t => !fqIsGood(q, t)));
+    a += `<div class="fq-ci-a ko"><span class="fq-ci-l">${ok ? 'Ta 1ʳᵉ réponse' : 'Ta réponse'}</span><b>${fqNb(fmEsc(wrong.picked.join(' · ')))}</b>${m ? `<span class="fq-ci-m fm-ex" lang="fr">${fmEsc(m)}</span>` : ''}</div>`; }
+  a += `<div class="fq-ci-a ok"><span class="fq-ci-l">${T.length && !wrong ? 'Ta réponse' : good.length > 1 ? 'Bonnes réponses' : 'Bonne réponse'}</span><b>${fqNb(fmEsc(good.join(' · ')))}</b>${gm ? `<span class="fq-ci-m fm-ex" lang="fr">${fmEsc(gm)}</span>` : ''}</div>`;
+  if(q.ex && gm !== q.ex) a += `<p class="fq-ci-x fm-ex" lang="fr">💡 ${fmEsc(q.ex)}</p>`;
+  const others = (q.ko || []).filter(t => fqMsg(q, t) && !(wrong && wrong.picked.some(x => fmNormAns(x) === fmNormAns(t))));
+  if(others.length) a += `<details class="fq-ci-more"><summary>Les autres réponses (${others.length})</summary>${others.map(t => `<div class="fq-ci-o"><b>${fmEsc(t)}</b><span class="fm-ex" lang="fr">${fmEsc(fqMsg(q, t))}</span></div>`).join('')}</details>`;
+  return `<li class="fq-ci ${st}"><div class="fq-ci-h"><span class="fq-ci-n">${n}</span><span class="fq-ci-st ${st}">${st === 'ok' ? FQ_IC.ok : st === 'ko' ? FQ_IC.ko : ''}${tag}</span></div><p class="fq-ci-q">${fmEsc(q.q)}</p>${a}</li>`;
+}
+function fmQEnd(){
+  const R = FM.run, box = document.getElementById('fmQCard'); if(!R || !box) return;
+  if(document.querySelector('#fmQCard .fm-qc-q') && R.answered) fqRoundEnd();
+  document.body.classList.remove('quiz-active');
+  const S = fmSpec(R.spec), F = R.first || { ok:R.ok, n:R.items.length, pct:Math.round(R.ok / Math.max(1, R.items.length) * 100) };
+  const tot = R.order.length, val = fqValidated(), miss = tot - val, sec = R.tot, okN = R.order.filter(q => { const r = R.res.get(q.id); return r && r.tries.length && r.tries[r.tries.length - 1].ok; }).length;
+  fqSegDraw(true);
+  if(F.pct >= 90 && !R.conf){ R.conf = true; try{ launchConfetti(); }catch(e){} }
+  const f = S.t === 'l' ? fmFind(S.x) : null, all = f ? fmAllLessons(f.c) : [], at = f ? all.findIndex(x => x.l.id === S.x) : -1, next = at >= 0 ? all[at + 1] : null;
+  const msg = F.pct === 100 ? 'Sans faute, bravo !' : F.pct >= 80 ? (miss ? `Très bien ! Encore ${fmPlural(miss, 'question')} à revoir.` : 'Très bien ! Tout est validé.')
+    : miss ? (F.pct >= 50 ? 'Pas mal ! Revois les questions manquées : c’est comme ça qu’on retient.' : 'On relit la leçon, puis on revoit les questions manquées ?')
+    : 'Tout est validé après révision. Bien joué !';
+  const mood = F.pct >= 80 ? 'proud' : !miss ? 'happy' : 'idle';
+  const nOk = R.order.filter(q => { const r = R.res.get(q.id); return r && r.tries.length && r.tries[r.tries.length - 1].ok; }).length, nKo = R.order.filter(q => { const r = R.res.get(q.id); return r && r.tries.length && !r.tries[r.tries.length - 1].ok; }).length;
+  box.innerHTML = `<div class="fm-res fq-res">
+    <div class="fq-res-top">
+      <span class="fq-res-fox" id="fqResFox"></span>
+      <div class="fq-res-main">
+        <div class="fq-res-bub" role="status">${fmEsc(msg)}</div>
+        <div class="fq-res-row"><div class="fm-res-sc" style="--p:${F.pct}"><b>${F.pct} %</b></div>
+          <div class="fq-res-txt"><div class="fq-res-d">${fmPlural(F.ok, 'bonne réponse', 'bonnes réponses')} sur ${F.n} du premier coup${sec ? ` · ${sec >= 60 ? Math.floor(sec / 60) + ' min ' : ''}${sec % 60} s` : ''}</div>
+            <div class="fq-res-v ${miss ? 'ko' : 'ok'}">${miss ? `${fmPlural(okN, 'question validée', 'questions validées')} sur ${tot} · ${fmPlural(miss, 'à revoir', 'à revoir')}` : `✓ ${tot > 1 ? 'Les ' + tot + ' questions sont validées' : 'La question est validée'}${R.round ? ` (${fmPlural(R.round, 'tour', 'tours')} « à revoir »)` : ''}`}</div></div></div>
+      </div>
+    </div>
+    <div class="fq-cor">
+      <div class="fq-cor-h"><b>La correction</b><div class="fq-tabs" role="tablist" aria-label="Filtrer la correction"><button type="button" role="tab" data-fq="cf" data-v="all" aria-selected="true">Toutes (${tot})</button><button type="button" role="tab" data-fq="cf" data-v="ko" aria-selected="false">À revoir (${nKo})</button><button type="button" role="tab" data-fq="cf" data-v="ok" aria-selected="false">Réussies (${nOk})</button></div></div>
+      <ol class="fq-cor-l" id="fqCorL" data-f="all">${R.order.map((q, k) => fqCorItem(q, R.res.get(q.id), k + 1)).join('')}</ol>
+    </div>
+    <div class="fm-res-b">${miss ? `<button type="button" class="fq-btn pri" data-fq="review">Revoir ${miss > 1 ? 'les ' + miss + ' questions manquées' : 'la question manquée'}</button>` : ''}
+      ${next ? `<button type="button" class="fq-btn ${miss ? 'ghost' : 'pri'}" data-fm="open" data-k="${tbAttr(f.c.id)}" data-l="${tbAttr(next.l.id)}">Leçon suivante ›</button>` : ''}
+      <button type="button" class="fq-btn ghost" data-fm="redo">Tout refaire</button>
+      <button type="button" class="fq-btn ghost" data-fm="back">← ${S.t === 'l' ? 'La leçon' : 'La catégorie'}</button></div>
+  </div>`;
+  fqFoxPut(mood, 'fqResFox');
+  fqTop();
+}
+function fqClick(e){
+  const b = e.target.closest('[data-fq]'); if(!b) return;
+  const a = b.dataset.fq;
+  const back = () => { const nb = document.querySelector('#fqFoot .fm-next'); if(nb) try{ nb.focus({ preventScroll:true }); }catch(x){} };   // (puis Entrée continue)
+  if(a === 'fox'){ const on = !fqFoxOn(); try{ localStorage.setItem(FQ_FOX_KEY, on ? 'on' : 'off'); }catch(x){} const root = document.getElementById('fmRoot'); if(root) root.classList.toggle('fq-nofox', !on); b.setAttribute('aria-pressed', on); fmToast(on ? '🦊 Le renard est de retour' : '🦊 Renard caché'); back(); }
+  else if(a === 'res') fmQEnd();
+  else if(a === 'review') fqReview();
+  else if(a === 'say'){ const bub = b.closest('.fq-bub'); if(bub){ const t = [...bub.querySelectorAll('.fq-m, .fq-right, .fq-x')].map(x => x.textContent.replace(/💡/g, '').replace(/\s+/g, ' ').trim()).join(' '); try{ speak(t, 'fr-FR'); }catch(x){} } back(); }
+  else if(a === 'cf'){ const L = document.getElementById('fqCorL'); if(L) L.dataset.f = b.dataset.v; b.parentNode.querySelectorAll('[data-fq="cf"]').forEach(x => x.setAttribute('aria-selected', x === b)); }
 }
 document.addEventListener('keydown', (e) => {
   const R = FM.run; if(!R || !document.getElementById('fmQCard') || e.ctrlKey || e.metaKey || e.altKey) return;
   if(e.target && e.target.closest && e.target.closest('input, textarea')) { return; }
   if(document.querySelector('.crs-sh-ov, .wcp-ov') || WT.el) return;
+  if(!document.querySelector('#fmQCard .fm-qc-q')) return;                        // (l'écran du résultat)
   const it = R.items[R.i]; if(!it) return;
   if(!R.answered && it.p.mode !== 'txt'){ const k = e.key.length === 1 ? e.key.toUpperCase() : ''; let i = -1; if(/^[1-6]$/.test(k)) i = +k - 1; else if(/^[A-F]$/.test(k)) i = k.charCodeAt(0) - 65; if(i >= 0 && i < it.p.choices.length){ e.preventDefault(); fmAnswer(i); return; } if(e.key === 'Enter' && it.p.mode === 'many'){ e.preventDefault(); fmAnswer(); } }
   else if(R.answered && (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight')){ if(e.key !== 'ArrowRight' && e.target && e.target.closest && e.target.closest('button, a')) return; e.preventDefault(); fmNextQ(); }
@@ -74283,6 +74641,7 @@ function fmWire(root){
       case 'khintx': if(f){ const D = xDev('fm.khint', {}) || {}; D[f.c.id] = 1; xDevSet('fm.khint', D); const hn = document.getElementById('fmKHint'); if(hn) hn.hidden = true; } break;
       case 'quick': fmQuick(f ? f.l.id : null); break;
       case 'qpaste': if(f) fmQPaste(f.l.id); break;
+      case 'qaifb': if(f) fmQAiFbRun(f.l.id, b); break;
       case 'qjson': fmQJson(); break;
       case 'qreset': fmQReset(); break;
       case 'qimgx': if(FM.edit){ fmQImgClear(); fmQImgDraw(); } break;
