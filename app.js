@@ -19031,6 +19031,10 @@ const COLOR_PRESETS = {
 /* ============ 🆕 NOUVEAUTÉS — pour que tout ce qui a été ajouté reste découvrable ============ */
 const WHATS_NEW_SECTIONS = [
   { icon:'🆕', title:'Nouveautés', items:[
+    { name:'📋 Coller le quiz d’un site de cours', desc:"Sur le site, réponds à une question, copie l’écran (Ctrl+A puis Ctrl+C) ; dans la leçon, « 📋 Coller le quiz ». Plusieurs écrans à la suite, même « Questions à revoir » : l’appli lit la question, les réponses, la bonne (✓ / ✗, « Correct » / « Incorrect ») et laisse le reste. Une bonne réponse inconnue : tu la touches dans l’aperçu, ou Claude la propose d’après la leçon." },
+    { name:'💬 Le mot de chaque mauvaise réponse', desc:"« Incorrect. Anthropic existait déjà en 2023. » : collé avec le quiz, il revient quand on choisit cette réponse. La même question collée deux fois n’est pas doublée." },
+    { name:'🖼️ La Formation en images', desc:"Chaque cours a sa couverture (en haut du cours et sur sa carte) et son logo ; chaque chapitre peut avoir son image. De ton appareil (choisir, glisser, coller), des photos libres d’Internet (Openverse, Wikimedia Commons : l’auteur reste noté), ou créées par l’IA (Pollinations, gratuit ; ou Claude qui dessine)." },
+    { name:'🎬 Un cours comme sur un site de cours', desc:"Sa bannière : le titre en grand, « Mise à jour », la durée, le niveau, « Projets », « Quiz », « ▶ Continuer » et ta progression jusqu’au 🏆. L’accueil : les cartes avec leur image, « Tous · En cours · Terminés » et la recherche." },
     { name:'✂️ La Formation : garder seulement le cours', desc:"Une page d’un site de cours (sa barre de gauche, ses onglets, sa bulle d’aide, un texte qui défile dans une petite boîte) : « ✂️ » dans la leçon, touche la partie à garder — l’appli la propose déjà —, pour cette leçon ou tout le cours d’un coup. Elle prend alors toute la largeur et toute la hauteur." },
     { name:'↩️ Toujours réversible', desc:"La page enregistrée reste entière : « ✂️ › Voir la page entière », « Cette leçon : toujours la page entière » ou « Tout le cours : les pages entières ». La Tablette, la recherche et Claude (le quiz) lisent la partie gardée." },
     { name:'🗂️ La Formation : les pages enregistrées depuis le navigateur', desc:"Un dossier de pages « Page web complète » (la page + son dossier « _files ») : seules les vraies pages deviennent des leçons, dans l’ordre de leurs numéros (1., 2., 3.…), avec leurs images ; les pages techniques des dossiers « _files » (paiement, publicité, lecteur vidéo) et les vidéos .mp4 restent dehors." },
@@ -61200,8 +61204,8 @@ var GD_CH = [
   topics:[
   { id:'creer', t:'Une catégorie et ses chapitres', d:"Une catégorie par technologie ; dedans des chapitres ; dans chaque chapitre, des leçons.",
     steps:["Menu ☰ → **🎓 La Formation** (ou dis « **la formation** » au renard).", "« ＋ Nouvelle catégorie » : un nom (Docker), une icône, une couleur. Ou touche une suggestion : 🐳 Docker, ⚛️ Next.js, 🟢 Nginx…", "Dans la catégorie, écris tes chapitres **un par ligne**, puis « ＋ Ajouter » : ils sont tous créés d'un coup.", "Le **⋯** d'un chapitre : le renommer, le monter ou le descendre, le supprimer."],
-    tips:["Tes cours passent sur ton autre appareil par la synchro ☁️ : le PC et le téléphone ont les mêmes.", "Le ⋯ de la catégorie : « ⬇️ Exporter » en un seul fichier (leçons, quiz, images), pour garder une copie ou la donner."],
-    voice:['la formation', 'mes cours techniques'], kw:'formation cours categorie chapitre docker nextjs nginx creer exporter' },
+    tips:["🖼️ Les images : « 🖼️ Ajouter une image » sur la bannière du cours (ou ⋯ › Les images du cours), ✏️ sur l’icône pour le logo, ⋯ d’un chapitre pour le sien. De ton appareil, d’Internet (photos libres) ou créées par l’IA.", "« ✏️ Modifier » : le niveau (débutant, intermédiaire, avancé) et la durée (« 25 heures ») s’affichent sur la bannière.", "Tes cours passent sur ton autre appareil par la synchro ☁️ : le PC et le téléphone ont les mêmes.", "Le ⋯ de la catégorie : « ⬇️ Exporter » en un seul fichier (leçons, quiz, images), pour garder une copie ou la donner."],
+    voice:['la formation', 'mes cours techniques'], kw:'formation cours categorie chapitre docker nextjs nginx creer exporter image couverture logo photo ia generer niveau duree' },
   { id:'lecons', t:'Les leçons : tes fichiers HTML', d:"Une leçon, c'est une page .html (ou .md) : elle s'affiche telle quelle, avec ses images et ses styles.",
     steps:["Sur ordinateur : **glisse** tes fichiers .html sur un chapitre. Sur téléphone : « 📂 Choisir des fichiers ».", "Un **dossier entier** (ou un .zip) : ses sous-dossiers deviennent des chapitres, ses pages des leçons, dans l'ordre de leurs noms (01-, 02-…).", "Les images, les styles et les scripts posés à côté de la page sont rangés dedans : la leçon s'ouvre même hors ligne.", "« ✍️ Écrire une leçon » : colle du HTML, ou écris en Markdown."],
     tips:["Une page enregistrée depuis le navigateur (« Page web complète » : la page et son dossier « _files ») : seule la page devient une leçon, avec ses images et ses styles ; ses scripts, ses cadres et les vidéos .mp4 posées à côté restent dehors.", "**✂️** dans la leçon : ne garder que le cours, sans les menus du site — touche la partie (l’appli la propose), pour tout le cours d’un coup ; elle prend toute la page. « Voir la page entière » pour revenir.", "Le même dossier choisi une 2ᵉ fois : les pages déjà là sont mises à jour (progression et quiz gardés), sans doublon.", "Un quiz posé à côté de la page (« 01-intro.quiz.json » ou « 01-intro.quiz.txt ») va avec la leçon.", "Le ⋯ d'une leçon : la renommer, remplacer son fichier, la déplacer dans un autre chapitre. Une leçon lue jusqu'en bas est cochée ✓ toute seule."],
@@ -61213,9 +61217,9 @@ var GD_CH = [
     body:["**A− A+** : la taille du texte ; **🌙** : la leçon en sombre ; **✂️** : ne garder qu'une partie de la page (le cours, sans les menus du site).", "**📰 Dans la Tablette** : une copie de la leçon, pour l'écouter, surligner et chasser les mots."],
     kw:'mot definition arabe ajouter dictionnaire traduire phrase lecon' },
   { id:'quiz', t:'Le quiz de chaque leçon', d:"Une ou plusieurs questions, une image si tu veux ; les mauvaises réponses peuvent se choisir toutes seules.",
-    steps:["Sous la leçon : « ➕ Ajouter des questions ». Écris la question et la bonne réponse ; si tu veux, les mauvaises et l'explication.", "Une image : touche la zone 🖼️, glisse une image ou colle-la (Ctrl+V) — une capture de commande, un schéma…", "« ⚡ Ajout rapide » : plusieurs questions d'un coup — **?** la question, **=** la bonne réponse, **-** une mauvaise, **>** l'explication.", "« 🤖 Créer avec Claude » (avec ta clé) : les questions écrites à partir de la leçon."],
-    tips:["Sans mauvaises réponses écrites, l'appli prend les bonnes réponses de tes autres questions (la leçon, le chapitre, le cours) : le quiz se crée tout seul.", "Sur la page de la catégorie : le quiz de tout le cours, celui d'un chapitre (son ⋯), et « 🎯 Mes erreurs »."],
-    kw:'quiz questions image reponses ajout rapide claude erreurs qcm' },
+    steps:["Le quiz d’un site de cours : réponds à une question sur le site, copie l’écran (**Ctrl+A** puis **Ctrl+C**), puis sous la leçon « **📋 Coller le quiz** ». Recommence pour chaque question (et « Questions à revoir ») : tout s’ajoute, sans doublon.", "Sous la leçon : « ➕ Ajouter des questions ». Écris la question et la bonne réponse ; si tu veux, les mauvaises et l'explication.", "Une image : touche la zone 🖼️, glisse une image ou colle-la (Ctrl+V) — une capture de commande, un schéma…", "« ⚡ Ajout rapide » : plusieurs questions d'un coup — **?** la question, **=** la bonne réponse, **-** une mauvaise, **>** l'explication.", "« 🤖 Créer avec Claude » (avec ta clé) : les questions écrites à partir de la leçon."],
+    tips:["Dans l’aperçu, une question sans bonne réponse connue est en orange : touche la bonne, ou « 🤖 Claude propose » (d’après la leçon) — vérifie ses choix.", "Un fichier « 1.À labordage.quiz.txt » posé à côté de la leçon peut contenir les écrans copiés : il est lu à l’import du dossier.", "Sans mauvaises réponses écrites, l'appli prend les bonnes réponses de tes autres questions (la leçon, le chapitre, le cours) : le quiz se crée tout seul.", "Sur la page de la catégorie : le quiz de tout le cours, celui d'un chapitre (son ⋯), et « 🎯 Mes erreurs »."],
+    kw:'quiz questions image reponses ajout rapide claude erreurs qcm coller site copier ecran' },
   ] },
 { id:'jour', icon:'☀️', c:'#FFC800', t:'Rendez-vous du jour', s:'La lecture du jour et la leçon d\'arabe en dialogues.',
   topics:[
@@ -71970,6 +71974,7 @@ function fmFind(lid){
 function fmAllLessons(c){ const out = []; c.ch.forEach((h, ci) => h.ls.forEach((l, li) => out.push({ c, h, l, ci, li }))); return out; }
 function fmDelCat(c){
   fmAllLessons(c).forEach(x => fmDropLessonData(x.l));
+  fmMediaIds(c).forEach(id => fmBlobDel(FM_IMG, id));
   const ks = [nsKey(FM_CAT + c.id), nsKey(FM_PROG + c.id)];
   ks.forEach(k => { try{ localStorage.removeItem(k); }catch(e){} });
   fmForgetKeys(ks, true);
@@ -71994,6 +71999,7 @@ function fmDelLesson(c, lid){
 function fmDelCh(c, hid){
   const i = c.ch.findIndex(h => h.id === hid); if(i < 0) return;
   c.ch[i].ls.forEach(l => { fmProgDrop(c.id, l.id, fmDropLessonData(l)); c.del[l.id] = fmNow(); });
+  if(c.ch[i].img && c.ch[i].img.id && !/^(https?:|data:)/.test(c.ch[i].img.id)) fmBlobDel(FM_IMG, c.ch[i].img.id);
   c.ch.splice(i, 1); c.del[hid] = fmNow(); fmProgSave(c.id); fmSave(c);
 }
 
@@ -72119,7 +72125,7 @@ function fmSweep(){
   }catch(e){}
   FM.cats = null; FM.progs = {};
   const live = new Set(), imgs = new Set(); let unsure = false;
-  fmLoad().forEach(c => { Object.keys(c.del || {}).forEach(id => dels.add(id)); fmAllLessons(c).forEach(x => { live.add(x.l.id); const q = fmQzGet(x.l.id); if(!Array.isArray(q) || (x.l.nq && !q.length)) unsure = true; else q.forEach(z => { if(z.img) imgs.add(z.img); }); }); });
+  fmLoad().forEach(c => { Object.keys(c.del || {}).forEach(id => dels.add(id)); fmMediaIds(c).forEach(id => imgs.add(id)); fmAllLessons(c).forEach(x => { live.add(x.l.id); const q = fmQzGet(x.l.id); if(!Array.isArray(q) || (x.l.nq && !q.length)) unsure = true; else q.forEach(z => { if(z.img) imgs.add(z.img); }); }); });
   const seen = xDev('fm.sweep', {}) || {}, next = {}, heads = {}, cloud = []; let n = 0;
   tbKvKeys().forEach(k => {
     if(!k.endsWith(suf)) return;
@@ -72558,7 +72564,9 @@ function fmAddLesson(c, h, x){
 async function fmQuizFromFile(f){
   const txt = await tbMdText(f);
   if(/\.json$/i.test(f.name)){ const data = safeParse(txt, null); if(data && data.fmt === 'aiov-formation') return { formation:data }; return { qs:fmFromQcmJson(data, f.name) }; }
-  return { qs:fmParseQuick(txt).qs };
+  const r = fmParseQuick(txt);
+  if(!r.qs.length && fmIsSiteQuiz(txt)) return { qs:fmParseSite(txt).filter(x => x.ok.length).map(x => fmQNorm({ q:x.q, ok:x.ok, ko:x.opts.filter(o => !x.ok.includes(o)), ex:x.ex, fb:x.fb })) };
+  return { qs:r.qs };
 }
 /* le gros morceau : des fichiers (ou un dossier, ou un .zip) dans une catégorie.
    opts.h : le chapitre où tout va ; sinon les sous-dossiers deviennent des chapitres (et le reste va dans opts.loose).
@@ -72651,7 +72659,9 @@ async function fmImportNew(files, onStep){
 function fmQNorm(q){
   q = q || {};
   const L = (a) => (Array.isArray(a) ? a : (a == null || a === '' ? [] : [a])).map(s => String(s == null ? '' : s).trim()).filter(Boolean);
-  return { id:q.id || fmId('q'), q:String(q.q || '').trim(), img:String(q.img || ''), ok:L(q.ok), ko:L(q.ko), ex:String(q.ex || '').trim(), t:q.t === 'txt' ? 'txt' : '', upd:q.upd || fmNow() };
+  const o = { id:q.id || fmId('q'), q:String(q.q || '').trim(), img:String(q.img || ''), ok:L(q.ok), ko:L(q.ko), ex:String(q.ex || '').trim(), t:q.t === 'txt' ? 'txt' : '', upd:q.upd || fmNow() };
+  if(q.fb && typeof q.fb === 'object'){ const fb = {}; Object.keys(q.fb).slice(0, 16).forEach(k => { const kk = String(k).trim(), v = String(q.fb[k] == null ? '' : q.fb[k]).trim(); if(kk && v) fb[kk] = v.slice(0, 400); }); if(Object.keys(fb).length) o.fb = fb; }
+  return o;
 }
 /* l'ajout rapide : « ? la question », « = bonne réponse », « - mauvaise », « > explication » ; une ligne vide entre deux questions.
    Marche aussi : « Q: / R: », « 1. … » avec « a) … * », et le format des QCM « question ; *bonne ; mauvaise ; ##explication ». */
@@ -72776,6 +72786,9 @@ async function fmAiQuiz(l, n){
 async function fmExportPack(c){
   const pack = { fmt:'aiov-formation', v:1, at:fmNow(), cat:{ name:c.name, icon:c.icon, color:c.color, desc:c.desc || '', ch:c.ch.map(h => ({ t:h.t, ls:h.ls.map(l => Object.assign({ t:l.t, src:l.src || '', id:l.id }, l.keep ? { keep:l.keep } : {})) })) }, docs:{}, qz:{}, img:{} };
   if(c.keep) pack.cat.keep = c.keep;
+  ['cover', 'logo', 'lvl', 'dur'].forEach(k => { if(c[k]) pack.cat[k] = typeof c[k] === 'object' ? Object.assign({}, c[k]) : c[k]; });
+  c.ch.forEach((h, i) => { if(h.img && pack.cat.ch[i]) pack.cat.ch[i].img = Object.assign({}, h.img); });
+  fmMediaIds(c).forEach(id => { const u = fmImgGet(id); if(typeof u === 'string' && u) pack.img[id] = u; });
   fmAllLessons(c).forEach(x => { const d = fmDocGet(x.l.id); if(d) pack.docs[x.l.id] = d; const q = fmQzGet(x.l.id); if(Array.isArray(q) && q.length){ pack.qz[x.l.id] = q.map(z => ({ q:z.q, ok:z.ok, ko:z.ko, ex:z.ex, t:z.t, img:z.img })); q.forEach(z => { if(z.img && !/^(https?:|data:)/.test(z.img)){ const u = fmImgGet(z.img); if(u) pack.img[z.img] = u; } }); } });
   return pack;
 }
@@ -72784,8 +72797,10 @@ async function fmImportPack(p){
   const c = fmNewCat(p.cat.name, p.cat.icon, p.cat.color); c.desc = p.cat.desc || ''; if(p.cat.keep) c.keep = String(p.cat.keep);
   const imgMap = {};
   for(const k of Object.keys(p.img || {})){ const id = fmId('i'); if(fmBlobPut(FM_IMG, id, p.img[k])) imgMap[k] = id; }
+  const mm = (m) => m && m.id ? Object.assign({}, m, { id:imgMap[m.id] || (/^https:/.test(m.id) ? m.id : '') }) : null;
+  ['cover', 'logo'].forEach(k => { const m = mm(p.cat[k]); if(m && m.id) c[k] = m; }); if(p.cat.lvl) c.lvl = String(p.cat.lvl); if(p.cat.dur) c.dur = String(p.cat.dur);
   (p.cat.ch || []).forEach(h0 => {
-    const h = fmNewCh(c, h0.t);
+    const h = fmNewCh(c, h0.t); { const m = mm(h0.img); if(m && m.id) h.img = m; }
     (h0.ls || []).forEach(l0 => {
       const l = fmAddLesson(c, h, { title:l0.t, src:l0.src, html:(p.docs || {})[l0.id] || fmMdDoc('<p>(leçon vide)</p>') }); if(!l) return; if(l0.keep) l.keep = String(l0.keep);
       const qs = ((p.qz || {})[l0.id] || []).map(z => fmQNorm(Object.assign({}, z, { id:'', img:z.img ? (imgMap[z.img] || (/^(https?:|data:)/.test(z.img) ? z.img : '')) : '' })));
@@ -72839,14 +72854,329 @@ function fmWaitKv(fn, args){
 }
 /* quitter une page de la formation : le quiz en cours s'arrête, la bulle aussi */
 function fmLeaveRun(){ if(FM.pk) fmPickStop(false); FM.run = null; FM.frame = null; fmPillHide(); document.body.classList.remove('quiz-active'); }
+/* ============ 🖼️ 1.0.77 : les images de la Formation — la couverture d'un cours, son logo, l'image de chaque chapitre ============
+   Chaque cours a une couverture (en haut du cours et sur sa carte, comme sur un site de cours), un logo (à côté du titre,
+   à la place de l'icône) et chaque chapitre peut avoir son image. On les prend :
+   • 📁 sur l'appareil (choisir, glisser, coller) ;
+   • 🔎 sur Internet : des photos sous licence libre (Openverse, Wikimedia Commons) — l'auteur et la licence restent
+     écrits avec l'image ;
+   • 🎨 créées par l'IA : Pollinations (gratuit, sans compte : seule la description part chez lui), ou Claude qui dessine
+     (en SVG, avec ta clé, si l'assistant IA est réglé).
+   Les images sont rangées dans le grand stockage et passent d'un appareil à l'autre par la synchro (comme les images des
+   quiz) ; elles voyagent avec le cours exporté ou partagé. */
+var FM_MEDIA = {
+  cover:{ w:1600, gw:1280, gh:720, t:'La couverture du cours', s:'En haut du cours et sur sa carte', r:'16 / 9', ai:'image de couverture large (16/9)' },
+  logo:{ w:512, gw:768, gh:768, t:'Le logo du cours', s:'À côté du titre, à la place de l’icône', r:'1 / 1', ai:'logo-icône carré, centré, sur fond transparent ou uni' },
+  ch:{ w:1200, gw:1280, gh:720, t:'L’image du chapitre', s:'En tête du chapitre', r:'16 / 9', ai:'illustration large (16/9) pour un chapitre' },
+};
+var FM_UA = 'AllInOneVision (https://asahlali.github.io/quiz-lexique/)';
+function fmMediaKey(kind){ return kind === 'ch' ? 'img' : kind; }
+function fmMediaOf(c, kind, h){ const m = kind === 'ch' ? (h && h.img) : (c && c[kind]); return m && m.id ? m : null; }
+/* l'adresse d'une image pour l'écran : une adresse « blob: » courte (le gros texte de l'image n'entre pas dans la page) */
+var FM_MURL = new Map();
+function fmMediaSrc(m){
+  if(!m || !m.id) return '';
+  if(/^https:\/\//i.test(m.id)) return m.id;
+  if(FM_MURL.has(m.id)) return FM_MURL.get(m.id);
+  const d = fmImgGet(m.id); if(typeof d !== 'string' || !/^data:image\//.test(d)) return '';
+  let u = d;
+  try{
+    const i = d.indexOf(','), head = d.slice(5, i), ty = head.replace(/;base64$/, '') || 'image/png';
+    const raw = /;base64$/.test(head) ? atob(d.slice(i + 1)) : unescape(encodeURIComponent(decodeURIComponent(d.slice(i + 1))));
+    const a = new Uint8Array(raw.length); for(let k = 0; k < raw.length; k++) a[k] = raw.charCodeAt(k);
+    u = URL.createObjectURL(new Blob([a], { type:ty }));
+  }catch(e){}
+  FM_MURL.set(m.id, u);
+  return u;
+}
+/* une adresse sûre dans un style="…" (url("…")) */
+function fmCssUrl(u){ u = String(u || ''); if(!/^(https:|blob:|data:image\/)/i.test(u)) return ''; return 'url("' + u.replace(/["'()\\\s]/g, (x) => '%' + x.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')) + '")'; }
+function fmMediaCredit(m){ if(!m || (!m.by && !m.lic && !m.src)) return ''; return [m.by ? (m.ai ? '' : 'Photo : ') + m.by : '', m.lic, m.src].filter(Boolean).join(' · '); }
+/* ranger une image (data:… ou une adresse https) comme couverture, logo ou image de chapitre */
+function fmMediaSet(cid, kind, hid, data, meta){
+  const C = fmCat(cid); if(!C) return false;
+  const tgt = kind === 'ch' ? C.ch.find(x => x.id === hid) : C; if(!tgt) return false;
+  const key = fmMediaKey(kind), old = tgt[key];
+  let id = String(data || '');
+  if(/^data:image\//.test(id)){ id = fmId('i'); if(!fmBlobPut(FM_IMG, id, data)) return false; }
+  else if(!/^https:\/\//i.test(id)) return false;
+  tgt[key] = Object.assign({ id, at:fmNow() }, meta || {});
+  if(kind === 'ch') tgt.upd = fmNow();
+  fmSave(C);
+  if(old && old.id && old.id !== id && !/^(https?:|data:)/.test(old.id)){ fmBlobDel(FM_IMG, old.id); FM_MURL.delete(old.id); }
+  return true;
+}
+function fmMediaDel(cid, kind, hid){
+  const C = fmCat(cid); if(!C) return;
+  const tgt = kind === 'ch' ? C.ch.find(x => x.id === hid) : C; if(!tgt) return;
+  const key = fmMediaKey(kind), old = tgt[key]; if(!old) return;
+  delete tgt[key]; if(kind === 'ch') tgt.upd = fmNow();
+  fmSave(C);
+  if(old.id && !/^(https?:|data:)/.test(old.id)){ fmBlobDel(FM_IMG, old.id); FM_MURL.delete(old.id); }
+}
+/* toutes les images d'un cours (pour le ménage, l'export, le partage) */
+function fmMediaIds(c){ return [c.cover, c.logo].concat((c.ch || []).map(h => h && h.img)).filter(m => m && m.id && !/^(https?:|data:)/.test(m.id)).map(m => m.id); }
+/* une image (fichier, téléchargement) → un texte data:… à la bonne taille */
+async function fmMediaData(blob, kind){
+  if(/svg/.test(blob.type || '')) return tbDataUrlOf(blob);
+  const ty = blob.type && /^image\//.test(blob.type) ? blob.type : ((await fmSniff(blob)) || 'image/jpeg');
+  return tbDataUrlOf(await fmShrink(blob.type === ty ? blob : new Blob([blob], { type:ty }), FM_MEDIA[kind].w));
+}
+async function fmFetchImg(urls){
+  for(const u of (urls || []).filter(Boolean)){
+    try{ const r = await fetch(u, { mode:'cors', credentials:'omit', referrerPolicy:'no-referrer' }); if(!r.ok) continue; const b = await r.blob(); if(b.size > 60 && (!b.type || /^image\//.test(b.type) || b.type === 'application/octet-stream')) return b; }catch(e){}
+  }
+  return null;
+}
+function fmTxt(html){ try{ return (new DOMParser().parseFromString(String(html || ''), 'text/html').body.textContent || '').replace(/\s+/g, ' ').trim(); }catch(e){ return String(html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(); } }
+
+/* ---------- 🔎 des photos sous licence libre ---------- */
+async function fmPhotoSearch(src, q, kind){
+  q = String(q || '').trim(); if(!q) return [];
+  if(navigator.onLine === false) throw new Error('pas de connexion');
+  if(src === 'wm'){
+    const u = 'https://commons.wikimedia.org/w/api.php?' + new URLSearchParams({ action:'query', format:'json', origin:'*', generator:'search', gsrsearch:q + ' filetype:bitmap', gsrnamespace:'6', gsrlimit:'24', prop:'imageinfo', iiprop:'url|extmetadata|size|mime', iiurlwidth:'480', iiextmetadatafilter:'Artist|LicenseShortName|ObjectName' });
+    let r; try{ r = await fetch(u, { headers:{ 'Api-User-Agent':FM_UA } }); }catch(e){ throw new Error('Wikimedia Commons ne répond pas'); }
+    if(!r.ok) throw new Error('Wikimedia Commons ne répond pas (' + r.status + ')');
+    const j = await r.json().catch(() => ({}));
+    return Object.values((j.query || {}).pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0)).map(p => {
+      const ii = (p.imageinfo || [])[0] || {}, em = ii.extmetadata || {};
+      return { thumb:ii.thumburl || ii.url, full:'', title:p.title, by:fmTxt(em.Artist && em.Artist.value).slice(0, 80), lic:fmTxt(em.LicenseShortName && em.LicenseShortName.value).slice(0, 30), url:ii.descriptionshorturl || ii.descriptionurl || '', src:'Wikimedia Commons', mime:ii.mime || '' };
+    }).filter(x => x.thumb && /^https:/.test(x.thumb) && (!x.mime || /^image\/(jpeg|png|webp|gif)$/.test(x.mime)));
+  }
+  const P = { q, page_size:'20', mature:'false' }; if(kind === 'logo') P.aspect_ratio = 'square'; else P.aspect_ratio = 'wide';
+  const go = async (prm) => { let r; try{ r = await fetch('https://api.openverse.org/v1/images/?' + new URLSearchParams(prm), { headers:{ Accept:'application/json' } }); }catch(e){ throw new Error('Openverse ne répond pas'); } return r; };
+  let r = await go(P); if(r.status === 400){ delete P.aspect_ratio; r = await go(P); }
+  if(r.status === 429) throw new Error('trop de recherches pour Openverse : réessaie dans une minute, ou essaie Wikimedia Commons');
+  if(!r.ok) throw new Error('Openverse ne répond pas (' + r.status + ')');
+  const j = await r.json().catch(() => ({}));
+  const L = (x) => { const k = String(x.license || '').toLowerCase(); if(!k) return ''; if(k === 'cc0' || k === 'pdm') return k === 'cc0' ? 'CC0' : 'Domaine public'; return 'CC ' + k.toUpperCase() + (x.license_version ? ' ' + x.license_version : ''); };
+  return (j.results || []).map(x => ({ thumb:x.thumbnail || x.url, full:x.url || '', title:x.title || '', by:String(x.creator || '').slice(0, 80), lic:L(x), url:x.foreign_landing_url || '', src:'Openverse' + (x.source ? ' · ' + x.source : '') }))
+    .filter(x => /^https:/.test(x.thumb || ''));
+}
+/* la photo choisie, en grand (Wikimedia : une vignette de la bonne largeur ; Openverse : l'originale, sinon sa vignette) */
+async function fmPhotoBlob(it, kind){
+  let urls = [];
+  if(it.src === 'Wikimedia Commons'){
+    try{
+      const r = await fetch('https://commons.wikimedia.org/w/api.php?' + new URLSearchParams({ action:'query', format:'json', origin:'*', titles:it.title, prop:'imageinfo', iiprop:'url', iiurlwidth:String(FM_MEDIA[kind].w) }), { headers:{ 'Api-User-Agent':FM_UA } });
+      const j = await r.json(); const p = Object.values((j.query || {}).pages || {})[0] || {}, ii = (p.imageinfo || [])[0] || {};
+      urls.push(ii.thumburl, ii.url);
+    }catch(e){}
+    urls.push(it.thumb);
+  } else urls = [it.full, it.thumb];
+  return fmFetchImg(urls.filter(u => /^https:/.test(u || '')));
+}
+
+/* ---------- 🎨 créées par l'IA ---------- */
+var FM_AI_STYLES = { photo:['📷 Photo', 'professional photography, cinematic lighting, high detail'], illu:['🎨 Illustration', 'modern flat vector illustration, clean shapes, soft colors'], abs:['🔷 Abstrait', 'abstract geometric composition, smooth gradients, minimal, elegant'], d3:['🧊 3D', '3D render, soft studio lighting, isometric, glossy materials'] };
+function fmAiPrompt(c, kind, h){
+  const what = kind === 'ch' && h ? `le chapitre « ${h.t} » du cours « ${c.name} »` : `le cours « ${c.name} »`;
+  const d = String(c.desc || '').trim().replace(/[\s.!?…]+$/, '');
+  return (kind === 'logo' ? 'Un logo simple et mémorable pour ' : 'Une image pour ') + what + (d ? ` (${d})` : '') + '.';
+}
+function fmPolliUrl(desc, style, kind, seed){
+  const K = FM_MEDIA[kind], st = (FM_AI_STYLES[style] || FM_AI_STYLES.photo)[1];
+  const prompt = `${desc} ${kind === 'logo' ? 'Minimal icon logo, centered, plain background.' : 'Wide banner composition.'} Style: ${st}. No text, no letters, no watermark.`;
+  return 'https://image.pollinations.ai/prompt/' + encodeURIComponent(prompt.slice(0, 900)) + '?' + new URLSearchParams({ width:String(K.gw), height:String(K.gh), seed:String(seed), model:'flux', nologo:'true', private:'true', safe:'true' });
+}
+/* Claude dessine : un seul <svg>, nettoyé (ni script, ni lien, ni image externe) */
+function fmSvgClean(t){
+  const m = /<svg[\s\S]*<\/svg>/i.exec(String(t || '')); if(!m) return '';
+  let d; try{ d = new DOMParser().parseFromString(m[0], 'image/svg+xml'); }catch(e){ return ''; }
+  const s = d && d.documentElement; if(!s || s.localName !== 'svg' || d.getElementsByTagName('parsererror').length) return '';
+  [...s.querySelectorAll('script, foreignObject, iframe, object, embed, audio, video, animate[attributeName="href"], set')].forEach(e => e.remove());
+  [s, ...s.querySelectorAll('*')].forEach(e => [...e.attributes].forEach(a => { const n = a.name.toLowerCase(), v = String(a.value || '').trim(); if(/^on/.test(n) || ((n === 'href' || n === 'xlink:href' || n === 'src') && !/^#/.test(v)) || /javascript:/i.test(v)) e.removeAttribute(a.name); }));
+  if(!s.getAttribute('xmlns')) s.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  const out = new XMLSerializer().serializeToString(s);
+  return out.length > 400 && out.length < 400000 ? out : '';
+}
+async function fmClaudeSvg(c, kind, h, desc, style){
+  const K = FM_MEDIA[kind], vb = kind === 'logo' ? '0 0 512 512' : '0 0 1600 900';
+  const txt = await aiCall({ max:8000, temp:0.9, system:'Tu dessines des images en SVG pour les cours d’une appli d’apprentissage. Réponds UNIQUEMENT par un seul élément <svg> complet et valide (xmlns="http://www.w3.org/2000/svg", viewBox="' + vb + '"). Aucun texte écrit dans l’image, aucune lettre, aucun logo ni marque existants, aucune image externe, aucun script : des formes, des dégradés, des motifs, une composition soignée, moderne et lisible en petit.',
+    msgs:[{ role:'user', content:`Dessine ${K.ai} pour : ${desc}\nStyle : ${(FM_AI_STYLES[style] || FM_AI_STYLES.illu)[0].replace(/^\S+\s/, '')}. Couleur principale : ${c.color}.` }] });
+  const svg = fmSvgClean(txt); if(!svg) throw new Error('Claude n’a pas rendu de dessin utilisable : réessaie');
+  return 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
+}
+
+/* ---------- 🖼️ le choix d'une image : l'appareil, Internet, l'IA ---------- */
+function fmMediaSheet(cid, kind, hid, tab){
+  const C = fmCat(cid); if(!C) return;
+  const H = kind === 'ch' ? C.ch.find(x => x.id === hid) : null; if(kind === 'ch' && !H) return;
+  const K = FM_MEDIA[kind], cur = fmMediaOf(C, kind, H), url = fmMediaSrc(cur), who = kind === 'ch' ? H.t : C.name;
+  const M = FM.media = { cid, kind, hid, src:xDev('fm.msrc', 'ov') === 'wm' ? 'wm' : 'ov', style:kind === 'logo' ? 'illu' : 'photo', seed:0, gen:'', res:[] };
+  const ai = typeof aiReady === 'function' && aiReady();
+  xSheet(`<div class="crs-sh-h"><span class="crs-sh-ic" style="--c:${tbAttr(C.color)}">🖼️</span><div><b>${fmEsc(K.t)}</b><small>${fmEsc(who)} · ${fmEsc(K.s)}</small></div></div>
+    <div class="fmm-cur${kind === 'logo' ? ' logo' : ''}" style="--r:${K.r}" id="fmmCur">${url ? `<img src="${tbAttr(url)}" alt="">` : '<span>Pas encore d’image</span>'}${fmMediaCredit(cur) ? `<small>${fmEsc(fmMediaCredit(cur))}</small>` : ''}</div>
+    <div class="fmm-tabs" role="tablist">
+      <button type="button" role="tab" data-mt="dev">📁 Mon appareil</button>
+      <button type="button" role="tab" data-mt="web">🔎 Chercher une photo</button>
+      <button type="button" role="tab" data-mt="ai">🎨 Créer avec l’IA</button>
+    </div>
+    <div class="fmm-pane" data-mp="dev">
+      <div class="fmm-drop" id="fmmDrop"><b>📁 Une image de ton appareil</b><span>Choisis-la, glisse-la ici, ou colle-la (Ctrl+V)</span><button type="button" class="x-btn pri sm" data-mx="file">📁 Choisir une image</button></div>
+    </div>
+    <div class="fmm-pane" data-mp="web" hidden>
+      <form class="fmm-q" id="fmmQ"><input type="search" id="fmmQi" value="${tbAttr(kind === 'ch' ? H.t : C.name)}" placeholder="Des mots : intelligence artificielle, réseau, code…" aria-label="Chercher une photo"><button type="submit" class="x-btn pri sm">🔎 Chercher</button></form>
+      <div class="fmm-src" role="radiogroup" aria-label="Où chercher"><button type="button" data-ms="ov" role="radio">Openverse</button><button type="button" data-ms="wm" role="radio">Wikimedia Commons</button></div>
+      <div class="fmm-grid" id="fmmRes"><div class="fmm-none">Écris des mots, puis « 🔎 Chercher » : des photos sous licence libre (l’auteur et la licence restent avec l’image).</div></div>
+    </div>
+    <div class="fmm-pane" data-mp="ai" hidden>
+      <label class="fm-f"><span>Ce que l’image montre</span><textarea id="fmmP" rows="3" maxlength="600">${fmEsc(fmAiPrompt(C, kind, H))}</textarea></label>
+      <div class="fmm-src" id="fmmSt" role="radiogroup" aria-label="Le style">${Object.keys(FM_AI_STYLES).map(k => `<button type="button" data-st="${k}" role="radio">${FM_AI_STYLES[k][0]}</button>`).join('')}</div>
+      <div class="x-row"><button type="button" class="x-btn pri sm" data-mx="gen">🎨 Créer l’image</button>${ai ? '<button type="button" class="x-btn sm" data-mx="svg">🤖 Claude la dessine</button>' : ''}</div>
+      <div class="fmm-gen" id="fmmGen" style="--r:${K.r}" hidden></div>
+      <p class="fmm-note">« Créer l’image » : Pollinations (gratuit, sans compte) reçoit seulement cette description ; compte une dizaine de secondes.${ai ? ' « Claude la dessine » : un dessin (SVG) fait avec ta clé Claude.' : ' Avec ta clé Claude (☰ › Mes outils › Assistant IA), Claude peut aussi la dessiner.'}</p>
+    </div>
+    ${cur ? `<div class="crs-sh-acts"><button type="button" class="crs-act fm-danger" data-mx="del">🗑️ <span class="crs-txt"><b>Enlever l’image</b></span></button></div>` : ''}`, (sh) => {
+    const pane = (t) => { sh.querySelectorAll('[data-mt]').forEach(b => { const on = b.dataset.mt === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); }); sh.querySelectorAll('[data-mp]').forEach(p => { p.hidden = p.dataset.mp !== t; }); M.tab = t; if(t === 'web' && !M.res.length && !M.busy) fmMediaFind(sh); };
+    const radios = () => { sh.querySelectorAll('[data-ms]').forEach(b => { const on = b.dataset.ms === M.src; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); }); sh.querySelectorAll('[data-st]').forEach(b => { const on = b.dataset.st === M.style; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); }); };
+    radios(); pane(tab || 'dev');
+    sh.addEventListener('click', async (e) => {
+      const t = e.target.closest('[data-mt]'); if(t){ pane(t.dataset.mt); return; }
+      const s = e.target.closest('[data-ms]'); if(s){ M.src = s.dataset.ms; xDevSet('fm.msrc', M.src); radios(); fmMediaFind(sh); return; }
+      const st = e.target.closest('[data-st]'); if(st){ M.style = st.dataset.st; radios(); return; }
+      const it = e.target.closest('[data-mi]'); if(it){ fmMediaPick(sh, +it.dataset.mi, it); return; }
+      const b = e.target.closest('[data-mx]'); if(!b) return;
+      const a = b.dataset.mx;
+      if(a === 'file'){ const L = await fmPick('image/*', false); if(L[0]) fmMediaFile(L[0]); }
+      else if(a === 'del'){ fmMediaDel(cid, kind, hid); xSheetClose(); fmMediaDone(cid, '🗑️ L’image est enlevée'); }
+      else if(a === 'gen' || a === 'again') fmMediaGen(sh);
+      else if(a === 'svg') fmMediaSvg(sh);
+      else if(a === 'use') fmMediaUseGen(sh, b);
+    });
+    sh.querySelector('#fmmQ').addEventListener('submit', (e) => { e.preventDefault(); fmMediaFind(sh); });
+    const drop = sh.querySelector('#fmmDrop');
+    drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+    drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+    drop.addEventListener('drop', (e) => { e.preventDefault(); drop.classList.remove('over'); const f = [...((e.dataTransfer && e.dataTransfer.files) || [])].find(x => /^image\//.test(x.type)); if(f) fmMediaFile(f); });
+    sh.addEventListener('paste', (e) => { const f = [...((e.clipboardData && e.clipboardData.files) || [])].find(x => /^image\//.test(x.type)); if(f){ e.preventDefault(); fmMediaFile(f); } });
+  });
+}
+/* après un changement : on referme, on redessine la page où l'on est */
+function fmMediaDone(cid, msg){
+  FM.media = null;
+  const root = document.getElementById('fmRoot');
+  if(root && root.classList.contains('fm-catpage')) renderFmCat(cid); else if(root && !root.dataset.k) renderFormation();
+  if(msg) fmToast(msg);
+}
+async function fmMediaFile(f){
+  const M = FM.media; if(!M) return;
+  try{ const d = await fmMediaData(f, M.kind); if(fmMediaSet(M.cid, M.kind, M.hid, d, {})){ xSheetClose(); fmMediaDone(M.cid, '🖼️ L’image est en place'); } }
+  catch(e){ xToast('Image illisible', 'Choisis une image .jpg, .png, .webp ou .svg.', '🖼️'); }
+}
+async function fmMediaFind(sh){
+  const M = FM.media; if(!M) return;
+  const box = sh.querySelector('#fmmRes'), q = (sh.querySelector('#fmmQi').value || '').trim(); if(!q){ sh.querySelector('#fmmQi').focus(); return; }
+  M.busy = 1; box.innerHTML = '<div class="fmm-none"><i class="lp-spin dark"></i> Je cherche…</div>';
+  try{
+    const L = await fmPhotoSearch(M.src, q, M.kind); if(FM.media !== M) return;
+    M.res = L;
+    box.innerHTML = L.length ? L.map((x, i) => `<button type="button" class="fmm-it" data-mi="${i}" title="${tbAttr([x.title, fmMediaCredit(x)].filter(Boolean).join(' — '))}"><img src="${tbAttr(x.thumb)}" alt="${tbAttr(x.title || '')}" loading="lazy" referrerpolicy="no-referrer"><small>${fmEsc(x.by || x.lic || x.src)}</small></button>`).join('')
+      : `<div class="fmm-none">Rien trouvé pour « ${fmEsc(q)} » : essaie d’autres mots${M.src === 'ov' ? ', ou Wikimedia Commons' : ', ou Openverse'}.</div>`;
+  }catch(e){ if(FM.media === M) box.innerHTML = `<div class="fmm-none">⚠️ ${fmEsc(e.message || 'la recherche n’a pas marché')}</div>`; }
+  finally{ M.busy = 0; }
+}
+async function fmMediaPick(sh, i, el){
+  const M = FM.media, it = M && M.res[i]; if(!it || M.saving) return;
+  M.saving = 1; el.classList.add('busy');
+  try{
+    const b = await fmPhotoBlob(it, M.kind);
+    const data = b ? await fmMediaData(b, M.kind) : (/^https:/.test(it.full || '') ? it.full : it.thumb);   // (le site ne la prête pas à l'appli : on garde son adresse, elle vient d'Internet)
+    if(fmMediaSet(M.cid, M.kind, M.hid, data, { by:it.by, lic:it.lic, src:it.src, url:it.url })){ xSheetClose(); fmMediaDone(M.cid, b ? '🖼️ La photo est en place (l’auteur est noté avec)' : '🖼️ La photo est en place (elle vient d’Internet : il faut la connexion pour la voir)'); }
+  }catch(e){ xToast('Photo indisponible', 'Choisis-en une autre.', '🖼️'); }
+  finally{ M.saving = 0; el.classList.remove('busy'); }
+}
+function fmMediaGen(sh){
+  const M = FM.media; if(!M) return;
+  const desc = (sh.querySelector('#fmmP').value || '').trim(); if(!desc){ sh.querySelector('#fmmP').focus(); return; }
+  M.seed = Math.floor(Math.random() * 1e9); M.gen = fmPolliUrl(desc, M.style, M.kind, M.seed); M.genSvg = '';
+  const box = sh.querySelector('#fmmGen'); box.hidden = false;
+  box.innerHTML = `<div class="fmm-wait"><i class="lp-spin dark"></i> L’image se crée… (une dizaine de secondes)</div><img alt="L’image créée" referrerpolicy="no-referrer">`;
+  const im = box.querySelector('img'), G = M.gen;
+  im.addEventListener('load', () => { if(FM.media !== M || M.gen !== G) return; box.classList.add('ok'); const w = box.querySelector('.fmm-wait'); if(w) w.remove(); box.insertAdjacentHTML('beforeend', `<div class="x-row fmm-genb"><button type="button" class="x-btn pri sm" data-mx="use">✓ Utiliser cette image</button><button type="button" class="x-btn sm" data-mx="again">🎲 Une autre</button></div>`); try{ box.querySelector('.fmm-genb').scrollIntoView({ block:'nearest', behavior:'smooth' }); }catch(e){} });
+  im.addEventListener('error', () => { if(FM.media !== M || M.gen !== G) return; box.innerHTML = '<div class="fmm-none">⚠️ L’image n’a pas pu être créée (le service est peut-être occupé) : réessaie dans un moment.</div>'; });
+  box.classList.remove('ok'); im.src = G;
+}
+async function fmMediaSvg(sh){
+  const M = FM.media; if(!M) return;
+  const C = fmCat(M.cid), H = M.kind === 'ch' && C ? C.ch.find(x => x.id === M.hid) : null; if(!C) return;
+  const desc = (sh.querySelector('#fmmP').value || '').trim() || fmAiPrompt(C, M.kind, H);
+  const box = sh.querySelector('#fmmGen'); box.hidden = false; box.classList.remove('ok');
+  box.innerHTML = '<div class="fmm-wait"><i class="lp-spin dark"></i> Claude dessine… (une vingtaine de secondes)</div>';
+  try{
+    const d = await fmClaudeSvg(C, M.kind, H, desc, M.style === 'photo' ? 'illu' : M.style); if(FM.media !== M) return;
+    M.gen = ''; M.genSvg = d;
+    box.classList.add('ok');
+    box.innerHTML = `<img src="${tbAttr(d)}" alt="Le dessin de Claude"><div class="x-row fmm-genb"><button type="button" class="x-btn pri sm" data-mx="use">✓ Utiliser ce dessin</button><button type="button" class="x-btn sm" data-mx="svg">🎲 Un autre</button></div>`;
+    try{ box.querySelector('.fmm-genb').scrollIntoView({ block:'nearest', behavior:'smooth' }); }catch(e){}
+  }catch(e){ if(FM.media === M) box.innerHTML = `<div class="fmm-none">⚠️ ${fmEsc(e.message || 'Claude n’a pas pu dessiner')}</div>`; }
+}
+async function fmMediaUseGen(sh, btn){
+  const M = FM.media; if(!M || M.saving) return;
+  M.saving = 1; btn.disabled = true;
+  try{
+    let data = M.genSvg, meta = { src:'Claude', ai:1 };
+    if(!data && M.gen){ const b = await fmFetchImg([M.gen]); data = b ? await fmMediaData(b, M.kind) : M.gen; meta = { src:'Pollinations (IA)', ai:1 }; }
+    if(data && fmMediaSet(M.cid, M.kind, M.hid, data, meta)){ xSheetClose(); fmMediaDone(M.cid, /^https:/.test(data) ? '🎨 L’image est en place (elle vient d’Internet : il faut la connexion pour la voir)' : '🎨 L’image est en place'); }
+  }catch(e){ xToast('Image indisponible', 'Réessaie dans un moment.', '🎨'); }
+  finally{ M.saving = 0; btn.disabled = false; }
+}
+
+/* ---------- 🃏 la carte d'un cours, la bannière du cours ---------- */
+function fmCourseState(c, S){ S = S || fmStats(c); if(S.n && S.done >= S.n) return 'done'; const P = fmProg(c.id); return S.done || Object.keys(P.ls || {}).length ? 'on' : ''; }
+function fmLastUpd(c){ let t = c.upd || 0; fmAllLessons(c).forEach(x => { if((x.l.upd || 0) > t) t = x.l.upd; }); return t; }
+function fmHero(c, S, nextL, err){
+  const cov = fmMediaSrc(fmMediaOf(c, 'cover')), logo = fmMediaSrc(fmMediaOf(c, 'logo')), cr = fmMediaCredit(fmMediaOf(c, 'cover'));
+  const upd = fmLastUpd(c), chips = [
+    upd ? '📅 Mise à jour : ' + new Date(upd).toLocaleDateString('fr-FR', { month:'long', year:'numeric' }) : '',
+    c.dur ? '⏱️ ' + c.dur : '',
+    c.lvl ? '📊 Niveau ' + c.lvl : '',
+    c.ch.some(h => /projet/i.test(h.t)) ? '📁 Projets' : '',
+    S.nq ? '❓ Quiz' : '',
+  ].filter(Boolean);
+  const css = cov ? '--img:' + fmCssUrl(cov) : '';
+  return `<section class="fm-hero${cov ? ' img' : ''}" style="${tbAttr(css)}" aria-label="${tbAttr(c.name)}">
+    <button type="button" class="fm-hero-menu" data-fm="catmenu" aria-label="La catégorie">⋯</button>
+    <div class="fm-hero-in">
+      <div class="fm-hero-l">
+        <h2>${fmEsc(c.name)}</h2>
+        ${chips.length ? `<div class="fm-chips">${chips.map(x => `<span class="fm-chip">${fmEsc(x)}</span>`).join('')}</div>` : ''}
+        ${c.desc ? `<p>${fmEsc(c.desc)}</p>` : ''}
+        <div class="fm-meta">${fmPlural(S.chs, 'chapitre')} · ${fmPlural(S.n, 'leçon')} · ${fmPlural(S.nq, 'question')}</div>
+        <div class="fm-hero-acts fm-acts">
+          ${nextL ? `<button type="button" class="fm-hbtn pri" data-fm="open" data-l="${tbAttr(nextL.l.id)}">▶ ${S.done ? 'Continuer' : 'Commencer'}</button>` : ''}
+          ${S.nq ? `<button type="button" class="fm-hbtn" data-fm="playall" title="${tbAttr('Quiz : tout ' + c.name)}">📝 Le quiz du cours</button>` : ''}
+          ${err ? `<button type="button" class="fm-hbtn" data-fm="playerr">🎯 Mes erreurs (${err})</button>` : ''}
+          <button type="button" class="fm-hbtn" data-fm="media" data-mk="cover">🖼️ ${cov ? 'Changer l’image' : 'Ajouter une image'}</button>
+        </div>
+      </div>
+      <div class="fm-hero-r">${logo ? `<img src="${tbAttr(logo)}" alt="">` : `<span aria-hidden="true">${fmEsc(c.icon)}</span>`}<button type="button" class="fm-hero-lg" data-fm="media" data-mk="logo" title="${logo ? 'Changer le logo' : 'Ajouter un logo'}" aria-label="${logo ? 'Changer le logo' : 'Ajouter un logo'}">✏️</button></div>
+    </div>
+    ${S.n ? `<div class="fm-hero-prog"><span class="fm-hbar" role="progressbar" aria-valuenow="${S.pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${S.done}/${S.n} leçons lues" style="--p:${S.pct}"><i></i><b>${S.pct} %</b></span><span class="fm-trophy${S.pct >= 100 ? ' on' : ''}" title="${S.pct >= 100 ? 'Cours terminé !' : 'À la fin du cours'}">🏆</span></div>` : ''}
+    ${cr ? `<small class="fm-credit">${fmEsc(cr)}</small>` : ''}
+  </section>`;
+}
 function fmCatCard(c){
-  const S = fmStats(c);
-  return `<button type="button" class="fm-card" data-fm="cat" data-k="${tbAttr(c.id)}" style="--c:${tbAttr(c.color)}">
-    ${fmIcon(c, 'fm-card-ic')}
-    <span class="fm-card-t"><b>${fmEsc(c.name)}</b><small>${fmPlural(S.chs, 'chapitre')} · ${fmPlural(S.n, 'leçon')}${S.nq ? ' · ' + fmPlural(S.nq, 'question') : ''}</small></span>
-    ${fmBar(S.pct)}
-    <span class="fm-card-p">${S.n ? `${S.pct} % lu` : 'Pas encore de leçon'}${S.avg != null ? ` · quiz ${S.avg} %` : ''}</span>
+  const S = fmStats(c), st = fmCourseState(c, S), cov = fmMediaSrc(fmMediaOf(c, 'cover')), logo = fmMediaSrc(fmMediaOf(c, 'logo'));
+  return `<button type="button" class="fm-card fm-card2" data-fm="cat" data-k="${tbAttr(c.id)}" data-st="${st}" data-q="${tbAttr((c.name + ' ' + (c.desc || '')).toLowerCase())}" style="--c:${tbAttr(c.color)}">
+    <span class="fm-cov${cov ? '' : ' none'}"${cov ? ` style="${tbAttr('background-image:' + fmCssUrl(cov))}"` : ''}>${cov ? '' : `<i aria-hidden="true">${fmEsc(c.icon)}</i>`}${st ? `<em class="fm-badge">${st === 'done' ? '✓ Terminé' : 'En cours'}</em>` : ''}</span>
+    <span class="fm-card-b">
+      <span class="fm-card-tt"><b>${fmEsc(c.name)}</b>${logo ? `<img class="fm-logo" src="${tbAttr(logo)}" alt="">` : (cov ? `<span class="fm-logo e" aria-hidden="true">${fmEsc(c.icon)}</span>` : '')}</span>
+      ${c.desc ? `<span class="fm-card-d">${fmEsc(c.desc)}</span>` : ''}
+      <span class="fm-card-t"><small>${fmPlural(S.chs, 'chapitre')} · ${fmPlural(S.n, 'leçon')}${S.nq ? ' · ' + fmPlural(S.nq, 'question') : ''}</small></span>
+      ${fmBar(S.pct)}
+      <span class="fm-card-p">${S.n ? `${S.pct} % lu` : 'Pas encore de leçon'}${S.avg != null ? ` · quiz ${S.avg} %` : ''}</span>
+    </span>
   </button>`;
+}
+/* « Tous · En cours · Terminés » et la recherche, sur l'accueil */
+function fmHomeFilter(root){
+  if(!root) return;
+  const t = FM.htab || '', q = ((root.querySelector('#fmHomeQ') || {}).value || '').trim().toLowerCase(), B = [...root.querySelectorAll('.fm-grid .fm-card')];
+  B.forEach(b => { b.hidden = !((!t || b.dataset.st === t) && (!q || (b.dataset.q || '').includes(q))); });
+  root.querySelectorAll('[data-fm="htab"]').forEach(b => { const on = (b.dataset.t || '') === t; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); });
+  const none = root.querySelector('#fmHomeNone'); if(none) none.hidden = !B.length || B.some(b => !b.hidden);
 }
 
 /* ---------- 🏠 l'accueil de la formation ---------- */
@@ -72856,6 +73186,7 @@ function renderFormation(){
   card.innerHTML = `<div class="fm-root" id="fmRoot">
     ${xHead('🎓 La Formation', 'Tes cours', "Docker, Next.js, Nginx… : des chapitres, tes leçons (des pages HTML) et un quiz par leçon. Dans une leçon, touche un mot : sa définition, l'arabe, et dans ton dictionnaire.")}
     ${last ? `<button type="button" class="fm-cont" data-fm="open" data-k="${tbAttr(last.c.id)}" data-l="${tbAttr(last.l.id)}" style="--c:${tbAttr(last.c.color)}">${fmIcon(last.c)}<span><small>▶ Continuer</small><b>${fmEsc(last.l.t)}</b><em>${fmEsc(last.c.name)} · ${fmEsc(last.h.t)}</em></span></button>` : ''}
+    ${L.length > 1 ? `<div class="fm-tabs" role="tablist" aria-label="Mes cours"><button type="button" role="tab" data-fm="htab" data-t="">Tous les cours</button><button type="button" role="tab" data-fm="htab" data-t="on">En cours</button><button type="button" role="tab" data-fm="htab" data-t="done">Terminés</button><input type="search" id="fmHomeQ" placeholder="🔍 Chercher un cours" aria-label="Chercher un cours"></div><div class="fm-none" id="fmHomeNone" hidden>Aucun cours ici pour l’instant.</div>` : ''}
     ${L.length ? `<div class="fm-grid">${L.map(fmCatCard).join('')}<button type="button" class="fm-new" data-fm="newcat"><span>＋</span><b>Nouvelle catégorie</b><small>Une technologie, un sujet</small></button></div>`
       : `<div class="x-card fm-empty"><b>Crée ta première catégorie</b><p>Un toucher suffit pour commencer :</p>
         <div class="fm-quick">${[['Docker', '🐳', '#2563EB'], ['Next.js', '⚛️', '#334155'], ['Nginx', '🟢', '#16A34A'], ['Linux', '🐧', '#CA8A04']].map(([n, i, c]) => `<button type="button" class="fm-qk" data-fm="quickcat" data-n="${n}" data-i="${i}" data-c="${c}" style="--c:${c}">${i} ${n}</button>`).join('')}<button type="button" class="fm-qk other" data-fm="newcat">＋ Autre…</button></div></div>`}
@@ -72865,7 +73196,10 @@ function renderFormation(){
       <span class="x-row"><button type="button" class="x-btn sm" data-fm="pickdir">📂 Choisir un dossier</button><button type="button" class="x-btn sm" data-fm="pickzip">🗜 Un .zip ou un fichier</button></span>
     </div>
   </div>`;
-  fmWire(card.querySelector('#fmRoot'));
+  const root = card.querySelector('#fmRoot');
+  fmWire(root);
+  const hq = root.querySelector('#fmHomeQ'); if(hq) hq.addEventListener('input', () => fmHomeFilter(root));
+  fmHomeFilter(root);
 }
 
 /* ---------- 📚 une catégorie : ses chapitres et leurs leçons ---------- */
@@ -72877,14 +73211,9 @@ function renderFmCat(kid){
   const fold = xDev('fm.fold', {}) || {};
   card.innerHTML = `<div class="fm-root fm-catpage" id="fmRoot" data-k="${tbAttr(c.id)}" style="--c:${tbAttr(c.color)}">
     <nav class="fm-crumbs" aria-label="Où je suis"><button type="button" data-fm="home">🎓 La Formation</button></nav>
-    <div class="fm-chead">${fmIcon(c, 'fm-ic-big')}<div class="fm-chead-t"><h2>${fmEsc(c.name)}</h2>${c.desc ? `<p>${fmEsc(c.desc)}</p>` : ''}<div class="fm-meta">${fmPlural(S.chs, 'chapitre')} · ${fmPlural(S.n, 'leçon')} · ${fmPlural(S.nq, 'question')}</div></div><button type="button" class="x-mini" data-fm="catmenu" aria-label="Modifier la catégorie">⋯</button></div>
-    ${S.n ? `<div class="fm-prog">${fmBar(S.pct)}<small>${S.done}/${S.n} leçons lues${S.avg != null ? ` · quiz ${S.avg} %` : ''}</small></div>` : ''}
+    ${fmHero(c, S, nextL, err)}
+    ${S.n ? `<div class="fm-prog fm-prog2"><small>${S.done}/${S.n} leçons lues${S.avg != null ? ` · quiz ${S.avg} %` : ''}</small></div>` : ''}
     ${fmJunkCard(c)}
-    <div class="fm-acts">
-      ${nextL ? `<button type="button" class="x-btn pri" data-fm="open" data-l="${tbAttr(nextL.l.id)}">▶ ${S.done ? 'Continuer' : 'Commencer'}</button>` : ''}
-      ${S.nq ? `<button type="button" class="x-btn" data-fm="playall">📝 Quiz : tout ${fmEsc(c.name)}</button>` : ''}
-      ${err ? `<button type="button" class="x-btn" data-fm="playerr">🎯 Mes erreurs (${err})</button>` : ''}
-    </div>
     <div class="fm-chs" id="fmChs">${c.ch.map((h, i) => fmChHtml(c, h, i, fold[h.id])).join('') || `<div class="fm-none">Pas encore de chapitre : écris-les ci-dessous (un par ligne), ou ajoute un dossier de cours.</div>`}</div>
     <div class="x-card fm-addch">
       <label for="fmChIn"><b>＋ Ajouter des chapitres</b> <small>un par ligne</small></label>
@@ -72897,7 +73226,7 @@ function renderFmCat(kid){
 function fmChHtml(c, h, i, folded){
   const P = fmProg(c.id), done = h.ls.filter(l => fmIsDone(l, c.id)).length;
   return `<section class="fm-ch${folded ? ' fold' : ''}" data-h="${tbAttr(h.id)}">
-    <div class="fm-ch-h"><span class="fm-ch-n">${i + 1}</span><button type="button" class="fm-ch-t" data-fm="fold" aria-expanded="${!folded}">${fmEsc(h.t)}</button><span class="fm-ch-p">${h.ls.length ? `${done}/${h.ls.length}` : ''}</span><button type="button" class="x-mini" data-fm="chmenu" aria-label="Le chapitre">⋯</button></div>
+    <div class="fm-ch-h">${(() => { const u = fmMediaSrc(fmMediaOf(c, 'ch', h)); return u ? `<span class="fm-ch-img" style="${tbAttr('background-image:' + fmCssUrl(u))}"><b>${i + 1}</b></span>` : `<span class="fm-ch-n">${i + 1}</span>`; })()}<button type="button" class="fm-ch-t" data-fm="fold" aria-expanded="${!folded}">${fmEsc(h.t)}</button><span class="fm-ch-p">${h.ls.length ? `${done}/${h.ls.length}` : ''}</span><button type="button" class="x-mini" data-fm="chmenu" aria-label="Le chapitre">⋯</button></div>
     <div class="fm-ls">${h.ls.map((l, j) => { const q = P.qz[l.id], d = fmIsDone(l, c.id); return `<div class="fm-l${d ? ' done' : ''}" data-l="${tbAttr(l.id)}">
         <button type="button" class="fm-l-st" data-fm="done" aria-label="${d ? 'Lue (toucher pour enlever)' : 'Marquer comme lue'}" aria-pressed="${d}">${d ? '✓' : ''}</button>
         <button type="button" class="fm-l-t" data-fm="open"><span>${j + 1}.</span> ${fmEsc(l.t)}</button>
@@ -73319,7 +73648,7 @@ function fmLqDraw(c, l){
   const box = document.getElementById('fmLQ'); if(!box) return;
   const q = fmProg(c.id).qz[l.id], ai = typeof aiReady === 'function' && aiReady();
   box.innerHTML = `<div class="x-card fm-lq"><div class="fm-lq-h"><span class="fm-lq-ic">📝</span><div><b>Le quiz de la leçon</b><small>${l.nq ? `${fmPlural(l.nq, 'question')}${q ? ` · meilleur score ${q.best} %` : ''}` : "Pas encore de question : ajoute-en une, ou plusieurs d'un coup."}</small></div></div>
-    <div class="x-row">${l.nq ? `<button type="button" class="x-btn pri" data-fm="playl">▶ Faire le quiz</button><button type="button" class="x-btn" data-fm="qedit">✏️ Les questions</button>` : `<button type="button" class="x-btn pri" data-fm="qedit">➕ Ajouter des questions</button>${ai ? '<button type="button" class="x-btn" data-fm="qai">🤖 Créer avec Claude</button>' : ''}`}</div></div>`;
+    <div class="x-row">${l.nq ? `<button type="button" class="x-btn pri" data-fm="playl">▶ Faire le quiz</button><button type="button" class="x-btn" data-fm="qedit">✏️ Les questions</button><button type="button" class="x-btn" data-fm="qpaste" title="Coller les écrans du quiz copiés sur le site du cours">📋 Coller le quiz</button>` : `<button type="button" class="x-btn pri" data-fm="qedit">➕ Ajouter des questions</button><button type="button" class="x-btn" data-fm="qpaste" title="Coller les écrans du quiz copiés sur le site du cours">📋 Coller le quiz</button>${ai ? '<button type="button" class="x-btn" data-fm="qai">🤖 Créer avec Claude</button>' : ''}`}</div></div>`;
 }
 /* une phrase sélectionnée dans la leçon : 🔎 Définition (un mot) ou 🌐 Traduire */
 function fmPillShow(x, rect, ctx){
@@ -73350,6 +73679,7 @@ function renderFmQuizEdit(kid, lid){
     <h2 class="fm-h2">📝 Le quiz de la leçon</h2>
     <div class="fm-acts">
       <button type="button" class="x-btn pri" data-fm="playl" id="fmTry">▶ Essayer le quiz</button>
+      <button type="button" class="x-btn" data-fm="qpaste" title="Coller les écrans du quiz copiés sur le site du cours">📋 Coller le quiz</button>
       <button type="button" class="x-btn" data-fm="quick">⚡ Ajout rapide</button>
       <button type="button" class="x-btn" data-fm="qjson">📥 Importer (JSON)</button>
       ${ai ? '<button type="button" class="x-btn" data-fm="qai">🤖 Créer avec Claude</button>' : ''}
@@ -73400,7 +73730,7 @@ function fmQListDraw(){
       <span class="fm-q-n">${i + 1}</span>
       <div class="fm-q-b">${u ? `<img class="fm-q-img" src="${tbAttr(u)}" alt="">` : ''}<div class="fm-q-t">${fmEsc(q.q)}</div>
         <div class="fm-q-a">${q.ok.map(a => `<span class="ok">✓ ${fmEsc(a)}</span>`).join('')}${q.t === 'txt' ? '<span class="auto">✍️ à écrire</span>' : q.ko.length ? q.ko.map(a => `<span class="ko">✗ ${fmEsc(a)}</span>`).join('') : '<span class="auto">✗ choisies automatiquement</span>'}</div>
-        ${q.ex ? `<div class="fm-q-ex">💡 ${fmEsc(q.ex)}</div>` : ''}</div>
+        ${q.ex ? `<div class="fm-q-ex">💡 ${fmEsc(q.ex)}</div>` : ''}${q.fb ? Object.keys(q.fb).map(t => `<div class="fm-q-ex fm-q-fb">💬 ${fmEsc(t)} : ${fmEsc(q.fb[t])}</div>`).join('') : ''}</div>
       <div class="fm-q-act no-lud"><button type="button" class="x-mini" data-fm="qup" aria-label="Monter" ${i ? '' : 'disabled'}>↑</button><button type="button" class="x-mini" data-fm="qdn" aria-label="Descendre" ${i < qs.length - 1 ? '' : 'disabled'}>↓</button><button type="button" class="x-mini" data-fm="qed" aria-label="Modifier">✏️</button><button type="button" class="x-mini" data-fm="qdel" aria-label="Supprimer">🗑</button></div>
     </div>`; }).join('') : '<div class="fm-none">Pas encore de question. Écris-en une ci-dessous, ou ⚡ plusieurs d\'un coup.</div>';
 }
@@ -73410,7 +73740,8 @@ async function fmQSave(form){
   if(!v('q') || !lines('ok').length){ xToast('Il manque…', 'La question et sa bonne réponse.', '📝'); return; }
   if(E.file){ E.busy = 1; let id = ''; try{ id = await fmImgPut(E.file); }catch(e){} E.busy = 0; if(!id){ xToast('Image illisible', "Cette image n'a pas pu être gardée.", '🖼️'); return; } if(FM.edit !== E) return; if(E.url) try{ URL.revokeObjectURL(E.url); }catch(e){} E.file = null; E.url = ''; E.img = id; }
   const qs = fmQzGet(E.l); if(qs === false) return;
-  const q = fmQNorm({ id:E.qid || '', q:v('q'), ok:lines('ok'), ko:lines('ko'), ex:v('ex'), img:E.img, t:form.elements.txt.checked ? 'txt' : '', upd:fmNow() });
+  const prev = E.qid ? qs.find(x => x.id === E.qid) : null;          // (le mot de ses mauvaises réponses reste)
+  const q = fmQNorm({ id:E.qid || '', q:v('q'), ok:lines('ok'), ko:lines('ko'), ex:v('ex'), img:E.img, t:form.elements.txt.checked ? 'txt' : '', upd:fmNow(), fb:prev && prev.fb });
   const i = qs.findIndex(x => x.id === q.id);
   if(i >= 0){ if(qs[i].img && qs[i].img !== q.img) fmBlobDel(FM_IMG, qs[i].img); qs[i] = q; } else qs.push(q);
   fmQzPut(E.l, qs);
@@ -73436,18 +73767,189 @@ function fmQEdit(qid){
   fmQListDraw();
   try{ form.scrollIntoView({ block:'center', behavior:'smooth' }); form.elements.q.focus({ preventScroll:true }); }catch(e){}
 }
-function fmQuick(){
-  const E = FM.edit; if(!E) return;
-  xSheet(`<div class="crs-sh-h"><span class="crs-sh-ic" style="--c:#F59E0B">⚡</span><div><b>Ajout rapide</b><small>Plusieurs questions d'un coup ; une ligne vide entre deux questions</small></div></div>
-    <textarea class="fm-quick-ta" id="fmQuickTa" rows="10" placeholder="? Quelle commande liste les conteneurs en cours ?&#10;= docker ps&#10;- docker ls&#10;- docker images&#10;> docker ps -a montre aussi les arrêtés.&#10;&#10;? Le port par défaut de Nginx ?&#10;= 80"></textarea>
-    <p class="fm-quick-help"><b>?</b> la question · <b>=</b> une bonne réponse · <b>-</b> une mauvaise (facultatif) · <b>&gt;</b> l'explication. Marche aussi : « 1. … » avec « a) … * », ou « question ; *bonne ; mauvaise ; ##explication ».</p>
-    <div class="fm-quick-st" id="fmQuickSt">0 question</div>
-    <div class="crs-sh-acts"><button type="button" class="crs-act main" id="fmQuickGo" disabled>✓ <span class="crs-txt"><b>Ajouter les questions</b></span></button></div>`, (sh) => {
-      const ta = sh.querySelector('#fmQuickTa'), st = sh.querySelector('#fmQuickSt'), go = sh.querySelector('#fmQuickGo');
-      const upd = () => { const r = fmParseQuick(ta.value); st.innerHTML = `${fmPlural(r.qs.length, 'question')} prête${r.qs.length > 1 ? 's' : ''}${r.errs.length ? ` · <span class="fm-err">${fmEsc(r.errs.slice(0, 2).join(' · '))}</span>` : ''}`; go.disabled = !r.qs.length; go.querySelector('b').textContent = r.qs.length ? `Ajouter ${fmPlural(r.qs.length, 'question')}` : 'Ajouter les questions'; };
-      ta.addEventListener('input', upd); setTimeout(() => ta.focus(), 50);
-      go.addEventListener('click', () => { const r = fmParseQuick(ta.value); if(!r.qs.length) return; const qs = fmQzGet(E.l) || []; fmQzPut(E.l, qs.concat(r.qs)); xSheetClose(); fmQListDraw(); fmToast(`⚡ ${fmPlural(r.qs.length, 'question ajoutée', 'questions ajoutées')}`); });
+/* ============ 📋 1.0.78 : coller le quiz d'un site de cours ============
+   Sur le site : réponds à chaque question, puis copie l'écran (Ctrl+A, Ctrl+C) — la 1ʳᵉ fois, et aussi « Questions à
+   revoir ». Dans l'appli : « 📋 Coller le quiz » (ou colle dans « ⚡ Ajout rapide »), plusieurs écrans à la suite.
+   L'appli lit « Question 1 sur 3 », la question, les réponses (« 1 2023 2 2020 … »), la marque ✓ / ✗, « Correct… » /
+   « Incorrect… » (le mot d'une mauvaise réponse est gardé avec elle, et revient quand on la choisit), et laisse le reste
+   (« Entrée pour continuer », « Question suivante », le menu du site…). La même question collée deux fois (ratée, puis
+   réussie dans « Questions à revoir ») ne fait qu'une : la bonne réponse est retrouvée. Si elle reste inconnue, on la
+   touche dans l'aperçu — ou Claude la propose, d'après la leçon. */
+var FM_SITE_HEAD = /^(?:questions?\s+(?:à|a)\s+revoir\s*[·•:|–—-]?\s*(?:question\s*)?|question\s*)(\d{1,3})\s*(?:sur|\/|of|de)\s*(\d{1,3})$/i;   // (« Question 1 sur 3 », « Questions à revoir · 1 sur 2 »)
+var FM_SITE_NAV = /^(?:entr[ée]e|pour continuer|question suivante|questions? pr[ée]c[ée]dente|le[çc]on suivante|suivant|suivante|valider|v[ée]rifier|passer|recommencer|r[ée]essayer|terminer|commencer(?: le quiz)?|revoir les \d+ questions? manqu[ée]es|quiz termin[ée].*|\d+ questions? valid[ée]es? sur \d+.*|vos bonnes r[ée]ponses sont conserv[ée]es\.?|toutes les questions sont valid[ée]es\.?|appuyez sur entr[ée]e.*|press enter.*|next question|next|continue|submit)$/i;
+var FM_SITE_KO = /^(?:x|×|✕|✖|✗|✘|❌|⊗|close|cancel|clear|highlight_off|wrong)$/i;
+var FM_SITE_OK = /^(?:✓|✔|✅|☑|☑️|✔️|check|check_circle|done|task_alt|correct)$/i;
+var FM_SITE_FB = /^(incorrect|correct|bonne r[ée]ponse|mauvaise r[ée]ponse|faux|exact|bravo|rat[ée]|perdu|juste|vrai|wrong|right)\b[\s.!:,–—-]*/i;
+function fmIsSiteQuiz(text){ return String(text || '').split('\n').some(l => FM_SITE_HEAD.test(l.replace(/\s+/g, ' ').trim())); }
+function fmParseSite(text){
+  const lines = String(text || '').replace(/\r/g, '').split('\n').map(s => s.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const blocks = []; let cur = null;
+  lines.forEach(l => { if(FM_SITE_HEAD.test(l)){ cur = []; blocks.push(cur); } else if(cur) cur.push(l); });
+  const parsed = [];
+  blocks.forEach(B => {
+    let q = '', opts = [], nums = 0, prev = null, pend = [], marks = [], fb = null;
+    for(const l of B){
+      if(FM_SITE_NAV.test(l)){ if(q && (opts.length || fb)) break; continue; }
+      const m = FM_SITE_FB.exec(l);
+      if(m && q && opts.length >= 2 && !fb){ fb = { good:/^(correct|bonne|exact|bravo|juste|vrai|right)/i.test(m[1]), t:l.slice(m[0].length).trim() }; continue; }
+      if(fb){ fb.t += (fb.t ? ' ' : '') + l; continue; }                                     // (la suite de l'explication)
+      if(!q){ q = l; continue; }
+      if(/^\d{1,2}$/.test(l)){ nums++; prev = { n:+l }; continue; }
+      if(FM_SITE_KO.test(l) || FM_SITE_OK.test(l)){
+        const good = FM_SITE_OK.test(l), ix = prev && prev.n ? prev.n - 1 : (prev && prev.t != null ? prev.t : -1);
+        if(ix >= 0) marks.push({ ix, good }); else pend.push(good);
+        continue;
+      }
+      opts.push(l.replace(/^(?:[A-Ha-h]|\d{1,2})\s*[.):\-]\s+/, ''));                          // (« A. 2023 », « 1) 2023 » → « 2023 »)
+      if(pend.length){ pend.forEach(g => marks.push({ ix:opts.length - 1, good:g })); pend = []; }
+      prev = { t:opts.length - 1 };
+    }
+    if(q && !/[?:]$/.test(q) && opts.length > 2 && /\?$/.test(opts[0])){ q = opts.shift(); marks.forEach(x => { x.ix--; }); }   // (une étiquette avant la question)
+    if(nums >= 2 && opts.length > nums) opts = opts.slice(0, nums);
+    if(!q || opts.length < 2) return;
+    const ok = new Set(), kn = new Set(), fbo = {};
+    marks.forEach(x => { if(x.ix < 0 || x.ix >= opts.length) return; (x.good ? ok : kn).add(opts[x.ix]); });
+    let ex = '', any = '';
+    if(fb){
+      const sel = marks.length ? opts[marks[marks.length - 1].ix] : null;
+      if(fb.good){ if(sel && !kn.has(sel)) ok.add(sel); ex = fb.t; }
+      else if(sel && !ok.has(sel)){ kn.add(sel); if(fb.t) fbo[sel] = fb.t; }
+      else any = fb.t;
+    }
+    parsed.push({ q, opts, ok:[...ok], kn:[...kn], ex, any, fb:fbo });
+  });
+  // la même question, collée plusieurs fois : une seule (on garde ce que chaque écran apprend)
+  const by = new Map(), acc = (s) => (String(s).match(/[à-öø-ÿ]/gi) || []).length;
+  parsed.forEach(p => {
+    const k = fmNormAns(p.q); let x = by.get(k);
+    if(!x){ x = { q:p.q, opts:[], ok:new Set(), kn:new Set(), ex:'', any:'', fb:{} }; by.set(k, x); }
+    if(acc(p.q) > acc(x.q)) x.q = p.q;                                                         // (la version avec ses accents)
+    const canon = (t) => { const i = x.opts.findIndex(y => fmNormAns(y) === fmNormAns(t)); if(i < 0){ x.opts.push(t); return t; } if(acc(t) > acc(x.opts[i])){ const o = x.opts[i]; x.opts[i] = t; [x.ok, x.kn].forEach(S => { if(S.delete(o)) S.add(t); }); if(x.fb[o]){ x.fb[t] = x.fb[o]; delete x.fb[o]; } } return x.opts[i]; };
+    p.opts.forEach(canon);
+    p.ok.forEach(t => x.ok.add(canon(t))); p.kn.forEach(t => x.kn.add(canon(t)));
+    Object.keys(p.fb).forEach(t => { x.fb[canon(t)] = p.fb[t]; });
+    if(p.ex && !x.ex) x.ex = p.ex; if(p.any && !x.any) x.any = p.any;
+  });
+  return [...by.values()].map(x => {
+    x.ok.forEach(t => x.kn.delete(t));
+    if(!x.ok.size && x.kn.size && x.kn.size === x.opts.length - 1) x.ok.add(x.opts.find(o => !x.kn.has(o)));   // (toutes les autres sont fausses)
+    const ok = [...x.ok];
+    return { q:x.q, opts:x.opts, ok, kn:[...x.kn], ex:x.ex || x.any, fb:Object.keys(x.fb).length ? x.fb : null, need:!ok.length };
+  });
+}
+/* ajouter des questions à une leçon : la même question déjà là n'est pas doublée (elle est complétée) */
+function fmQMerge(lid, add){
+  const qs = fmQzGet(lid); if(qs === false) return null;
+  let n = 0, up = 0;
+  add.forEach(a0 => {
+    const a = fmQNorm(a0), k = fmNormAns(a.q), x = qs.find(y => fmNormAns(y.q) === k);
+    if(!x){ qs.push(a); n++; return; }
+    let ch = false;
+    const acc = (t) => (String(t).match(/[à-öø-ÿ]/gi) || []).length;
+    if(acc(a.q) > acc(x.q)){ x.q = a.q; ch = true; }                                         // (la version avec ses accents)
+    if(!x.ex && a.ex){ x.ex = a.ex; ch = true; }
+    if(a.fb){ x.fb = x.fb || {}; Object.keys(a.fb).forEach(t => { if(!x.fb[t]){ x.fb[t] = a.fb[t]; ch = true; } }); }
+    if(!x.ko.length && a.ko.length){ x.ko = a.ko.filter(t => !x.ok.some(o => fmNormAns(o) === fmNormAns(t))); ch = true; }
+    if(ch){ x.upd = fmNow(); up++; }
+  });
+  if(n || up) fmQzPut(lid, qs);
+  return { n, up, same:add.length - n - up };
+}
+/* 🤖 un texte que l'appli ne reconnaît pas : Claude le range en questions (sans en inventer) */
+async function fmQAiParse(text){
+  const out = aiJson(await aiCall({ max:4000, temp:0.1, system:"Tu ranges en questions un texte copié depuis un quiz (QCM). Garde les questions et les réponses telles qu'elles sont écrites (corrige seulement les accents manquants), sans en inventer ni en ajouter. Pour chaque question : les choix proposés ; la ou les bonnes réponses seulement si le texte les indique (✓, « Correct », « Bonne réponse »…), sinon \"ok\" vide ; l'explication si le texte en donne une. Réponds uniquement avec un tableau JSON d'objets {\"q\":\"…\",\"choix\":[\"…\"],\"ok\":[\"…\"],\"ex\":\"…\"}.",
+    msgs:[{ role:'user', content:String(text || '').slice(0, 12000) }] }));
+  if(!Array.isArray(out)) throw new Error('réponse inattendue');
+  return out.map(o => {
+    const opts = (o.choix || o.options || o.choices || []).map(s => String(s == null ? '' : s).trim()).filter(Boolean);
+    const ok = (Array.isArray(o.ok) ? o.ok : o.ok ? [o.ok] : []).map(s => String(s).trim()).map(s => opts.find(x => fmNormAns(x) === fmNormAns(s))).filter(Boolean);
+    return { q:String(o.q || o.question || '').trim(), opts, ok, kn:[], ex:String(o.ex || '').trim(), fb:null, need:!ok.length };
+  }).filter(x => x.q && x.opts.length >= 2);
+}
+/* 🤖 les bonnes réponses qu'on ne connaît pas : Claude les propose, d'après la leçon (on vérifie dans l'aperçu) */
+async function fmQAiPick(lid, items){
+  const F0 = fmFind(lid), html = F0 ? fmDocView(F0.c, F0.l) : '', txt = fmText(html || '').slice(0, 9000);
+  const qs = items.map((x, k) => `${k + 1}. ${x.q}\n${x.opts.map((o, j) => `   ${j}) ${o}${x.kn.includes(o) ? '   (déjà marquée fausse)' : ''}`).join('\n')}`).join('\n\n');
+  const out = aiJson(await aiCall({ max:1500, temp:0, system:"Pour chaque question de quiz, choisis la bonne réponse parmi ses choix (numérotés à partir de 0), d'après la leçon donnée, ou tes connaissances si la leçon ne le dit pas. Réponds uniquement avec un tableau JSON d'objets {\"n\":numéro de la question,\"ok\":numéro du choix}.",
+    msgs:[{ role:'user', content:(txt ? `La leçon :\n${txt}\n\n` : '') + 'Les questions :\n' + qs }] }));
+  if(!Array.isArray(out)) throw new Error('réponse inattendue');
+  const r = {};
+  out.forEach(o => { const k = (+o.n || 0) - 1, j = +o.ok; if(items[k] && Number.isInteger(j) && j >= 0 && j < items[k].opts.length) r[k] = j; });
+  return r;
+}
+/* 📋 « Coller le quiz » : le presse-papiers, tout de suite dans l'ajout rapide */
+async function fmQPaste(lid){
+  let t = '';
+  try{ if(navigator.clipboard && navigator.clipboard.readText) t = await navigator.clipboard.readText(); }catch(e){}
+  fmQuick(lid, t || '', !t);
+}
+/* ⚡ l'ajout rapide : le format court, ou les écrans du quiz d'un site (collés à la suite) ; un aperçu avant d'ajouter */
+function fmQuick(lid, text, hint){
+  lid = lid || (FM.edit && FM.edit.l); const f = lid && fmFind(lid); if(!f) return;
+  const ai = typeof aiReady === 'function' && aiReady();
+  const S = FM.qk = { lid, t:null, qs:[], site:false, errs:[], pick:{}, aip:{} };
+  xSheet(`<div class="crs-sh-h"><span class="crs-sh-ic" style="--c:#F59E0B">⚡</span><div><b>Ajout rapide</b><small>${fmEsc(f.l.t)} · plusieurs questions d'un coup</small></div></div>
+    <textarea class="fm-quick-ta" id="fmQuickTa" rows="8" placeholder="Colle ici les écrans du quiz d'un site (Ctrl+V), à la suite.&#10;&#10;Ou écris :&#10;? Quelle commande liste les conteneurs en cours ?&#10;= docker ps&#10;- docker ls&#10;> docker ps -a montre aussi les arrêtés.">${fmEsc(text || '')}</textarea>
+    <p class="fm-quick-help"><b>📋 Le quiz d'un site</b> : réponds à une question, copie l'écran (Ctrl+A puis Ctrl+C) et colle-le ici ; puis la suivante, à la suite — même « Questions à revoir » : la bonne réponse est retrouvée. <b>Ou écris</b> : <b>?</b> la question · <b>=</b> la bonne réponse · <b>-</b> une mauvaise · <b>&gt;</b> l'explication.</p>
+    <div class="fm-quick-st" id="fmQuickSt" role="status">${hint ? '👉 Colle ici (Ctrl+V) l’écran copié sur le site' : '0 question'}</div>
+    <div class="fm-qprev" id="fmQPrev"></div>
+    <div class="crs-sh-acts">
+      ${ai ? `<button type="button" class="crs-act" id="fmQuickAi" hidden>🤖 <span class="crs-txt"><b>Claude</b><small>Avec ta clé Claude</small></span></button>` : ''}
+      <button type="button" class="crs-act main" id="fmQuickGo" disabled>✓ <span class="crs-txt"><b>Ajouter les questions</b></span></button>
+    </div>`, (sh) => {
+    const ta = sh.querySelector('#fmQuickTa'), st = sh.querySelector('#fmQuickSt'), go = sh.querySelector('#fmQuickGo'), pv = sh.querySelector('#fmQPrev'), aib = sh.querySelector('#fmQuickAi');
+    const eff = (i) => { const x = S.qs[i]; if(x.ok.length) return x.ok; const j = S.pick[i] != null ? S.pick[i] : S.aip[i]; return j != null ? [x.opts[j]] : []; };
+    const draw = () => {
+      const ready = S.qs.filter((x, i) => eff(i).length).length, need = S.qs.length - ready, aiN = S.qs.filter((x, i) => !x.ok.length && S.pick[i] == null && S.aip[i] != null).length;
+      st.innerHTML = S.qs.length ? `${fmPlural(ready, 'question prête', 'questions prêtes')}${S.site ? ' · 📋 lues dans les écrans d’un site' : ''}${need ? ` · <span class="fm-err">${fmPlural(need, 'question', 'questions')} sans bonne réponse : touche-la dans l’aperçu</span>` : ''}${aiN ? ` · 🤖 ${aiN} proposée${aiN > 1 ? 's' : ''} par Claude : vérifie` : ''}${S.errs.length ? ` · <span class="fm-err">${fmEsc(S.errs.slice(0, 2).join(' · '))}</span>` : ''}`
+        : (ta.value.trim() ? `Je ne reconnais pas de question ici${ai ? ' : 🤖 Claude peut le ranger en questions' : ' : vérifie le texte collé'}` : (hint ? st.innerHTML : '0 question'));
+      pv.innerHTML = S.qs.map((x, i) => { const E = eff(i), pickable = !x.ok.length; return `<div class="fm-qp${E.length ? '' : ' need'}"><b>${i + 1}. ${fmEsc(x.q)}</b>
+        <div class="fm-qp-o">${x.opts.map((o, j) => { const good = E.includes(o), bad = !good && x.kn.includes(o), byAi = good && pickable && S.pick[i] == null && S.aip[i] === j;
+          return `<button type="button" class="fm-qp-c${good ? ' good' : ''}${bad ? ' bad' : ''}${byAi ? ' ai' : ''}" data-qp="${i}" data-o="${j}"${pickable ? '' : ' disabled'} aria-pressed="${good}">${good ? '✓ ' : bad ? '✗ ' : ''}${fmEsc(o)}${byAi ? ' <small>🤖</small>' : ''}</button>`; }).join('')}${!x.opts.length ? '' : ''}</div>
+        ${x.fb ? Object.keys(x.fb).map(t => `<small class="fm-qp-fb">💬 ${fmEsc(t)} : ${fmEsc(x.fb[t])}</small>`).join('') : ''}${x.ex ? `<small class="fm-qp-fb">💡 ${fmEsc(x.ex)}</small>` : ''}
+        ${pickable && !E.length ? '<small class="fm-qp-need">👆 Touche la bonne réponse</small>' : ''}</div>`; }).join('');
+      go.disabled = !ready; go.querySelector('b').textContent = ready ? `Ajouter ${fmPlural(ready, 'question')}` : 'Ajouter les questions';
+      if(aib){
+        const needAi = S.qs.filter((x, i) => !eff(i).length).length;
+        if(!S.qs.length && ta.value.trim()){ aib.hidden = false; aib.dataset.k = 'parse'; aib.querySelector('b').textContent = 'Claude range ce texte en questions'; }
+        else if(needAi){ aib.hidden = false; aib.dataset.k = 'pick'; aib.querySelector('b').textContent = `Claude propose ${needAi > 1 ? 'les bonnes réponses' : 'la bonne réponse'} (${needAi})`; }
+        else aib.hidden = true;
+      }
+    };
+    const upd = () => {
+      const t = ta.value; if(t === S.t) return draw();
+      S.t = t; S.pick = {}; S.aip = {}; S.errs = []; S.site = fmIsSiteQuiz(t);
+      if(S.site) S.qs = fmParseSite(t);
+      else { const r = fmParseQuick(t); S.qs = r.qs.map(q => ({ q:q.q, opts:q.ok.concat(q.ko), ok:q.ok, kn:q.ko, ex:q.ex, fb:null, t:q.t, img:q.img, need:false })); S.errs = r.errs; }
+      draw();
+    };
+    ta.addEventListener('input', upd); upd(); setTimeout(() => { ta.focus(); try{ ta.setSelectionRange(ta.value.length, ta.value.length); }catch(e){} }, 50);
+    pv.addEventListener('click', (e) => { const b = e.target.closest('[data-qp]'); if(!b || b.disabled) return; const i = +b.dataset.qp, j = +b.dataset.o; S.pick[i] = S.pick[i] === j ? null : j; if(S.pick[i] == null) delete S.pick[i]; draw(); });
+    if(aib) aib.addEventListener('click', async () => {
+      if(aib.disabled) return; aib.disabled = true; const k = aib.dataset.k, was = aib.querySelector('b').textContent;
+      aib.querySelector('b').textContent = k === 'parse' ? 'Claude lit le texte…' : 'Claude cherche dans la leçon…';
+      try{
+        if(k === 'parse'){ const qs = await fmQAiParse(ta.value); if(FM.qk !== S) return; S.qs = qs; S.site = false; S.pick = {}; S.aip = {}; if(!qs.length) xToast('Rien trouvé', 'Claude n’a pas trouvé de question dans ce texte.', '🤖'); }
+        else { const idx = S.qs.map((x, i) => i).filter(i => !eff(i).length), r = await fmQAiPick(S.lid, idx.map(i => S.qs[i])); if(FM.qk !== S) return; Object.keys(r).forEach(k2 => { S.aip[idx[+k2]] = r[k2]; }); }
+      }catch(e){ xToast('Claude ne répond pas', (e && e.message) || 'Réessaie dans un moment.', '🤖'); aib.querySelector('b').textContent = was; }
+      finally{ aib.disabled = false; draw(); }
     });
+    go.addEventListener('click', () => {
+      const add = S.qs.map((x, i) => { const E = eff(i); return E.length ? { q:x.q, ok:E, ko:x.opts.filter(o => !E.includes(o)), ex:x.ex, fb:x.fb, t:x.t, img:x.img } : null; }).filter(Boolean);
+      if(!add.length) return;
+      const r = fmQMerge(S.lid, add); if(!r) return;
+      xSheetClose(); FM.qk = null;
+      fmToast(`⚡ ${r.n ? fmPlural(r.n, 'question ajoutée', 'questions ajoutées') : 'Rien de nouveau'}${r.up ? ' · ' + fmPlural(r.up, 'complétée', 'complétées') : ''}${r.same ? ' · ' + fmPlural(r.same, 'déjà là', 'déjà là') : ''}`);
+      if(document.getElementById('fmQList')) fmQListDraw(); else { const F = fmFind(S.lid); if(F && document.getElementById('fmLQ')) fmLqDraw(F.c, F.l); }
+    });
+  });
+}
+/* 💬 le mot d'une mauvaise réponse (« Incorrect. Anthropic existait déjà en 2023. ») quand on la choisit */
+function fmFbOf(q, picked){
+  if(!q || !q.fb) return '';
+  const K = Object.keys(q.fb), out = [];
+  (picked || []).forEach(t => { const k = K.find(x => fmNormAns(x) === fmNormAns(t)); if(k && !out.includes(q.fb[k])) out.push(q.fb[k]); });
+  return out.join(' ');
 }
 async function fmQJson(){
   const E = FM.edit; if(!E) return;
@@ -73530,6 +74032,7 @@ function fmAnswer(i){
   fb.className = 'fm-fb ' + (ok ? 'ok' : 'ko');
   fb.innerHTML = `<div class="fm-fb-t">${ok ? (near ? '✅ Presque parfait (une petite faute)' : ['✅ Bravo !', '✅ Exact !', '✅ Bien vu !'][R.ok % 3]) : '❌ Pas tout à fait'}</div>
     ${!ok || near ? `<div class="fm-fb-a">La bonne réponse : <b>${fmEsc(q.ok.join(' · '))}</b></div>` : ''}
+    ${!ok && q.fb ? (() => { const t = fmFbOf(q, [...R.sel].map(k => p.choices[k])); return t ? `<div class="fm-fb-ex fm-fb-mine fm-ex" lang="fr">💬 ${fmEsc(t)}</div>` : ''; })() : ''}
     ${q.ex ? `<div class="fm-fb-ex fm-ex" lang="fr">💡 ${fmEsc(q.ex)}</div>` : ''}
     <button type="button" class="x-btn pri fm-next" data-fm="next">${last ? 'Voir mon score' : 'Suivant ›'}</button>`;
   setTimeout(() => { try{ fb.querySelector('.fm-next').focus({ preventScroll:true }); fb.scrollIntoView({ block:'nearest', behavior:'smooth' }); }catch(e){} }, 30);
@@ -73580,18 +74083,24 @@ function fmCatSheet(c){
     <div class="fm-f"><span>L'icône</span><div class="fm-icons" id="fmCsIcons">${FM_ICONS.map(i => `<button type="button" class="fm-icb${i === icon ? ' on' : ''}" data-i="${i}">${i}</button>`).join('')}<input type="text" id="fmCsOwn" maxlength="4" placeholder="Autre" aria-label="Une autre icône (emoji)"></div></div>
     <div class="fm-f"><span>La couleur</span><div class="fm-colors" id="fmCsColors">${FM_COLORS.map(k => `<button type="button" class="fm-col${k === color ? ' on' : ''}" data-c="${k}" style="--c:${k}" aria-label="Couleur ${k}"></button>`).join('')}</div></div>
     <label class="fm-f"><span>Une description <small>(facultatif)</small></span><input type="text" id="fmCsDesc" maxlength="160" value="${tbAttr(C.desc || '')}" placeholder="Conteneurs, images, réseaux, Compose…"></label>
+    <div class="fm-f2"><label class="fm-f"><span>Le niveau <small>(facultatif)</small></span><select id="fmCsLvl"><option value="">—</option>${['débutant', 'intermédiaire', 'avancé'].map(v => `<option value="${v}"${C.lvl === v ? ' selected' : ''}>${v[0].toUpperCase() + v.slice(1)}</option>`).join('')}</select></label>
+      <label class="fm-f"><span>La durée <small>(facultatif)</small></span><input type="text" id="fmCsDur" maxlength="30" value="${tbAttr(C.dur || '')}" placeholder="25 heures"></label></div>
+    ${isNew ? '' : `<div class="fm-f"><span>Les images</span><div class="x-row"><button type="button" class="x-btn sm" data-csm="cover">🖼️ ${C.cover ? 'Changer la couverture' : 'Une couverture'}</button><button type="button" class="x-btn sm" data-csm="logo">🏷️ ${C.logo ? 'Changer le logo' : 'Un logo'}</button></div></div>`}
     <div class="crs-sh-acts"><button type="button" class="crs-act main" id="fmCsGo">✓ <span class="crs-txt"><b>${isNew ? 'Créer la catégorie' : 'Enregistrer'}</b></span></button></div>`, (sh) => {
       const ic = sh.querySelector('#fmCsIc');
       sh.querySelector('#fmCsIcons').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if(!b) return; icon = b.dataset.i; ic.textContent = icon; sh.querySelectorAll('.fm-icb').forEach(x => x.classList.toggle('on', x === b)); });
       sh.querySelector('#fmCsOwn').addEventListener('input', (e) => { const v = e.target.value.trim(); if(v){ icon = v; ic.textContent = v; sh.querySelectorAll('.fm-icb').forEach(x => x.classList.remove('on')); } });
       sh.querySelector('#fmCsColors').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if(!b) return; color = b.dataset.c; ic.style.setProperty('--c', color); sh.querySelectorAll('.fm-col').forEach(x => x.classList.toggle('on', x === b)); });
       setTimeout(() => { try{ sh.querySelector('#fmCsName').focus(); }catch(e){} }, 60);
-      const go = () => {
-        const name = sh.querySelector('#fmCsName').value.trim(); if(!name){ sh.querySelector('#fmCsName').focus(); return; }
-        xSheetClose();
-        if(isNew){ const n = fmNewCat(name, icon, color); n.desc = sh.querySelector('#fmCsDesc').value.trim(); fmSave(n); renderFmCat(n.id); }
-        else { const c2 = fmCat(c.id); Object.assign(c2, { name, icon, color, desc:sh.querySelector('#fmCsDesc').value.trim() }); fmSave(c2); renderFmCat(c2.id); }
+      const apply = () => {
+        const name = sh.querySelector('#fmCsName').value.trim(); if(!name){ sh.querySelector('#fmCsName').focus(); return null; }
+        const more = { desc:sh.querySelector('#fmCsDesc').value.trim(), lvl:sh.querySelector('#fmCsLvl').value, dur:sh.querySelector('#fmCsDur').value.trim() };
+        const n = isNew ? fmNewCat(name, icon, color) : fmCat(c.id); if(!n) return null;
+        Object.assign(n, isNew ? {} : { name, icon, color }, more); if(!n.lvl) delete n.lvl; if(!n.dur) delete n.dur;
+        fmSave(n); return n;
       };
+      const go = () => { const n = apply(); if(!n) return; xSheetClose(); renderFmCat(n.id); };
+      sh.addEventListener('click', (e) => { const b = e.target.closest('[data-csm]'); if(!b) return; const n = apply(); if(!n) return; renderFmCat(n.id); fmMediaSheet(n.id, b.dataset.csm); });
       sh.querySelector('#fmCsGo').addEventListener('click', go);
       sh.querySelector('#fmCsName').addEventListener('keydown', (e) => { if(e.key === 'Enter'){ e.preventDefault(); go(); } });
     });
@@ -73672,6 +74181,7 @@ function fmChMenu(c, h){
     nq ? { id:'qz', ic:'📝', t:`Le quiz du chapitre (${nq} questions)`, main:true } : null,
     { id:'ren', ic:'✏️', t:'Renommer' },
     { id:'add', ic:'📂', t:'Ajouter des leçons (fichiers)' },
+    { id:'img', ic:'🖼️', t:h.img ? 'Changer l’image du chapitre' : 'Une image pour le chapitre', s:'De ton appareil, d’Internet ou créée par l’IA' },
     { id:'up', ic:'↑', t:'Monter', off:i <= 0 },
     { id:'dn', ic:'↓', t:'Descendre', off:i >= c.ch.length - 1 },
     { id:'del', ic:'🗑️', t:'Supprimer le chapitre', s:h.ls.length ? `Et ses ${fmPlural(h.ls.length, 'leçon')}` : '', danger:true },
@@ -73680,6 +74190,7 @@ function fmChMenu(c, h){
     if(a === 'qz') renderFmQuiz('c|' + C.id + '|' + H.id);
     else if(a === 'ren') fmAsk('Renommer le chapitre', 'Le titre', H.t, (v) => { H.t = v.slice(0, 120); H.upd = fmNow(); fmSave(C); renderFmCat(C.id); });
     else if(a === 'add') fmPickInto(C, H);
+    else if(a === 'img') fmMediaSheet(C.id, 'ch', H.id);
     else if(a === 'up' || a === 'dn'){ const k = C.ch.indexOf(H), j = a === 'up' ? k - 1 : k + 1; if(j < 0 || j >= C.ch.length) return; [C.ch[k], C.ch[j]] = [C.ch[j], C.ch[k]]; C.ch[k].upd = C.ch[j].upd = fmNow(); fmSave(C); renderFmCat(C.id); }
     else if(a === 'del'){ if(!confirm(`Supprimer le chapitre « ${H.t} »${H.ls.length ? ` et ses ${H.ls.length} leçon(s)` : ''} ?`)) return; fmDelCh(C, H.id); renderFmCat(C.id); }
   });
@@ -73687,7 +74198,8 @@ function fmChMenu(c, h){
 function fmCatMenu(c){
   const L = fmLoad(), i = L.findIndex(x => x.id === c.id);
   fmMenu(c.name, '', [
-    { id:'ed', ic:'✏️', t:'Modifier', s:'Le nom, l’icône, la couleur', main:true },
+    { id:'ed', ic:'✏️', t:'Modifier', s:'Le nom, l’icône, la couleur, le niveau, la durée', main:true },
+    { id:'img', ic:'🖼️', t:'Les images du cours', s:'La couverture et le logo : de ton appareil, d’Internet ou créés par l’IA' },
     { id:'up', ic:'↑', t:'Avant dans la liste', off:i <= 0 },
     { id:'dn', ic:'↓', t:'Après dans la liste', off:i >= L.length - 1 },
     { id:'dir', ic:'📂', t:'Ajouter ou mettre à jour un dossier', s:'Ses sous-dossiers deviennent des chapitres ; une page déjà là est mise à jour (progression et quiz gardés)' },
@@ -73696,6 +74208,10 @@ function fmCatMenu(c){
   ], async (a) => {
     const C = fmCat(c.id); if(!C) return;
     if(a === 'ed') fmCatSheet(C);
+    else if(a === 'img') fmMenu('🖼️ Les images du cours', C.name, [
+      { id:'cover', ic:'🖼️', t:C.cover ? 'Changer la couverture' : 'Une couverture', s:'En haut du cours et sur sa carte', main:true },
+      { id:'logo', ic:'🏷️', t:C.logo ? 'Changer le logo' : 'Un logo', s:'À côté du titre, à la place de l’icône' },
+    ], (k) => fmMediaSheet(C.id, k));
     else if(a === 'up' || a === 'dn'){ const M = fmLoad(), k = M.findIndex(x => x.id === C.id), j = a === 'up' ? k - 1 : k + 1; if(j < 0 || j >= M.length) return; M.forEach((x, n) => { x.ord = n + 1; }); const o = M[k].ord; M[k].ord = M[j].ord; M[j].ord = o; fmSave(M[k]); fmSave(M[j]); renderFormation(); }
     else if(a === 'dir'){ const L2 = await fmPick('', true, true); if(L2.length) fmDoImport(C, L2, {}); }
     else if(a === 'exp'){ const p = await fmExportPack(C); fmDownload('Formation - ' + C.name + '.json', JSON.stringify(p)); fmToast('⬇️ La catégorie est exportée'); }
@@ -73761,9 +74277,12 @@ function fmWire(root){
       case 'reload': if(f) fmLoadFrame(f.c, f.l); break;
       case 'replace': if(f) fmReplace(f.c, f.l); break;
       case 'keep': if(f) fmKeepMenu(f.c, f.l); break;
+      case 'media': if(c) fmMediaSheet(c.id, b.dataset.mk || 'cover'); break;
+      case 'htab': FM.htab = b.dataset.t || ''; fmHomeFilter(root); break;
       case 'kpick': fmPickStart(); break;
       case 'khintx': if(f){ const D = xDev('fm.khint', {}) || {}; D[f.c.id] = 1; xDevSet('fm.khint', D); const hn = document.getElementById('fmKHint'); if(hn) hn.hidden = true; } break;
-      case 'quick': fmQuick(); break;
+      case 'quick': fmQuick(f ? f.l.id : null); break;
+      case 'qpaste': if(f) fmQPaste(f.l.id); break;
       case 'qjson': fmQJson(); break;
       case 'qreset': fmQReset(); break;
       case 'qimgx': if(FM.edit){ fmQImgClear(); fmQImgDraw(); } break;
@@ -73792,6 +74311,7 @@ function fmWire(root){
     if(!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
     e.preventDefault(); root.classList.remove('drop'); root.querySelectorAll('.fm-ch.over').forEach(x => x.classList.remove('over'));
     const files = await fmReadDrop(e.dataTransfer), kid = root.dataset.k, c = kid ? fmCat(kid) : null;
+    if(c && e.target.closest && e.target.closest('.fm-hero')){ const im = [...files].find(x => /^image\//.test(x.type || '')); if(im){ FM.media = { cid:c.id, kind:'cover', hid:'' }; fmMediaFile(im); return; } }   // (🖼️ une image sur la bannière : la couverture)
     if(!c){ fmDoImportNew(files); return; }
     if(root.classList.contains('fm-lesson')){ const f = fmFind(root.dataset.l); if(!f) return; const pool = await fmExpand(files), d = fmMainPage(pool); if(!d) return; const x = await fmLessonFromFile(d, pool); if(fmDocPut(f.l.id, x.html)){ f.l.src = x.src; f.l.rel = x.rel; f.l.sz = x.html.length; f.l.upd = fmNow(); fmSave(f.c); fmToast('🔁 Contenu de la leçon remplacé'); renderFmLesson(f.c.id, f.l.id); } return; }
     const s = e.target.closest('.fm-ch'), h = s ? c.ch.find(x => x.id === s.dataset.h) : null;
@@ -74472,11 +74992,12 @@ function famFmInstall(e, p){
   if(g[id]){ delete g[id]; try{ localStorage.setItem(nsKey(FM_GONE), JSON.stringify(g)); }catch(x){} }
   const sid = id.slice(3, 11), imgMap = {};
   Object.keys(p.img || {}).forEach(k => { const nid = 'i' + sid + '_' + String(k).replace(/[^A-Za-z0-9]/g, '').slice(-14); if(fmBlobPut(FM_IMG, nid, p.img[k])) imgMap[k] = nid; });
-  const keep = new Set(), L = fmLoad();
+  const keep = new Set(), L = fmLoad(), mm = (m) => m && m.id ? Object.assign({}, m, { id:imgMap[m.id] || (/^https:/.test(m.id) ? m.id : '') }) : undefined;
   const c = { id, name:String(p.cat.name || e.t || 'Formation').slice(0, 60), icon:p.cat.icon || '📚', color:p.cat.color || FM_COLORS[0], desc:p.cat.desc || '',
     at:old ? old.at : fmNow(), ord:old ? old.ord : (L.length ? Math.max(...L.map(x => x.ord || 0)) + 1 : 0), del:{}, sh:famShMeta(e) };
   if(p.cat.keep) c.keep = String(p.cat.keep);
-  c.ch = (p.cat.ch || []).map((h0, i) => ({ id:String(h0.id || ('c' + sid + i)), t:String(h0.t || 'Chapitre'), upd:fmNow(), ls:(h0.ls || []).filter(l0 => l0 && l0.id).map(l0 => {
+  ['cover', 'logo'].forEach(k => { const m = mm(p.cat[k]); if(m && m.id) c[k] = m; }); if(p.cat.lvl) c.lvl = String(p.cat.lvl); if(p.cat.dur) c.dur = String(p.cat.dur);
+  c.ch = (p.cat.ch || []).map((h0, i) => ({ id:String(h0.id || ('c' + sid + i)), t:String(h0.t || 'Chapitre'), upd:fmNow(), img:(() => { const m = mm(h0.img); return m && m.id ? m : undefined; })(), ls:(h0.ls || []).filter(l0 => l0 && l0.id).map(l0 => {
     const lid = String(l0.id); keep.add(lid);
     const html = (p.docs || {})[lid] || fmMdDoc('<p>(leçon vide)</p>');
     fmDocPut(lid, html);
@@ -75043,7 +75564,7 @@ function famBadge(meta){ return meta ? `<div class="fam-shb" role="note">📥 Pa
       const r = c0.apply(this, arguments);
       try{
         const c = fmCat(kid), root = document.getElementById('fmRoot'); if(!c || !root) return r;
-        const head = root.querySelector('.fm-chead');
+        const head = root.querySelector('.fm-chead, .fm-hero');
         if(c.sh){ root.classList.add('fm-shared'); if(head) head.insertAdjacentHTML('afterend', famBadge(c.sh)); }
         else if(acIsAdmin() && famAvail() && head) { head.insertAdjacentHTML('afterend', `<div class="x-row fam-shrow"><button type="button" class="x-btn sm" data-famshare="fm" data-src="${tbAttr(c.id)}">📤 Partager ce cours</button><button type="button" class="x-btn sm ghost" data-famgive="fm" data-src="${tbAttr(c.id)}">📌 En faire un devoir</button></div>`); }
       }catch(e){}
