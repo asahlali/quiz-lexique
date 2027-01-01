@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <!-- 🏷️ Version de l'appli : augmentée automatiquement par publier-site.cmd à chaque publication -->
-<meta name="app-version" content="1.0.79" data-date="2026-12-30">
+<meta name="app-version" content="1.0.81" data-date="2027-01-01">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
 <title>AllInOneVision — Lire, écouter, apprendre (FR ↔ AR)</title>
 <script>
@@ -4328,6 +4328,8 @@
   .vvm-msg{ font-size:13.5px; font-weight:800; margin:0 0 10px; color:var(--green-dark,#15803D); line-height:1.45; }
   .vvm-msg.err{ color:var(--red-dark,#B91C1C); }
   .vvm-p{ font-size:13px; font-weight:800; color:var(--text-dim); margin:-6px 0 12px; font-variant-numeric:tabular-nums; }
+  .vvm-park{ font-size:13px; font-weight:800; color:var(--text-dim); margin:-4px 0 10px; line-height:1.45; }
+  .vvm-park[hidden]{ display:none; }
   .csv-status .vvm-go{ margin-left:8px; padding:3px 10px; border-radius:99px; border:1.5px solid currentColor; background:none; color:inherit; font:inherit; font-size:12px; font-weight:900; cursor:pointer; vertical-align:middle; }
   .am-dlg-t{ font-weight:900; font-size:17px; margin-bottom:8px; word-break:break-word; }
   .am-dlg-x{ font-size:14px; font-weight:700; color:var(--text-dim); margin-bottom:12px; line-height:1.5; }
@@ -8686,6 +8688,58 @@
   .fm-pill[hidden]{ display:none; }
   .fm-pill button{ padding:7px 12px; border:0; border-radius:999px; background:transparent; color:#fff; font:800 13.5px 'Nunito','Inter',sans-serif; cursor:pointer; }
   .fm-pill button:hover{ background:rgba(255,255,255,.14); }
+  /* ============ 🅰️ 1.0.81 : la lecture des leçons à ton goût ============ */
+  .fmr-aa{ font-family:'Literata', Georgia, serif !important; font-weight:800 !important; letter-spacing:-.02em; }
+  .fmr-p{ position:fixed; z-index:9400; left:0; right:0; bottom:0; max-height:min(56vh, 640px); overflow:auto; overscroll-behavior:contain; padding:12px 16px calc(18px + env(safe-area-inset-bottom)); background:var(--surface); color:var(--text); border-top:1px solid var(--border); border-radius:20px 20px 0 0; box-shadow:0 -14px 40px rgba(0,0,0,.35); transform:translateY(104%); transition:transform .28s cubic-bezier(.2,.8,.2,1); }
+  .fmr-p.show{ transform:none; }
+  @media (min-width:900px){ .fmr-p{ left:auto; right:18px; bottom:18px; width:400px; max-height:calc(100vh - 110px); border:1px solid var(--border); border-radius:18px; } }
+  @media (prefers-reduced-motion:reduce){ .fmr-p{ transition:none; } }
+  .fmr-h{ position:sticky; top:-12px; z-index:2; display:flex; align-items:center; gap:8px; margin:-12px -16px 2px; padding:12px 16px 8px; background:var(--surface); }
+  .fmr-h b{ font-size:17px; font-weight:900; }
+  .fmr-h small{ flex:1; font-size:12px; font-weight:700; color:var(--text-dim); }
+  .fmr-x{ width:36px; height:36px; border-radius:10px; border:1px solid var(--border); background:transparent; color:var(--text); font-size:15px; cursor:pointer; }
+  .fmr-s{ margin:12px 0 0; }
+  .fmr-s > span{ display:block; margin:0 0 6px; font-size:12.5px; font-weight:900; color:var(--text-dim); }
+  .fmr-s > span small{ font-weight:700; }
+  .fmr-chips{ display:flex; flex-wrap:wrap; gap:6px; }
+  .fmr-c{ display:inline-flex; flex-direction:column; align-items:flex-start; gap:1px; min-height:44px; padding:7px 11px; border-radius:12px; border:1.5px solid var(--border); background:transparent; color:var(--text); text-align:left; cursor:pointer; }
+  .fmr-c b{ font-size:14px; font-weight:800; }
+  .fmr-c small{ font-family:'Nunito', 'Inter', sans-serif; font-size:11px; font-weight:700; color:var(--text-dim); }
+  .fmr-fc b{ font-size:15.5px; font-weight:600; }
+  .fmr-seg{ display:flex; flex-wrap:wrap; gap:4px; }
+  .fmr-seg button{ flex:1 1 auto; min-height:40px; padding:6px 10px; border-radius:10px; border:1.5px solid var(--border); background:transparent; color:var(--text); font:800 13.5px 'Nunito', 'Inter', sans-serif; cursor:pointer; }
+  .fmr-c[aria-pressed="true"], .fmr-seg button[aria-pressed="true"], .fmr-pap[aria-pressed="true"]{ border-color:var(--c, #7C3AED); box-shadow:0 0 0 1.5px var(--c, #7C3AED) inset; }
+  .fmr-c[aria-pressed="true"], .fmr-seg button[aria-pressed="true"]{ background:color-mix(in srgb, var(--c, #7C3AED) 16%, transparent); }
+  .fmr-c:focus-visible, .fmr-seg button:focus-visible, .fmr-pap:focus-visible, .fmr-z button:focus-visible, .fmr-x:focus-visible{ outline:2px solid var(--c, #7C3AED); outline-offset:2px; }
+  .fmr-z{ display:flex; align-items:center; gap:10px; }
+  .fmr-z button{ min-width:52px; min-height:40px; border-radius:10px; border:1.5px solid var(--border); background:transparent; color:var(--text); font:900 15px 'Nunito', 'Inter', sans-serif; cursor:pointer; }
+  .fmr-z b{ min-width:58px; text-align:center; font-variant-numeric:tabular-nums; }
+  .fmr-paps{ display:flex; flex-wrap:wrap; gap:6px; }
+  .fmr-pap{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; width:66px; height:58px; border-radius:12px; border:1.5px solid var(--border); background:transparent; color:var(--text); cursor:pointer; }
+  .fmr-pap b{ font:700 17px 'Literata', Georgia, serif; }
+  .fmr-pap small{ font:800 10.5px 'Nunito', 'Inter', sans-serif; }
+  .fmr-mk p{ margin:0 0 8px; font-size:13.5px; line-height:1.45; color:var(--text-dim); }
+  .fmr-mk p b{ color:var(--text); }
+  .fmr-foot{ margin:14px 0 2px; text-align:center; }
+  .fmr-prog{ position:fixed; z-index:8000; top:0; left:0; right:0; height:3px; pointer-events:none; }
+  .fmr-prog[hidden]{ display:none; }
+  .fmr-prog i{ display:block; width:0; height:100%; border-radius:0 3px 3px 0; background:var(--c, #7C3AED); transition:width .2s linear; }
+  /* 🖍️ la bulle de la sélection : gras et surligneurs */
+  .fm-pill.mk{ flex-wrap:wrap; justify-content:center; max-width:calc(100vw - 16px); border-radius:18px; animation:fmrPillIn .2s ease; }
+  @keyframes fmrPillIn{ from{ opacity:0; transform:translateY(8px); } }
+  .fm-pill-mk{ display:flex; justify-content:center; gap:4px; width:100%; padding:0 0 4px; margin:0 0 2px; border-bottom:1px solid rgba(255,255,255,.14); }
+  .fm-pill .fm-pill-mk button{ display:inline-flex; align-items:center; justify-content:center; min-width:36px; height:36px; padding:0; border-radius:10px; font:900 15px 'Nunito', 'Inter', sans-serif; }
+  .fm-pill-mk .sw i{ display:block; width:18px; height:18px; border-radius:50%; box-shadow:0 0 0 2px rgba(255,255,255,.8); }
+  /* la liste de mes passages */
+  .fmr-ml h3{ margin:0 0 2px; }
+  .fmr-ml-l{ display:flex; flex-direction:column; gap:8px; max-height:52vh; overflow:auto; margin:10px 0; padding:0; list-style:none; }
+  .fmr-ml-l li{ display:flex; align-items:flex-start; gap:6px; }
+  .fmr-ml-go{ flex:1; display:flex; align-items:flex-start; gap:10px; padding:10px 12px; border-radius:12px; border:1.5px solid var(--border); background:transparent; color:var(--text); text-align:left; font:600 14px/1.45 'Nunito', 'Inter', sans-serif; cursor:pointer; }
+  .fmr-ml-go i{ flex:none; display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:6px; font-style:normal; font-weight:900; }
+  .fmr-ml-go i.b{ border:1.5px solid var(--text); }
+  .fmr-ml-go small{ display:block; margin-top:2px; color:#DC2626; font-weight:800; }
+  html[data-theme="dark"] .fmr-ml-go small{ color:#FCA5A5; }
+
   /* les questions */
   .fm-h2{ margin:2px 0 10px; font:900 22px 'Nunito','Inter',sans-serif; color:var(--text); }
   .fm-qlist{ display:flex; flex-direction:column; gap:8px; margin:0 0 14px; }
@@ -9500,6 +9554,6 @@
   <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display:none;">
 </nav>
 
-<script src="app.js?v=1682ff38ac"></script>
+<script src="app.js?v=03fae38a34"></script>
 </body>
 </html>

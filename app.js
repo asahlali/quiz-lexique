@@ -4619,6 +4619,7 @@ function memAutoFree(o){
   o = o || {};
   if(VVMEM.freeing) return 0;                                              // (déjà en train de ranger)
   VVMEM.freeing = true;
+  try{ memParkSoon(); }catch(e){}                                          // 📦 1.0.80 : les autres comptes → le grand stockage
   const before = vvLsUsed();
   try{
     try{ VV_MEM_CACHES.forEach(k => { try{ localStorage.removeItem(k); }catch(e){} }); if(typeof TB !== 'undefined' && TB) TB.dict = null; }catch(e){}
@@ -4647,7 +4648,7 @@ function memGroups(){
     tab:['📰 La Tablette (textes, brouillon)', 'les textes eux-mêmes sont dans le grand stockage de l\'appareil'],
     pdf:['📕 PDF et livres : la liste, la page, le « lu »', 'les fichiers eux-mêmes ne sont pas ici'],
     trx:['🎙 Transcriptions', 'tes textes d\'audio'],
-    other:['👥 Autres comptes ouverts sur cet appareil', 'les données d\'un autre profil'],
+    other:['👥 Autres comptes ouverts sur cet appareil', 'les données d\'un autre profil : « Libérer de la place » les range dans le grand stockage (rien n\'est effacé)'],
     misc:['⚙️ Réglages et le reste', ''],
   };
   const add = (id, n) => { const g = G.get(id) || { id, label:L[id][0], tip:L[id][1], n:0, c:0 }; g.n += n; g.c++; G.set(id, g); };
@@ -4683,19 +4684,27 @@ function memPanel(){
       <div class="vvm-u">${vvKb(used)} utilisés sur ≈ ${vvKb(VV_LS_MAX)} (${pct} %). Tes PDF, livres, images, audios et les textes de la Tablette ne sont pas ici : ils ont leur grand stockage.</div>
       <div class="vvm-bar"><i style="width:${pct}%"></i></div>
       ${msg ? `<div class="vvm-msg${err ? ' err' : ''}" role="status">${msg}</div>` : ''}
-      <div class="vvm-l">${L.map(g => `<div class="vvm-it${(g.id === 'old' || g.id === 'cache') && g.n > 20000 ? ' hot' : ''}" data-g="${g.id}"><b>${g.label}${g.tip ? `<small>${g.tip}</small>` : ''}</b><span class="vvm-n">${vvKb(g.n)}</span></div>`).join('')}</div>
+      <div class="vvm-park" id="vvmPark" hidden></div>
+      <div class="vvm-l">${L.map(g => `<div class="vvm-it${(g.id === 'old' || g.id === 'cache' || g.id === 'other') && g.n > 20000 ? ' hot' : ''}" data-g="${g.id}"><b>${g.label}${g.tip ? `<small>${g.tip}</small>` : ''}</b><span class="vvm-n">${vvKb(g.n)}</span></div>`).join('')}</div>
       <div class="am-dlg-b"><button type="button" class="am-dlg-btn ghost" data-v="x">Fermer</button><button type="button" class="am-dlg-btn" data-v="free">🧹 Libérer de la place</button></div></div>`;
     ov.querySelector('[data-v="x"]').addEventListener('click', close);
-    ov.querySelector('[data-v="free"]').addEventListener('click', (e) => {
+    ov.querySelector('[data-v="free"]').addEventListener('click', async (e) => {
       const b = e.currentTarget; b.disabled = true; b.textContent = '🧹 Je range…';
-      setTimeout(() => {
-        const before = vvLsUsed();
-        try{ memAutoFree({ rescue:true }); }catch(err){}
-        const fr = Math.max(0, before - vvLsUsed());
-        paint(fr > 1000 ? `✓ ${vvKb(fr)} libérés, sans rien perdre : tes résultats et tes mots sont tous là.` : '✓ Déjà rangé : rien d\'inutile à retirer.');
-        try{ syncSoon(800); }catch(err){}
-      }, 30);
+      await new Promise(r => setTimeout(r, 30));
+      const before = vvLsUsed();
+      try{ memAutoFree({ rescue:true }); }catch(err){}
+      let pk = null; try{ pk = await memParkOthers(); }catch(err){ pk = { n:0, err:String((err && err.message) || err) }; }
+      const fr = Math.max(0, before - vvLsUsed()), pct = Math.round(vvLsUsed() / VV_LS_MAX * 100), top = memGroups()[0];
+      let msg, bad = false;
+      if(fr > 1000) msg = `✓ ${vvKb(fr)} libérés, sans rien perdre${pk && pk.n ? ` : les données des autres comptes (${vvKb(pk.bytes)}) sont rangées dans le grand stockage de l'appareil ; elles reviennent toutes seules si ce compte s'ouvre ici` : ' : tes résultats et tes mots sont tous là'}.`;
+      else if(pk && pk.err){ msg = `⚠️ Je n'ai pas pu ranger les données des autres comptes : ${pk.err}.`; bad = true; }
+      else if(pct >= 90 && top){ msg = `La mémoire est surtout prise par « ${top.label.replace(/^\S+\s/, '')} » (${vvKb(top.n)}) : ce sont tes données, je ne les retire pas.`; bad = true; }
+      else msg = '✓ Déjà rangé : rien d\'inutile à retirer.';
+      paint(msg, bad);
+      if(fr > 1000){ try{ setStatus(`🧹 ${vvKb(fr)} libérés : la synchro reprend ce qui manquait.`, 'soft'); }catch(err){} }
+      try{ syncState.retryAt = Date.now(); syncSoon(800); }catch(err){}
     });
+    memParkedInfo().then(i => { const el = ov.querySelector('#vvmPark'); if(el && i && i.n){ el.hidden = false; el.textContent = `📦 Rangé dans le grand stockage de l'appareil (hors de cette mémoire) : ${vvKb(i.bytes)} des autres comptes.`; } }).catch(() => {});
   };
   document.addEventListener('keydown', key, true);
   ov.addEventListener('click', (e) => { if(e.target === ov) close(); });
@@ -4704,6 +4713,114 @@ function memPanel(){
   return ov;
 }
 document.addEventListener('click', (e) => { const t = e.target && e.target.closest && e.target.closest('[data-vvmem]'); if(t){ e.preventDefault(); e.stopPropagation(); memPanel(); } }, true);
+/* ============ 📦 1.0.80 : « Libérer de la place » range les données des autres comptes dans le grand stockage ============
+   La petite mémoire de l'appli (≈ 5 Mo pour tout) se remplissait surtout avec les données d'un autre profil de cet appareil —
+   souvent ton ancien profil d'avant les comptes, recopié dans ton compte et jamais effacé (par prudence). « Libérer de la
+   place » n'y touchait pas et répondait « Déjà rangé ». Maintenant ces données partent dans le grand stockage de l'appareil
+   (IndexedDB, celui des PDF et des images) : rien n'est effacé, elles reviennent toutes seules si ce compte s'ouvre ici, et la
+   petite mémoire ne garde que le compte ouvert. Quand elle est presque pleine, l'appli le fait d'elle-même. */
+var VVPARK = { busy:null, t:0, n:0 };
+var VVPARK_PRE = 'park|', VVPARK_HINT = 'vocabVision.parked';       // (la liste des comptes qui ont des données rangées : pour ne rien chercher sinon)
+function memParkHint(){ try{ const a = JSON.parse(localStorage.getItem(VVPARK_HINT) || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
+function memParkHintSet(a){ try{ if(a.length) localStorage.setItem(VVPARK_HINT, JSON.stringify(a)); else localStorage.removeItem(VVPARK_HINT); }catch(e){} }
+function memParkReady(){ return typeof indexedDB !== 'undefined' && typeof IDBKeyRange !== 'undefined' && typeof tbStore === 'function'; }
+/* une donnée d'un autre compte : « …::u:<un autre> » (jamais celles du compte ouvert, ni la Tablette, déjà au grand stockage) */
+function memParkable(k, uid){
+  if(!k || !uid) return false;
+  const i = k.lastIndexOf('::u:'); if(i < 0) return false;
+  const who = k.slice(i + 4);
+  if(who === uid || who.startsWith(uid + '|') || who.includes('::')) return false;
+  try{ if(typeof tbKvOwns === 'function' && tbKvOwns(k)) return false; }catch(e){}
+  return true;
+}
+async function memParkOthers(){
+  if(VVPARK.busy) return VVPARK.busy;
+  VVPARK.busy = (async () => {
+    const uid = getCurrentUserId();
+    if(!uid) return { n:0, bytes:0 };
+    const ks = []; try{ for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(memParkable(k, uid)) ks.push(k); } }catch(e){}
+    if(!ks.length) return { n:0, bytes:0 };
+    if(!memParkReady()) return { n:0, bytes:0, err:'le grand stockage de cet appareil n’est pas disponible' };
+    let n = 0, bytes = 0, drop = 0;
+    const base = syncLoadBase(), who = new Set(memParkHint());
+    for(let i = 0; i < ks.length; i += 100){
+      const part = ks.slice(i, i + 100), vals = part.map(k => { try{ return localStorage.getItem(k); }catch(e){ return null; } });
+      await tbStore('img', 'readwrite', os => { part.forEach((k, j) => { if(vals[j] != null) os.put(vals[j], VVPARK_PRE + k); }); });
+      part.forEach((k, j) => {                                              // bien rangé dans le grand stockage : on libère la petite mémoire
+        const v = vals[j]; if(v == null) return;
+        try{ if(localStorage.getItem(k) !== v) return; localStorage.removeItem(k); }catch(e){ return; }
+        n++; bytes += k.length + v.length; who.add(k.slice(k.lastIndexOf('::u:') + 4));
+        try{ if(base[k] !== undefined && base[k] === syncHash(v)){ delete base[k]; drop++; } }catch(e){}   // (le cloud l'a tel quel : sa synchro le reprendra de là)
+      });
+    }
+    if(drop){ try{ syncSaveBase(); }catch(e){} }
+    if(n) memParkHintSet([...who]);
+    VVPARK.n += n;
+    return { n, bytes };
+  })();
+  try{ return await VVPARK.busy; } finally { VVPARK.busy = null; }
+}
+/* le compte qui s'ouvre ici retrouve ses données rangées (les autres comptes partent à leur tour dans le grand stockage) */
+async function memUnpark(uid, force){
+  uid = uid || getCurrentUserId(); if(!uid || !memParkReady()) return 0;
+  if(!force && !memParkHint().includes(uid)) return 0;                   // (rien de rangé pour ce compte : on ne retarde rien)
+  const suf = '::u:' + uid;
+  let keys = [];
+  try{ keys = (await tbStore('img', 'readonly', os => os.getAllKeys(IDBKeyRange.bound(VVPARK_PRE, VVPARK_PRE + '\uffff')))) || []; }catch(e){ return 0; }
+  const mine = keys.map(String).filter(pk => pk.endsWith(suf));
+  if(!mine.length){ memParkHintSet(memParkHint().filter(x => x !== uid)); return 0; }
+  try{ await memParkOthers(); }catch(e){}
+  let n = 0, left = mine.length;
+  for(let i = 0; i < mine.length; i += 100){
+    const part = mine.slice(i, i + 100);
+    const reqs = await tbStore('img', 'readonly', os => ({ result:part.map(pk => os.get(pk)) }));
+    const done = [];
+    part.forEach((pk, j) => {
+      const k = pk.slice(VVPARK_PRE.length), v = reqs[j] && reqs[j].result; if(typeof v !== 'string') return;
+      let cur = null; try{ cur = localStorage.getItem(k); }catch(e){}
+      if(cur === v){ done.push(pk); return; }
+      if(cur != null) return;                                               // (revenu autrement entre-temps : on garde les deux, rien ne se perd)
+      try{ localStorage.setItem(k, v); done.push(pk); n++; }catch(e){}       // (pas la place : ça reste rangé, on réessaiera)
+    });
+    if(done.length){ try{ await tbStore('img', 'readwrite', os => { done.forEach(pk => os.delete(pk)); }); left -= done.length; }catch(e){} }
+  }
+  if(left <= 0) memParkHintSet(memParkHint().filter(x => x !== uid));
+  return n;
+}
+/* ce qui est rangé dans le grand stockage (pour le panneau) */
+async function memParkedInfo(){
+  if(!memParkReady()) return { n:0, bytes:0 };
+  try{
+    const R = IDBKeyRange.bound(VVPARK_PRE, VVPARK_PRE + '\uffff');
+    const got = await tbStore('img', 'readonly', os => ({ k:os.getAllKeys(R), v:os.getAll(R) }));
+    const ks = got.k.result || [], vs = got.v.result || []; let bytes = 0;
+    ks.forEach((k, i) => { bytes += String(k).length - VVPARK_PRE.length + String(vs[i] == null ? '' : vs[i]).length; });
+    return { n:ks.length, bytes };
+  }catch(e){ return { n:0, bytes:0 }; }
+}
+/* presque pleine (ou une écriture vient d'échouer) : on range tout de suite, et la synchro reprend ce qui manquait */
+function memParkSoon(){
+  if(VVPARK.t) return;
+  VVPARK.t = setTimeout(async () => {
+    try{
+      const r = await memParkOthers();
+      if(r && r.n){
+        try{ syncState.retryAt = Date.now(); syncSoon(1500); }catch(e){}
+        try{ setStatus(`🧹 ${vvKb(r.bytes)} libérés : les données d'un autre compte sont rangées dans le grand stockage de l'appareil (rien n'est effacé).`, 'soft'); }catch(e){}
+      }
+    }catch(e){ console.warn('mémoire : rangement', e); }
+    finally{ VVPARK.t = 0; }
+  }, 60);
+}
+setTimeout(async () => {
+  try{
+    if(typeof tbKvWait === 'function') await tbKvWait(5000);
+    const uid = getCurrentUserId(); if(!uid) return;
+    if(await memUnpark(uid, true)){ try{ reloadAllUserState(); rebuildBlocks(); if(typeof isHomeScreen !== 'undefined' && isHomeScreen) renderBlockSelect(); }catch(e){} }
+    if(vvLsUsed() > VV_LS_MAX * 0.75) memParkSoon();
+  }catch(e){}
+}, 2500);
+
 /* les anciens résultats effacés ici partent aussi du Google Sheet (au prochain tour de synchro, par petits paquets) */
 function vvDelQKey(){ return 'vocabVision.delQ::u:' + getCurrentUserId(); }
 function vvDelQ(){ try{ const a = JSON.parse(localStorage.getItem(vvDelQKey()) || '[]'); return Array.isArray(a) ? a : []; }catch(e){ return []; } }
@@ -17591,7 +17708,7 @@ function safeParse(s, fallback){
    pour le grand stockage de l'appareil (IndexedDB). Les noms des données ne changent pas : la synchro avec le Google Sheet
    reste la même. Une copie en mémoire garde la lecture instantanée ; l'écriture sur l'appareil suit juste après. */
 var TBKV = { map:new Map(), sess:new Set(), q:new Map(), t:0, p:null, ready:false, noDb:false, lsClean:false, err:0 };
-function tbKvOwns(k){ k = String(k || ''); return k.startsWith('lexiqueQuiz::tbDoc::') || k.startsWith('lexiqueQuiz::tbMeta::') || k.startsWith('lexiqueQuiz::tbImg::') || k.startsWith('vocabVision.tbOrig::') || k.startsWith('lexiqueQuiz::fmDoc::') || k.startsWith('lexiqueQuiz::fmQz::') || k.startsWith('lexiqueQuiz::fmImg::'); }
+function tbKvOwns(k){ k = String(k || ''); return k.startsWith('lexiqueQuiz::tbDoc::') || k.startsWith('lexiqueQuiz::tbMeta::') || k.startsWith('lexiqueQuiz::tbImg::') || k.startsWith('vocabVision.tbOrig::') || k.startsWith('lexiqueQuiz::fmDoc::') || k.startsWith('lexiqueQuiz::fmQz::') || k.startsWith('lexiqueQuiz::fmImg::') || k.startsWith('lexiqueQuiz::fmMk::'); }
 function tbKvGet(k){
   if(TBKV.map.has(k)) return TBKV.map.get(k);
   if(TBKV.lsClean && !TBKV.noDb) return null;
@@ -19031,6 +19148,10 @@ const COLOR_PRESETS = {
 /* ============ 🆕 NOUVEAUTÉS — pour que tout ce qui a été ajouté reste découvrable ============ */
 const WHATS_NEW_SECTIONS = [
   { icon:'🆕', title:'Nouveautés', items:[
+    { name:'🅰️ Ma lecture, dans les leçons', desc:"Le bouton « Aa » de la leçon : la police (Inter, Literata, Lexend, Atkinson, Andika, OpenDyslexic), l’épaisseur du texte de Fin à Très gras, la lecture guidée (le début des mots en gras), l’interligne, l’espacement, la largeur des lignes, le justifié, la couleur du papier (blanc, crème, sépia, gris doux, nuit, noir) et des réglages tout prêts : Confort, Très lisible, Comme un livre, Lecture guidée, Dyslexie, Nuit douce. Tout change en direct, pour toutes les formations." },
+    { name:'🖍️ Tes passages en gras ou surlignés', desc:"Sélectionne une phrase dans une leçon : B la met en gras, une couleur la surligne (jaune, vert, bleu, rose), ✕ retire. Ils restent, même sur tes autres appareils ; « 🖍️ Mes passages » (menu ⋯ ou Aa) les liste pour les retrouver." },
+    { name:'📍 La leçon reprend là où tu t’étais arrêté', desc:"En rouvrant une leçon, tu retrouves ta place ; un fin trait en haut de l’écran montre où tu en es." },
+    { name:'🧹 « Libérer de la place » range vraiment', desc:"La mémoire de l’appli était pleine surtout à cause des données d’un autre compte de cet appareil (souvent ton ancien profil d’avant les comptes). Elles partent maintenant dans le grand stockage de l’appareil, avec les PDF et les images : rien n’est effacé, elles reviennent si ce compte s’ouvre ici. Quand la mémoire est presque pleine, l’appli le fait toute seule." },
     { name:'📝 Le QCM de la Formation, version pro', desc:"Comme sur le site du cours : « Question 1 sur 3 », les réponses numérotées (touches 1 à 4), ta réponse en rouge ⓧ ou en vert ✓, « Entrée pour continuer ». Après chaque réponse : son message (« Correct. … » / « Incorrect. … ») et, si c’est faux, la bonne réponse avec le sien. À la fin : « Revoir les questions manquées » (tes bonnes réponses sont conservées) et la correction de chaque question." },
     { name:'💬 Un message pour chaque réponse', desc:"Dans « ✏️ Les questions », chaque réponse (la bonne et les fausses) peut avoir son message. « 🤖 Claude écrit les messages manquants » les propose d’après la leçon (à relire). Dans l’ajout rapide : « >> » sous une réponse = son message." },
     { name:'🦊 Abdel et Souky réalistes dans le QCM', desc:"Un vrai renard roux, avec ses lunettes : attentif pendant la question, content ou désolé selon ta réponse, fier à la fin. Le bouton 🦊 en haut du quiz le cache ou le fait revenir." },
@@ -19141,7 +19262,7 @@ const WHATS_NEW_SECTIONS = [
     { name:'📝 Les textes .md bien mis en page', desc:"De vrais tableaux (en-tête, lignes alternées, lisibles sur téléphone), des encadrés colorés pour « À retenir : », « Astuce : », « Attention : », « Règle générale : »…, le code dans un cadre, de vraies cases à cocher et des sous-listes. Réimporte un .md déjà importé pour en profiter. « ✏️ Modifier » garde tout ça." },
     { name:'🧩 Les blocs passés sont gardés et arrivent sur l\'autre appareil', desc:"La mémoire de l'appli était pleine : chaque résultat de bloc gardait l'arabe et la définition de ses 30 mots, et chaque changement de mots en recopiait sans effacer. D'où des blocs passés qui ne restaient pas, ou n'arrivaient pas sur l'autre appareil (« mémoire pleine », « synchro impossible »). Maintenant, un résultat prend 5 fois moins de place, les anciennes copies sont rangées puis effacées, et la synchro envoie par petits paquets." },
     { name:'🏅 Un bloc validé reste validé', desc:"Pour chaque mode, c'est ton MEILLEUR résultat qui reste, sur tes deux appareils : rejouer un bloc et le rater ne le fait plus repasser en « à faire ». Le dernier essai est noté sous le résultat." },
-    { name:'🧹 Mémoire de l\'appli', desc:"Menu ☰ › 🧹 Mémoire de l'appli : ce qui remplit la mémoire (résultats, mots, statistiques…) et « Libérer de la place », sans rien perdre. Le message « mémoire pleine » a aussi ce bouton." },
+    { name:'🧹 Mémoire de l\'appli', desc:"Menu ☰ › 🧹 Mémoire de l'appli : ce qui remplit la mémoire (résultats, mots, statistiques…) et « Libérer de la place », sans rien perdre : les données des autres comptes de cet appareil vont dans le grand stockage. Le message « mémoire pleine » a aussi ce bouton." },
     { name:'☁️ Cloudflare R2 : plus de PDF envoyé en double', desc:"Quand la mémoire de l'appli était pleine, un PDF pouvait repartir vers R2 encore et encore (des centaines de copies). C'est fini : il part une seule fois, et si quelque chose rate, ce qui est parti est retiré. Un PDF de ta liste dont le fichier manque sur R2 est renvoyé tout seul (depuis l'appareil où il est)." },
     { name:'🧹 « Ranger Cloudflare » : le détail et la progression', desc:"La fenêtre montre ce qui est gardé (tes PDF et livres) et ce qui part, puis une barre de progression et le bilan. Plus prudent : seulement les PDF et livres (jamais les images des textes ni les audios), la liste relue dans le cloud avant, et rien de moins de 48 h." },
     { name:'🔊 Écouter un PDF ou un livre : ce qui est lu reste coloré', desc:"Sur un PDF « tel quel » ou un livre .epub, touche 🔊 : la voix lit à partir de ce que tu vois, phrase par phrase ; la phrase lue est surlignée, puis elle garde une couleur « lu ». Tu vois où tu en es, même en revenant le lendemain, et sur ton autre appareil. ⏮ ⏸ ⏭, la vitesse, ✕ (ou Échap) pour arrêter." },
@@ -63362,6 +63483,7 @@ function xToast(t, s, ic){ try{ showGoalToast(xEsc(t), xEsc(s || ' '), ic); }cat
 function xBack(){ if(typeof navIdx !== 'undefined' && navIdx > 0) window.history.back(); else navHome(); }
 /* une page « outil » : en-tête de l'appli vidé, bouton retour, carte prête */
 function xScreen(){
+  try{ fmrPanelClose(); }catch(e){}
   clearQuestionTimer();
   try{ gdTourEnd(true); }catch(e){}
   document.body.classList.remove('quiz-active');
@@ -68430,7 +68552,7 @@ async function acBoot(){
 function acApplyLocal(s){
   const id = 'acct_' + acCanon(s.n || s.u);
   try{
-    if(getCurrentUserId() !== id) acActivate(s.n || s.u, s.name);
+    if(getCurrentUserId() !== id){ acActivate(s.n || s.u, s.name); memUnpark(id).then(n => { if(n){ reloadAllUserState(); rebuildBlocks(); if(typeof isHomeScreen !== 'undefined' && isHomeScreen) renderBlockSelect(); } }).catch(() => {}); }
     const L = getAuthSession(); if(!L || L.username !== (s.n || s.u)) saveAuthSession({ username:s.n || s.u });
     AC.me = Object.assign({}, AC.me || {}, { u:s.u, n:s.n, name:s.name, role:s.role });
     updateUserChip();
@@ -68525,10 +68647,11 @@ async function acOnSession(j, username, setup){
 async function acPullAfter(){
   try{
     await tbKvWait(4000);
+    try{ await memUnpark(); }catch(e){}                                    // 📦 1.0.80 : ses données rangées reviennent d'abord
     await cloudPull(true);
     reloadAllUserState(); rebuildBlocks();
     if(document.getElementById('acGate')) return;
-    if(document.querySelector('.ac-page')){ if(!document.querySelector('.ac-page form[data-acf="pw"] input:focus')) acRenderAccount(); }
+    if(document.querySelector('.ac-page')){ if(document.querySelector('.ac-page:not([id])') && !document.querySelector('.ac-page form[data-acf="pw"] input:focus')) acRenderAccount(); }
     else if(typeof isHomeScreen !== 'undefined' && isHomeScreen) renderBlockSelect();
   }catch(e){}                                  // hors ligne : le compte marche avec les données de l'appareil
 }
@@ -71920,7 +72043,7 @@ function lpShareChoice(file, toTablette){
    quiz et les images en morceaux de 30 000 caractères, comme les textes de la Tablette). */
 var FM = { cats:null, cu:'', lidx:null, progs:{}, pu:'', run:null, edit:null, pill:null, frame:null };
 var FM_PART = 30000;
-var FM_CAT = 'lexiqueQuiz::fmCat::', FM_DOC = 'lexiqueQuiz::fmDoc::', FM_QZ = 'lexiqueQuiz::fmQz::', FM_IMG = 'lexiqueQuiz::fmImg::';
+var FM_CAT = 'lexiqueQuiz::fmCat::', FM_DOC = 'lexiqueQuiz::fmDoc::', FM_QZ = 'lexiqueQuiz::fmQz::', FM_IMG = 'lexiqueQuiz::fmImg::', FM_MK = 'lexiqueQuiz::fmMk::';
 var FM_PROG = 'lexiqueQuiz::fmProg::', FM_LAST = 'lexiqueQuiz::fmLast', FM_GONE = 'lexiqueQuiz::fmGone';
 var FM_ICONS = ['🐳', '🌐', '⚛️', '🟢', '🔀', '🐧', '☁️', '🗄️', '🔐', '🧪', '⚙️', '🚀', '📦', '🐍', '☕', '🦀', '🐘', '🔥', '📊', '🤖', '🧠', '🛠️', '📱', '🎨', '🧩', '📡', '🔧', '📚'];
 var FM_COLORS = ['#2563EB', '#0EA5E9', '#0D9488', '#16A34A', '#CA8A04', '#EA580C', '#DC2626', '#DB2777', '#9333EA', '#6366F1', '#334155', '#0F766E'];
@@ -71986,7 +72109,7 @@ function fmDelCat(c){
 }
 /* les données d'une leçon (sa page, son quiz, ses images) → les questions qu'elle avait */
 function fmDropLessonData(l){
-  fmBlobDel(FM_DOC, l.id);
+  fmBlobDel(FM_DOC, l.id); fmBlobDel(FM_MK, l.id);
   const qz = fmQzGet(l.id) || [];
   qz.forEach(q => { if(q.img) fmBlobDel(FM_IMG, q.img); });
   fmBlobDel(FM_QZ, l.id);
@@ -72132,7 +72255,7 @@ function fmSweep(){
   const seen = xDev('fm.sweep', {}) || {}, next = {}, heads = {}, cloud = []; let n = 0;
   tbKvKeys().forEach(k => {
     if(!k.endsWith(suf)) return;
-    const pre = k.startsWith(FM_DOC) ? FM_DOC : k.startsWith(FM_QZ) ? FM_QZ : k.startsWith(FM_IMG) ? FM_IMG : ''; if(!pre) return;
+    const pre = k.startsWith(FM_DOC) ? FM_DOC : k.startsWith(FM_QZ) ? FM_QZ : k.startsWith(FM_IMG) ? FM_IMG : k.startsWith(FM_MK) ? FM_MK : ''; if(!pre) return;
     const m = /^(.*?)(?:~(\d+))?$/.exec(k.slice(pre.length, k.length - suf.length)), id = m[1], ix = +(m[2] || 0);
     let keep = pre === FM_IMG ? (unsure || imgs.has(id)) : live.has(id);
     if(keep && ix){ const hk = pre + id; if(!(hk in heads)) heads[hk] = fmBlobHead(pre, id); const h = heads[hk]; if(h && ix >= (h.n || 1)) keep = false; }
@@ -73433,7 +73556,7 @@ async function fmPickSave(){
   });
 }
 var FM_FRAME_CSS = 'html{-webkit-text-size-adjust:100%}img,video,canvas{max-width:100%;height:auto}pre{max-width:100%;overflow:auto}::highlight(fmw){background-color:rgba(250,204,21,.62);color:inherit}html.fm-dark{filter:invert(.92) hue-rotate(180deg);background:#fff}html.fm-dark img,html.fm-dark video,html.fm-dark picture,html.fm-dark canvas,html.fm-dark iframe{filter:invert(1) hue-rotate(180deg)}';
-function fmBridge(T, TAP, KEEP){
+function fmBridge(T, TAP, KEEP, RD0){
   var P = window.parent, lastH = 0, grow = 0;
   function post(o){ o.fm = T; try{ P.postMessage(o, '*'); }catch(e){} }
   function H(){ var d = document.documentElement, b = document.body; return Math.ceil(Math.max(d ? d.scrollHeight : 0, b ? b.scrollHeight : 0)); }
@@ -73458,6 +73581,14 @@ function fmBridge(T, TAP, KEEP){
     if(!TAP || (t && t.closest && t.closest(SKIP))){ post({ t:'tap0' }); return; }
     var s = window.getSelection(); if(s && !s.isCollapsed && String(s).trim()) return;
     var c = caret(e.clientX, e.clientY); if(!c || !c.n || c.n.nodeType !== 3){ post({ t:'tap0' }); return; }
+    if(bSplit(c.n)){                                                              // (un mot coupé par la lecture guidée ou un surlignage)
+      var W2 = bWordAt(c.n, c.o); if(!W2){ post({ t:'tap0' }); return; }
+      var r2 = document.createRange(); r2.setStart(W2.s.n, W2.s.o); r2.setEnd(W2.e.n, W2.e.o); var q2 = r2.getBoundingClientRect();
+      if(e.clientX < q2.left - 4 || e.clientX > q2.right + 4 || e.clientY < q2.top - 4 || e.clientY > q2.bottom + 4){ post({ t:'tap0' }); return; }
+      post({ t:'w', w:W2.w, x:W2.tx.slice(0, 4000), a:W2.i, z:W2.j, r:rc(q2) });
+      try{ if(window.CSS && CSS.highlights && window.Highlight) CSS.highlights.set('fmw', new Highlight(r2)); }catch(e3){}
+      return;
+    }
     var tx = c.n.textContent, i = c.o, j = c.o;
     while(i > 0 && WR.test(tx.charAt(i - 1))) i--;
     while(j < tx.length && WR.test(tx.charAt(j))) j++;
@@ -73477,6 +73608,7 @@ function fmBridge(T, TAP, KEEP){
     var rg = s.getRangeAt(0), an = rg.commonAncestorContainer, el = an.nodeType === 1 ? an : an.parentElement;
     if(el && el.closest && el.closest('pre,code,input,textarea')) return;
     var rs = rg.getClientRects(), q = rs.length ? rs[rs.length - 1] : rg.getBoundingClientRect(), b = blockOf(el);
+    LASTR = rg.cloneRange();                                                      // (🖍️ pour « B » ou une couleur, même si la sélection s'efface)
     post({ t:'sel', x:x, s:b ? (b.textContent || '').slice(0, 4000) : '', r:rc(q) });
   }, 80); }
   document.addEventListener('mouseup', selEnd); document.addEventListener('touchend', selEnd);
@@ -73512,8 +73644,166 @@ function fmBridge(T, TAP, KEEP){
   document.addEventListener('click', function(e){ if(!PK) return; e.preventDefault(); e.stopImmediatePropagation(); var el = pkBlock(e.target); if(el){ PK.st = []; pkSet(el); } }, true);
   document.addEventListener('scroll', function(){ if(PK) pkDraw(); }, true);
   window.addEventListener('resize', function(){ if(PK) pkDraw(); });
+  // 🅰️ 1.0.81 : la lecture à ton goût (l'épaisseur, la lecture guidée) et tes passages en gras ou surlignés
+  var RD = RD0 || {}, BIO = 0, LASTR = null;
+  function bTagBold(){                                                            // (ce qui est gras dans la page le reste, plus gras encore)
+    var de = document.documentElement; if(!document.body || de.hasAttribute('data-fmbt')) return;
+    var st = document.getElementById('fmr'); if(st) st.disabled = true;
+    var L = document.body.getElementsByTagName('*');
+    for(var i = 0; i < L.length; i++){ try{ if(parseInt(getComputedStyle(L[i]).fontWeight, 10) >= 600) L[i].setAttribute('data-fmb', '1'); }catch(x){} }
+    if(st) st.disabled = false; de.setAttribute('data-fmbt', '1');
+  }
+  var BIOSKIP = 'script,style,noscript,template,textarea,pre,code,kbd,samp,tt,button,select,option,input,svg,math,[contenteditable],b.fmb,[aria-hidden="true"],[class*="icon" i],[class*="material" i],[class*="symbol" i]';
+  function bBioOff(){
+    var L = document.querySelectorAll('b.fmb'), ps = [];
+    for(var i = 0; i < L.length; i++){ var b = L[i], p = b.parentNode; if(!p) continue; p.replaceChild(document.createTextNode(b.textContent), b); if(ps.indexOf(p) < 0) ps.push(p); }
+    for(var k = 0; k < ps.length; k++){ try{ ps[k].normalize(); }catch(x){} }
+    BIO = 0;
+  }
+  function bBio(pc){
+    pc = +pc || 0; if(pc === BIO) return; if(BIO) bBioOff(); if(!pc || !document.body){ sendH(); return; } BIO = pc;
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode:function(n){ var e = n.parentElement; if(!e || !/[A-Za-zÀ-ÖØ-öø-ÿ]/.test(n.nodeValue || '')) return 2; return e.closest(BIOSKIP) ? 2 : 1; } });
+    var L = [], n; while((n = w.nextNode())) L.push(n);
+    var re = /[A-Za-zÀ-ÖØ-öø-ÿŒœ]+(?:['’\-][A-Za-zÀ-ÖØ-öø-ÿŒœ]+)*/g;
+    for(var i = 0; i < L.length; i++){
+      var t = L[i], s = t.nodeValue, m, last = 0, fr = null; re.lastIndex = 0;
+      while((m = re.exec(s))){
+        var wd = m[0]; if(wd.length < 2) continue;
+        var k = Math.max(1, Math.round(wd.length * pc / 100));
+        if(!fr) fr = document.createDocumentFragment();
+        if(m.index > last) fr.appendChild(document.createTextNode(s.slice(last, m.index)));
+        var b = document.createElement('b'); b.className = 'fmb'; b.textContent = wd.slice(0, k); fr.appendChild(b);
+        if(k < wd.length) fr.appendChild(document.createTextNode(wd.slice(k)));
+        last = m.index + wd.length;
+      }
+      if(fr){ if(last < s.length) fr.appendChild(document.createTextNode(s.slice(last))); t.parentNode.replaceChild(fr, t); }
+    }
+    sendH();
+  }
+  function bRd(d){
+    var hd = document.head || document.documentElement, st = document.getElementById('fmr');
+    if(!st){ st = document.createElement('style'); st.id = 'fmr'; hd.appendChild(st); }
+    if(d.wv && d.w && d.w !== 400) bTagBold();
+    st.textContent = d.css || '';
+    var lk = document.getElementById('fmrf');
+    if(d.href){ if(!lk){ lk = document.createElement('link'); lk.id = 'fmrf'; lk.rel = 'stylesheet'; hd.appendChild(lk); } if(lk.getAttribute('href') !== d.href) lk.setAttribute('href', d.href); }
+    else if(lk && lk.parentNode) lk.parentNode.removeChild(lk);
+    if(d.pap) document.documentElement.classList.remove('fm-dark');
+    bBio(d.bio || 0);
+    setTimeout(sendH, 80); setTimeout(sendH, 700); setTimeout(bDk, 60);
+  }
+  function bDk(){                                                                 // (un texte clair = une page sombre : des surligneurs francs)
+    try{ var e = document.querySelector('p') || document.body, m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(getComputedStyle(e).color), L = m ? (0.2126 * m[1] + 0.7152 * m[2] + 0.0722 * m[3]) / 255 : 0, de = document.documentElement; de.classList.toggle('fmh-dk', L > 0.6 && !de.classList.contains('fm-dark')); }catch(x){}
+  }
+  function bSplit(n){ function is(x){ return !!(x && x.nodeType === 1 && x.classList && (x.classList.contains('fmb') || x.classList.contains('fmh'))); } var p = n.parentElement; return is(p) || is(n.previousSibling) || is(n.nextSibling) || !!(p && (is(p.previousSibling) || is(p.nextSibling))); }
+  function bWordAt(cn, co){
+    var host = blockOf(cn.parentElement) || cn.parentElement || document.body, it = document.createTreeWalker(host, NodeFilter.SHOW_TEXT), n, off = 0, nodes = [], abs = -1;
+    while((n = it.nextNode())){ nodes.push({ n:n, a:off }); if(n === cn) abs = off + co; off += n.textContent.length; }
+    if(abs < 0) return null;
+    var tx = host.textContent, i = abs, j = abs;
+    while(i > 0 && WR.test(tx.charAt(i - 1))) i--; while(j < tx.length && WR.test(tx.charAt(j))) j++;
+    var w = tx.slice(i, j).replace(/^['’\-]+|['’\-]+$/g, ''); if(j <= i || w.length < 2 || !LR.test(w)) return null;
+    function at(p){ for(var k = nodes.length - 1; k >= 0; k--) if(nodes[k].a <= p) return { n:nodes[k].n, o:Math.min(p - nodes[k].a, nodes[k].n.textContent.length) }; return null; }
+    var S = at(i), E = at(j); if(!S || !E) return null;
+    return { w:tx.slice(i, j), tx:tx, i:i, j:j, s:S, e:E };
+  }
+  // 🖍️ tes passages : retrouvés par leur texte (et un peu de ce qui les entoure)
+  function bIdx(){
+    var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode:function(n){ var e = n.parentElement; return !e || e.closest('script,style,noscript,template,textarea') ? 2 : 1; } });
+    var nodes = [], raw = '', n; while((n = w.nextNode())){ nodes.push({ n:n, a:raw.length }); raw += n.nodeValue; }
+    var norm = '', map = [], sp = true;
+    for(var i = 0; i < raw.length; i++){ var ch = raw.charAt(i); if(/\s/.test(ch)){ if(sp) continue; sp = true; ch = ' '; } else sp = false; map.push(i); norm += ch; }
+    map.push(raw.length);
+    return { nodes:nodes, raw:raw, norm:norm, map:map };
+  }
+  function bStart(IX, r){
+    var sc = r.startContainer, i, k;
+    if(sc.nodeType === 3){ for(i = 0; i < IX.nodes.length; i++) if(IX.nodes[i].n === sc) return IX.nodes[i].a + r.startOffset; }
+    for(k = 0; k < IX.nodes.length; k++){ try{ if(r.comparePoint(IX.nodes[k].n, 0) >= 0) return IX.nodes[k].a; }catch(x){} }
+    return -1;
+  }
+  function bEnd(IX, r){
+    var ec = r.endContainer, i, k;
+    if(ec.nodeType === 3){ for(i = 0; i < IX.nodes.length; i++) if(IX.nodes[i].n === ec) return IX.nodes[i].a + r.endOffset; }
+    for(k = IX.nodes.length - 1; k >= 0; k--){ var n = IX.nodes[k].n; try{ if(r.comparePoint(n, n.nodeValue.length) <= 0) return IX.nodes[k].a + n.nodeValue.length; }catch(x){} }
+    return -1;
+  }
+  function bWrap(IX, rs, re2, c, id){
+    var made = 0;
+    for(var i = 0; i < IX.nodes.length; i++){
+      var o = IX.nodes[i], n = o.n, a = o.a, b = a + n.nodeValue.length; if(b <= rs || a >= re2) continue;
+      var s0 = Math.max(rs, a) - a, e0 = Math.min(re2, b) - a, pe = n.parentElement;
+      if(!pe || pe.closest('script,style,textarea,select,option,svg')) continue;
+      if(!n.nodeValue.slice(s0, e0).trim() && /^(table|thead|tbody|tfoot|tr|ul|ol|dl|colgroup|head|html|body)$/i.test(pe.localName)) continue;   // (les espaces entre les mots sont surlignés aussi, pas entre les lignes d'un tableau)
+      var mid = n; if(s0 > 0) mid = n.splitText(s0); if(e0 - s0 < mid.nodeValue.length) mid.splitText(e0 - s0);
+      var m = document.createElement('mark'); m.className = 'fmh fmh-' + c; m.setAttribute('data-fmh', id);
+      mid.parentNode.replaceChild(m, mid); m.appendChild(mid); made++;
+    }
+    return made;
+  }
+  function bUnwrap(id){
+    var L = document.querySelectorAll('mark[data-fmh="' + String(id).replace(/["\\]/g, '') + '"]'), ps = [];
+    for(var i = 0; i < L.length; i++){ var m = L[i], p = m.parentNode; if(!p) continue; while(m.firstChild) p.insertBefore(m.firstChild, m); p.removeChild(m); if(ps.indexOf(p) < 0) ps.push(p); }
+    for(var k = 0; k < ps.length; k++){ try{ ps[k].normalize(); }catch(x){} }
+    return L.length;
+  }
+  function bFind(IX, m){
+    var x = String(m.x || '').replace(/\s+/g, ' ').trim(); if(!x) return null;
+    var pre = String(m.pre || ''), suf = String(m.suf || ''), best = -1, bs = -1, from = 0, i;
+    while((i = IX.norm.indexOf(x, from)) >= 0){
+      var A = IX.norm.slice(Math.max(0, i - pre.length), i), B = IX.norm.slice(i + x.length, i + x.length + suf.length), sc = 0, k;
+      for(k = 1; k <= Math.min(pre.length, A.length) && pre.charAt(pre.length - k) === A.charAt(A.length - k); k++) sc++;
+      for(k = 0; k < Math.min(suf.length, B.length) && suf.charAt(k) === B.charAt(k); k++) sc++;
+      if(sc > bs){ bs = sc; best = i; }
+      from = i + 1;
+    }
+    return best < 0 ? null : { s:IX.map[best], e:IX.map[best + x.length - 1] + 1 };
+  }
+  function bApplyMarks(L){
+    var lost = [];
+    for(var i = 0; i < L.length; i++){ var m = L[i]; if(!m || !m.id || document.querySelector('mark[data-fmh="' + String(m.id).replace(/["\\]/g, '') + '"]')) continue; var IX = bIdx(), f = bFind(IX, m); if(!f || !bWrap(IX, f.s, f.e, /^[ygbpB]$/.test(m.c) ? m.c : 'y', m.id)) lost.push(m.id); }
+    if(lost.length) post({ t:'mkLost', ids:lost });
+    sendH();
+  }
+  function bHits(r, fam){
+    var out = [], L = document.querySelectorAll('mark[data-fmh]');
+    for(var i = 0; i < L.length; i++){ var m = L[i], isB = m.classList.contains('fmh-B'); if((fam === 'B' && !isB) || (fam === 'c' && isB)) continue; try{ if(r.intersectsNode(m)){ var id = m.getAttribute('data-fmh'); if(out.indexOf(id) < 0) out.push(id); } }catch(x){} }
+    return out;
+  }
+  function bMark(c){
+    var r = LASTR; if(!r || r.collapsed || !document.body) return;
+    var fam = c === 'B' ? 'B' : 'c', IX = bIdx(), s = bStart(IX, r), e = bEnd(IX, r);
+    if(s < 0 || e <= s) return;
+    while(s < e && /\s/.test(IX.raw.charAt(s))) s++; while(e > s && /\s/.test(IX.raw.charAt(e - 1))) e--;
+    if(e <= s) return;
+    var x = IX.raw.slice(s, e).replace(/\s+/g, ' ');
+    if(x.length > 1500){ post({ t:'mkLong' }); return; }
+    var off = false;                                                              // (« B » sur un passage déjà tout en gras : il ne l'est plus)
+    if(fam === 'B'){ off = true; for(var i = 0; i < IX.nodes.length && off; i++){ var o = IX.nodes[i], n = o.n, a = o.a, b = a + n.nodeValue.length; if(b <= s || a >= e) continue; if(!n.nodeValue.slice(Math.max(s, a) - a, Math.min(e, b) - a).trim()) continue; if(!(n.parentElement && n.parentElement.closest('mark.fmh-B'))) off = false; } }
+    var old = bHits(r, fam);
+    for(var k = 0; k < old.length; k++) bUnwrap(old[k]);
+    if(old.length) post({ t:'mkDel', ids:old });
+    if(!off){
+      IX = bIdx();
+      var id = 'm' + Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36);
+      var pre = IX.raw.slice(Math.max(0, s - 80), s).replace(/\s+/g, ' ').slice(-40), suf = IX.raw.slice(e, e + 80).replace(/\s+/g, ' ').slice(0, 40);
+      if(bWrap(IX, s, e, c, id)) post({ t:'mk', m:{ id:id, c:c, x:x, pre:pre, suf:suf } });
+    }
+    try{ window.getSelection().removeAllRanges(); }catch(x2){}
+    LASTR = null; post({ t:'sel0' }); sendH();
+  }
+  function bUnmarkSel(){ var r = LASTR; if(!r) return; var ids = bHits(r, ''); for(var i = 0; i < ids.length; i++) bUnwrap(ids[i]); if(ids.length) post({ t:'mkDel', ids:ids }); try{ window.getSelection().removeAllRanges(); }catch(x){} LASTR = null; post({ t:'sel0' }); sendH(); }
+  function bGo(id){ var m = document.querySelector('mark[data-fmh="' + String(id).replace(/["\\]/g, '') + '"]'); if(!m) return; post({ t:'go', y:m.getBoundingClientRect().top + (window.scrollY || 0) - 40 }); m.classList.add('fmh-flash'); setTimeout(function(){ m.classList.remove('fmh-flash'); }, 1800); }
+  function bInit(){ try{ if(RD.wv && RD.w && RD.w !== 400) bTagBold(); if(RD.bio) bBio(RD.bio); if(RD.marks && RD.marks.length) bApplyMarks(RD.marks); bDk(); }catch(x){} }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bInit); else bInit();
   window.addEventListener('message', function(e){
     var d = e.data || {}; if(d.fm !== T) return;
+    if(d.t === 'rd'){ bRd(d); return; }
+    if(d.t === 'mk'){ bMark(String(d.c || 'y')); return; }
+    if(d.t === 'mkDel'){ bUnmarkSel(); return; }
+    if(d.t === 'mkRm'){ bUnwrap(d.id); sendH(); return; }
+    if(d.t === 'mkGo'){ bGo(d.id); return; }
+    if(d.t === 'dark') setTimeout(bDk, 40);
     if(d.t === 'pk'){ if(d.on){ PK = PK || { el:null, st:[], box:null }; PK.st = []; var e0 = d.path ? pkAt(d.path) : null; if(e0 && e0 !== document.body) pkSet(e0); else pkDraw(); } else { if(PK && PK.box) PK.box.remove(); PK = null; } return; }
     if(d.t === 'pkUp'){ if(PK && PK.el && PK.el.parentElement && PK.el.parentElement !== document.body){ PK.st.push(PK.el); pkSet(PK.el.parentElement); } return; }
     if(d.t === 'pkDown'){ if(!PK || !PK.el) return; if(PK.st.length){ pkSet(PK.st.pop()); return; } var kids = [].filter.call(PK.el.children, function(x){ return (x.textContent || '').trim().length > 40; }).sort(function(a, b){ return b.textContent.length - a.textContent.length; }); if(kids[0]) pkSet(kids[0]); return; }
@@ -73541,7 +73831,10 @@ function fmFrameDoc(html, tok, opt){
   const base = doc.createElement('base'); base.setAttribute('target', '_blank'); head.insertBefore(base, head.firstChild);
   if(!doc.querySelector('meta[charset]')){ const m = doc.createElement('meta'); m.setAttribute('charset', 'utf-8'); head.insertBefore(m, head.firstChild); }
   if(!doc.querySelector('meta[name="viewport"]')){ const m = doc.createElement('meta'); m.setAttribute('name', 'viewport'); m.setAttribute('content', 'width=device-width,initial-scale=1'); head.appendChild(m); }
-  const s = doc.createElement('script'); s.textContent = '(' + fmBridge.toString() + ')(' + JSON.stringify(tok) + ', ' + (xDev('fm.tap', true) ? 'true' : 'false') + ', ' + (kept ? 'true' : 'false') + ');';
+  const rc = fmrCfg(), rhref = fmrHref(rc), rst = doc.createElement('style'); rst.id = 'fmr'; rst.textContent = fmrCss(rc, !!kept); head.appendChild(rst);   // 🅰️ 1.0.81
+  if(rhref){ const lk = doc.createElement('link'); lk.id = 'fmrf'; lk.rel = 'stylesheet'; lk.href = rhref; head.appendChild(lk); }
+  if(!doc.documentElement.getAttribute('lang')) doc.documentElement.setAttribute('lang', 'fr');   // (la coupure des mots, en justifié)
+  const s = doc.createElement('script'); s.textContent = '(' + fmBridge.toString() + ')(' + JSON.stringify(tok) + ', ' + (xDev('fm.tap', true) ? 'true' : 'false') + ', ' + (kept ? 'true' : 'false') + ', ' + JSON.stringify(fmrRdInit(rc, opt.marks)).replace(/</g, '\\u003c') + ');';
   (doc.body || doc.documentElement).appendChild(s);
   return '<!doctype html>' + doc.documentElement.outerHTML;
 }
@@ -73559,12 +73852,13 @@ async function renderFmLesson(kid, lid){
   const f = fmFind(lid); if(!f || f.c.id !== kid){ if(fmCat(kid)) renderFmCat(kid); else renderFormation(); return; }
   const { c, h, l } = f, all = fmAllLessons(c), at = all.findIndex(x => x.l.id === lid), prev = all[at - 1], next = all[at + 1];
   const card = xScreen();
-  card.innerHTML = `<div class="fm-root fm-lesson" id="fmRoot" data-k="${tbAttr(c.id)}" data-l="${tbAttr(l.id)}" style="--c:${tbAttr(c.color)}">
+  card.innerHTML = `<div class="fm-root fm-lesson" id="fmRoot" data-k="${tbAttr(c.id)}" data-l="${tbAttr(l.id)}" style="--c:${tbAttr(c.color)}"><div class="fmr-prog" id="fmrProg" aria-hidden="true" hidden><i></i></div>
     <nav class="fm-crumbs" aria-label="Où je suis"><button type="button" data-fm="home">🎓</button><span>›</span><button type="button" data-fm="cat">${fmEsc(c.icon)} ${fmEsc(c.name)}</button><span>›</span><em>${fmEsc(h.t)}</em></nav>
     <div class="fm-lhead"><h2>${fmEsc(l.t)}</h2><div class="fm-lmeta">Leçon ${at + 1} sur ${all.length} · <button type="button" class="fm-donetag" id="fmDoneTag" data-fm="done" aria-pressed="${fmIsDone(l, c.id)}" title="Marquer comme lue (ou pas)">${fmIsDone(l, c.id) ? '✓ lue' : 'pas encore lue'}</button></div></div>
     <div class="fm-ltb no-lud" role="toolbar" aria-label="La leçon">
       <button type="button" class="x-mini" data-fm="zo" title="Plus petit" aria-label="Texte plus petit">A−</button><button type="button" class="x-mini" data-fm="zi" title="Plus grand" aria-label="Texte plus grand">A+</button>
-      <button type="button" class="x-mini${xDev('fm.dark', false) ? ' on' : ''}" data-fm="dark" title="Lecture sombre" aria-label="Lecture sombre" aria-pressed="${!!xDev('fm.dark', false)}">🌙</button>
+      <button type="button" class="x-mini fmr-aa" data-fm="aa" title="Ma lecture : la police, le gras, l’interligne, le papier…" aria-label="Ma lecture : police, gras, interligne, papier">Aa</button>
+      <button type="button" class="x-mini${fmrIsDark() ? ' on' : ''}" data-fm="dark" title="Lecture sombre" aria-label="Lecture sombre" aria-pressed="${fmrIsDark()}">🌙</button>
       <button type="button" class="x-mini${xDev('fm.tap', true) ? ' on' : ''}" data-fm="tap" title="Toucher un mot pour son sens (à couper pour une leçon interactive)" aria-label="Toucher un mot pour son sens" aria-pressed="${!!xDev('fm.tap', true)}">👆</button>
       <button type="button" class="x-mini fm-kbtn" data-fm="keep" title="Garder une partie de la page : le cours, sans les menus du site" aria-label="Garder une partie de la page" aria-pressed="false">✂️</button>
       <span class="fm-ltb-sp"></span>
@@ -73574,7 +73868,7 @@ async function renderFmLesson(kid, lid){
     <div class="fm-khint" id="fmKHint" role="status" hidden></div>
     <div class="fm-frame-wrap" id="fmWrap"><div class="fm-frame-ld" id="fmLd"><i class="lp-spin dark"></i> J'ouvre la leçon…</div></div>
     <div class="fm-end" id="fmEnd" aria-hidden="true"></div>
-    <div class="fm-tip fm-ltip">👆 Touche un mot de la leçon : sa définition et l'arabe · sélectionne une phrase pour la traduire</div>
+    <div class="fm-tip fm-ltip">👆 Touche un mot de la leçon : sa définition et l'arabe · sélectionne une phrase pour la traduire, la mettre en gras ou la surligner · <b>Aa</b> : ta lecture</div>
     <div id="fmLQ"></div>
     <div class="fm-lnav">${prev ? `<button type="button" class="x-btn" data-fm="open" data-l="${tbAttr(prev.l.id)}">‹ ${fmEsc(prev.l.t.slice(0, 38))}</button>` : '<span></span>'}${next ? `<button type="button" class="x-btn pri" data-fm="open" data-l="${tbAttr(next.l.id)}">${fmEsc(next.l.t.slice(0, 38))} ›</button>` : `<button type="button" class="x-btn" data-fm="cat">✓ Fin de ${fmEsc(c.name)}</button>`}</div>
   </div>`;
@@ -73601,9 +73895,9 @@ function fmLoadFrame(c, l, o){
   wrap.innerHTML = ''; wrap.appendChild(fr);
   fmFrameFit();
   const info = {}, F0 = FM.frame;
-  fr.srcdoc = fmFrameDoc(html, tok, { keep:o.full ? '' : fmKeepOf(c, l), info });
+  fr.srcdoc = fmFrameDoc(html, tok, { keep:o.full ? '' : fmKeepOf(c, l), info, marks:fmMkGet(l.id) });
   F0.kept = !!info.kept; F0.guess = info.guess || null;
-  fr.addEventListener('load', () => { if(xDev('fm.dark', false)) fmFramePost({ t:'dark', on:true }); if(o.pick && FM.pk && FM.frame === F0) fmFramePost({ t:'pk', on:true, path:F0.guess ? F0.guess.path : null }); });
+  fr.addEventListener('load', () => { if(xDev('fm.dark', false) && !fmrCfg().pap) fmFramePost({ t:'dark', on:true }); if(o.pick && FM.pk && FM.frame === F0) fmFramePost({ t:'pk', on:true, path:F0.guess ? F0.guess.path : null }); });
   fmKeepUi(c, l);
   fmWatchEnd();
 }
@@ -73614,7 +73908,7 @@ window.addEventListener('message', (e) => {
   const z = F.z || 1, R = () => F.el.getBoundingClientRect(), toP = (r) => { const B = R(); return lpRect(B.left + r.l * z, B.top + r.t * z, B.left + (r.l + r.w) * z, B.top + (r.t + r.h) * z); };
   const f = fmFind(F.l); if(!f) return;
   const ctx = (sent) => ({ sentence:sent || '', src:'🎓 ' + f.l.t, cat:'Formation · ' + f.c.name, xs:1 });
-  if(d.t === 'h'){ F.h = Math.max(220, Math.min(90000, +d.h || 0)); fmFrameFit(); const ld = document.getElementById('fmLd'); if(ld) ld.remove(); if(!F.hs){ F.hs = 1; if(F.io){ const e = document.getElementById('fmEnd'); if(e){ F.io.unobserve(e); F.io.observe(e); } } } }
+  if(d.t === 'h'){ F.h = Math.max(220, Math.min(90000, +d.h || 0)); fmFrameFit(); const ld = document.getElementById('fmLd'); if(ld) ld.remove(); if(!F.hs){ F.hs = 1; if(F.io){ const e = document.getElementById('fmEnd'); if(e){ F.io.unobserve(e); F.io.observe(e); } } try{ fmrPosRestore(F); }catch(x){} } }
   else if(d.t === 'w'){ fmPillHide(); const w = String(d.w || '').slice(0, 80); if(!w) return; FM.keepHl = 1; try{ wtShow(w, toP(d.r || {}), ctx(lpSentAround(String(d.x || ''), +d.a || 0, +d.z || 0))); }finally{ FM.keepHl = 0; } }
   else if(d.t === 'sel'){ fmPillShow(String(d.x || ''), toP(d.r || {}), ctx(String(d.s || '').replace(/\s+/g, ' ').trim().slice(0, 600))); }
   else if(d.t === 'sel0') fmPillHide();
@@ -73659,16 +73953,244 @@ function fmPillShow(x, rect, ctx){
   if(!x) return fmPillHide();
   let p = document.getElementById('fmPill');
   if(!p){ p = document.createElement('div'); p.id = 'fmPill'; p.className = 'fm-pill'; p.setAttribute('role', 'toolbar'); document.body.appendChild(p);
-    p.addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if(!b || !FM.pill) return; const P = FM.pill; fmPillHide(); if(b.dataset.p === 'def') wtShow(P.x, P.r, P.ctx); else wtPhrase(P.x, P.r, P.ctx); }); }
+    p.addEventListener('click', (e) => { const b = e.target.closest('[data-p]'); if(!b || !FM.pill) return; const P = FM.pill; fmPillHide(); if(b.dataset.p === 'mk'){ fmFramePost({ t:'mk', c:b.dataset.c }); return; } if(b.dataset.p === 'mk0'){ fmFramePost({ t:'mkDel' }); return; } if(b.dataset.p === 'def') wtShow(P.x, P.r, P.ctx); else wtPhrase(P.x, P.r, P.ctx); }); }
   const words = x.split(/\s+/).filter(Boolean).length;
   FM.pill = { x, r:rect, ctx };
-  p.innerHTML = (words <= 3 ? '<button type="button" data-p="def">🔎 Définition</button>' : '') + '<button type="button" data-p="tr">🌐 Traduire</button>';
+  const mk = FM.frame && FM.frame.el && document.querySelector('#fmRoot.fm-lesson');                 // 🖍️ 1.0.81 : dans une leçon, gras et surligneurs
+  p.classList.toggle('mk', !!mk);
+  p.innerHTML = (mk ? '<span class="fm-pill-mk"><button type="button" data-p="mk" data-c="B" title="Mettre en gras" aria-label="Mettre en gras">B</button>' + Object.keys(FMR_MKC).map(k => `<button type="button" class="sw" data-p="mk" data-c="${k}" title="Surligner en ${FMR_MKC[k][0].toLowerCase()}" aria-label="Surligner en ${FMR_MKC[k][0].toLowerCase()}"><i style="background:${FMR_MKC[k][1]}"></i></button>`).join('') + '<button type="button" data-p="mk0" title="Retirer le gras ou le surlignage" aria-label="Retirer le gras ou le surlignage">✕</button></span>' : '')
+    + (words <= 3 ? '<button type="button" data-p="def">🔎 Définition</button>' : '') + '<button type="button" data-p="tr">🌐 Traduire</button>';
   p.hidden = false;
   const w = p.offsetWidth || 180, left = Math.max(8, Math.min(window.innerWidth - w - 8, rect.left + rect.width / 2 - w / 2));
   let top = rect.bottom + 10; if(top + 48 > window.innerHeight) top = Math.max(8, rect.top - 52);
   p.style.left = Math.round(left) + 'px'; p.style.top = Math.round(top) + 'px';
 }
 function fmPillHide(){ const p = document.getElementById('fmPill'); if(p) p.hidden = true; FM.pill = null; }
+/* ============ 🅰️ 1.0.81 : la lecture des leçons à ton goût ============
+   Le bouton « Aa » de la leçon : la police (l'arabe et le code gardent la leur), l'épaisseur du texte (de Fin à Très gras ;
+   les titres et les mots en gras restent plus gras), la lecture guidée (le début des mots en gras), la taille, l'interligne,
+   l'espacement, la largeur des lignes, l'alignement, la couleur du papier, et des réglages tout prêts. Tout change en direct
+   et vaut pour toutes les formations (ton profil, sur tous tes appareils). Sélectionne un passage : B le met en gras, une
+   couleur le surligne ; tes passages restent (🖍️ Mes passages). La leçon rouvre là où tu t'étais arrêté, et un fin trait
+   en haut de l'écran montre où tu en es. */
+var FMR_FONTS = {
+  site:{ n:'Le site', d:'comme la page' },
+  inter:{ n:'Inter', d:'Moderne', css:"'Inter'", g:'Inter:wght@300..800', v:1, tb:'sans' },
+  literata:{ n:'Literata', d:'Comme un livre', css:"'Literata', Georgia", g:'Literata:opsz,wght@7..72,300..800', v:1, tb:'literata' },
+  lexend:{ n:'Lexend', d:'Facile à lire', css:"'Lexend'", g:'Lexend:wght@300..800', v:1, tb:'lexend' },
+  atkinson:{ n:'Atkinson', d:'Très lisible', css:"'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible'", g:'Atkinson+Hyperlegible+Next:wght@200..800', v:1, tb:'atkinson' },
+  andika:{ n:'Andika', d:'Lettres d’école', css:"'Andika'", g:'Andika:wght@400;700', v:0, tb:'andika' },
+  dys:{ n:'OpenDyslexic', d:'Pour la dyslexie', css:"'OpenDyslexic'", v:0 },
+};
+var FMR_PAPERS = {
+  white:{ n:'Blanc', bg:'#FFFFFF', ink:'#1F2328', head:'#0B0F14', link:'#1D4ED8', line:'#E5E7EB', code:'#F3F4F6', cink:'#111827', dark:0 },
+  cream:{ n:'Crème', bg:'#FBF5E6', ink:'#2B2418', head:'#1C160C', link:'#9A3412', line:'#E8DCC0', code:'#F3EAD3', cink:'#2B2418', dark:0 },
+  sepia:{ n:'Sépia', bg:'#F1E4C8', ink:'#3B2F1E', head:'#2A2013', link:'#8B3A0E', line:'#DCC9A3', code:'#E8D8B4', cink:'#3B2F1E', dark:0 },
+  dim:{ n:'Gris doux', bg:'#1E1F22', ink:'#D9D9DC', head:'#F2F2F4', link:'#93C5FD', line:'#35373C', code:'#2A2C30', cink:'#E6E6E9', dark:1 },
+  night:{ n:'Nuit', bg:'#10151E', ink:'#D6DCE5', head:'#F1F5F9', link:'#7DD3FC', line:'#243042', code:'#182131', cink:'#E2E8F0', dark:1 },
+  black:{ n:'Noir', bg:'#000000', ink:'#E6E6E6', head:'#FFFFFF', link:'#93C5FD', line:'#2A2A2A', code:'#141414', cink:'#EDEDED', dark:1 },
+};
+var FMR_DEF = { f:'site', w:400, lh:0, sp:0, mw:'', al:'', bio:0, pap:'', pl:'', pd:'' };
+var FMR_PRESETS = {
+  site:{ i:'📄', n:'Le site', d:'la page telle quelle', c:{ f:'site', w:400, lh:0, sp:0, mw:'', al:'', bio:0, pap:'' } },
+  confort:{ i:'🛋️', n:'Confort', d:'Lexend, aéré', c:{ f:'lexend', w:400, lh:1.85, sp:1, mw:'n', al:'', bio:0, pap:'' } },
+  lisible:{ i:'👓', n:'Très lisible', d:'Atkinson, plus gras', c:{ f:'atkinson', w:600, lh:1.85, sp:1, mw:'n', al:'', bio:0, pap:'' } },
+  livre:{ i:'📖', n:'Comme un livre', d:'Literata, papier crème', c:{ f:'literata', w:400, lh:1.65, sp:0, mw:'e', al:'j', bio:0, pap:'cream' } },
+  guide:{ i:'👁️', n:'Lecture guidée', d:'le début des mots en gras', c:{ f:'inter', w:400, lh:1.85, sp:0, mw:'n', al:'', bio:45, pap:'' } },
+  dys:{ i:'🔤', n:'Dyslexie', d:'OpenDyslexic, espacé', c:{ f:'dys', w:400, lh:2.1, sp:2, mw:'n', al:'', bio:0, pap:'cream' } },
+  nuit:{ i:'🌙', n:'Nuit douce', d:'papier nuit', c:{ f:'inter', w:400, lh:1.85, sp:0, mw:'n', al:'', bio:0, pap:'night' } },
+};
+var FMR_W = [[300, 'Fin'], [400, 'Normal'], [500, 'Moyen'], [600, 'Gras'], [700, 'Très gras']];
+var FMR_LH = [[0, 'Le site'], [1.45, 'Serré'], [1.65, 'Normal'], [1.85, 'Aéré'], [2.1, 'Très aéré']];
+var FMR_SP = [[0, 'Normal'], [1, 'Un peu'], [2, 'Beaucoup']];
+var FMR_MW = [['', 'Pleine'], ['n', 'Normale'], ['e', 'Étroite']];
+var FMR_BIO = [[0, 'Non'], [30, 'Un peu'], [45, 'Moyen'], [60, 'Beaucoup']];
+var FMR_MKC = { y:['Jaune', '#FACC15'], g:['Vert', '#4ADE80'], b:['Bleu', '#60A5FA'], p:['Rose', '#F472B6'] };
+function fmrCfg(){
+  const o = xGet('fmRead', null), c = Object.assign({}, FMR_DEF, o && typeof o === 'object' ? o : {});
+  if(!FMR_FONTS[c.f]) c.f = 'site';
+  c.w = [300, 400, 500, 600, 700].includes(+c.w) ? +c.w : 400;
+  c.lh = [0, 1.45, 1.65, 1.85, 2.1].includes(+c.lh) ? +c.lh : 0;
+  c.sp = [0, 1, 2].includes(+c.sp) ? +c.sp : 0;
+  c.mw = ['', 'n', 'e'].includes(c.mw) ? c.mw : '';
+  c.al = c.al === 'j' ? 'j' : '';
+  c.bio = [0, 30, 45, 60].includes(+c.bio) ? +c.bio : 0;
+  c.pap = FMR_PAPERS[c.pap] ? c.pap : '';
+  return c;
+}
+function fmrSave(c){ const o = {}; Object.keys(FMR_DEF).forEach(k => { o[k] = c[k]; }); xSet('fmRead', o); try{ cloudAutoPush(); }catch(e){} }
+function fmrSame(a, c){ return ['f', 'w', 'lh', 'sp', 'mw', 'al', 'bio', 'pap'].every(k => String(a[k]) === String(c[k])); }
+function fmrHref(c){ const F = FMR_FONTS[c.f]; return F && F.g ? 'https://fonts.googleapis.com/css2?family=' + F.g + '&family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap' : ''; }
+function fmrDysFaces(){ const u = 'https://cdn.jsdelivr.net/npm/@fontsource/opendyslexic@6.0.0/files/opendyslexic-latin-'; return [400, 700].map(w => `@font-face{font-family:'OpenDyslexic';font-style:normal;font-weight:${w};font-display:swap;src:url(${u}${w}-normal.woff2) format('woff2')}`).join('') + `@font-face{font-family:'OpenDyslexic';font-style:italic;font-weight:400;font-display:swap;src:url(${u}400-italic.woff2) format('woff2')}`; }
+/* ce qui garde son apparence : le code, les icônes (polices d'icônes), les formules, les dessins */
+var FMR_NOT = ':not(pre):not(pre *):not(code):not(kbd):not(samp):not(tt):not(var):not(svg):not(svg *):not(math):not(math *):not([class*="icon" i]):not([class*="material" i]):not([class*="symbol" i]):not([class^="fa"]):not([class*=" fa-"]):not([aria-hidden="true"]):not([aria-hidden="true"] *)';
+/* la feuille de style glissée dans la leçon (les passages surlignés sont toujours là) */
+function fmrCss(c, kept){
+  const F = FMR_FONTS[c.f] || FMR_FONTS.site, P = FMR_PAPERS[c.pap], T = `body, body *${FMR_NOT}`, X = 'body :is(p, li, dd, dt, blockquote, td, th, figcaption, caption)', H = 'body :is(h1, h2, h3, h4, h5, h6)';
+  let s = 'mark.fmh{color:inherit;border-radius:0;padding:0;-webkit-box-decoration-break:clone;box-decoration-break:clone;transition:box-shadow .3s}'
+    + 'mark.fmh-y{background:rgba(250,204,21,.45)}mark.fmh-g{background:rgba(74,222,128,.38)}mark.fmh-b{background:rgba(96,165,250,.42)}mark.fmh-p{background:rgba(244,114,182,.42)}'
+    + 'mark.fmh-B{background:transparent;font-weight:800!important}mark.fmh-flash{box-shadow:0 0 0 3px rgba(244,63,94,.75)}'
+    + 'html.fm-dark mark.fmh:not(.fmh-B){filter:invert(1) hue-rotate(180deg)}'
+    + 'html.fmh-dk mark.fmh-y{background:#FDE047}html.fmh-dk mark.fmh-g{background:#86EFAC}html.fmh-dk mark.fmh-b{background:#93C5FD}html.fmh-dk mark.fmh-p{background:#F9A8D4}html.fmh-dk mark.fmh:not(.fmh-B), html.fmh-dk mark.fmh:not(.fmh-B) *{color:#141414!important}';   // (sur une page sombre : des couleurs franches, le texte foncé)
+  if(c.f === 'dys') s += fmrDysFaces();
+  if(F.css) s += `${T}{font-family:${F.css}, 'IBM Plex Sans Arabic', 'Noto Naskh Arabic', 'Amiri', system-ui, sans-serif!important}`;
+  if(c.w !== 400){
+    if(F.v) s += `${T}:not([data-fmb]){font-weight:${c.w}!important}body [data-fmb]${FMR_NOT}{font-weight:${Math.min(900, c.w + 300)}!important}`;
+    else if(c.w < 400) s += `${T}:not([data-fmb]){font-weight:300!important}`;
+    else s += `${T}{-webkit-text-stroke:${({ 500:0.016, 600:0.03, 700:0.046 })[c.w]}em currentColor}`;
+  }
+  if(c.bio) s += `b.fmb{font-weight:${F.v ? Math.min(900, Math.max(c.w, 400) + 300) : 700}!important;color:inherit}`;
+  if(c.lh) s += `body{line-height:${c.lh}!important}${X}{line-height:${c.lh}!important}${H}{line-height:1.3!important}`;
+  if(c.sp) s += `${X}, ${H}{letter-spacing:${c.sp === 2 ? '.05em' : '.02em'}!important;word-spacing:${c.sp === 2 ? '.15em' : '.06em'}!important}`;
+  if(c.mw){ const w = c.mw === 'e' ? '36rem' : '44rem'; s += kept ? `html body [data-fmk="el"]{max-width:${w}!important;margin-left:auto!important;margin-right:auto!important}` : `html body{max-width:${w}!important;margin-left:auto!important;margin-right:auto!important;padding-left:16px!important;padding-right:16px!important;box-sizing:border-box!important}`; }
+  if(c.al === 'j') s += 'body :is(p, li, dd, blockquote){text-align:justify!important;-webkit-hyphens:auto;hyphens:auto}';
+  if(P) s += `html, body{background:${P.bg}!important;color:${P.ink}!important}`
+    + `body *:not(img):not(video):not(picture):not(canvas):not(svg):not(svg *):not(iframe):not(pre):not(pre *):not(code):not(kbd):not(button):not(input):not(select):not(textarea):not(mark):not([role=button]):not([role=img]){background-color:transparent!important;background-image:none!important;color:inherit!important;border-color:${P.line}!important;box-shadow:none!important;text-shadow:none!important}`
+    + `body a, body a *{color:${P.link}!important}${H}, ${H} *{color:${P.head}!important}`
+    + `body :is(pre, code, kbd){background:${P.code}!important;color:${P.cink}!important;border-color:${P.line}!important}body pre *{color:inherit!important;background:transparent!important}hr{border-color:${P.line}!important}`;
+  return s;
+}
+function fmrRdInit(c, marks){ return { w:c.w, wv:!!(FMR_FONTS[c.f] || {}).v, bio:c.bio, marks:marks || [] }; }
+function fmrApply(){
+  const F = FM.frame; fmrDarkPaint();
+  if(!F || !F.el) return;
+  const c = fmrCfg();
+  fmFramePost({ t:'rd', css:fmrCss(c, F.kept), href:fmrHref(c), w:c.w, wv:!!(FMR_FONTS[c.f] || {}).v, bio:c.bio, pap:c.pap });
+}
+function fmrIsDark(){ const c = fmrCfg(); return c.pap ? !!FMR_PAPERS[c.pap].dark : !!xDev('fm.dark', false); }
+function fmrDarkPaint(){ const b = document.querySelector('#fmRoot [data-fm="dark"]'); if(!b) return; const on = fmrIsDark(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); }
+/* 🌙 : l'inversion des couleurs du site, ou (avec un papier choisi) ton papier clair ↔ ton papier sombre */
+function fmrToggleDark(){
+  const c = fmrCfg();
+  if(c.pap){
+    if(FMR_PAPERS[c.pap].dark){ c.pd = c.pap; c.pap = FMR_PAPERS[c.pl] && !FMR_PAPERS[c.pl].dark ? c.pl : 'cream'; }
+    else { c.pl = c.pap; c.pap = FMR_PAPERS[c.pd] && FMR_PAPERS[c.pd].dark ? c.pd : 'night'; }
+    fmrSave(c); fmrApply(); fmToast((FMR_PAPERS[c.pap].dark ? '🌙 ' : '☀️ ') + 'Papier ' + FMR_PAPERS[c.pap].n.toLowerCase());
+  } else { const on = !xDev('fm.dark', false); xDevSet('fm.dark', on); fmFramePost({ t:'dark', on }); fmrDarkPaint(); }
+  fmrPanelPaint();
+}
+function fmZoomStep(dir){ const F = FM.frame, z = fmZoom(), i = FM_ZOOMS.indexOf(z), n = FM_ZOOMS[Math.max(0, Math.min(FM_ZOOMS.length - 1, i + dir))]; xDevSet('fm.zoom', n); if(F && F.el){ F.z = n; fmFrameFit(); } return n; }
+/* le panneau « Ma lecture » : il ne cache pas la leçon, qui change en direct */
+function fmrFontsForChips(){
+  Object.keys(FMR_FONTS).forEach(k => { const t = FMR_FONTS[k].tb; if(t) try{ tbFontLoad(t); }catch(e){} });
+  if(!document.getElementById('fmrDys')){ const st = document.createElement('style'); st.id = 'fmrDys'; st.textContent = fmrDysFaces(); document.head.appendChild(st); }
+}
+function fmrPanel(){
+  if(document.getElementById('fmrP')){ fmrPanelClose(); return; }
+  const P = document.createElement('div'); P.id = 'fmrP'; P.className = 'fmr-p'; P.setAttribute('role', 'dialog'); P.setAttribute('aria-label', 'Ma lecture');
+  const root = document.getElementById('fmRoot'), col = root ? root.style.getPropertyValue('--c') : ''; if(col) P.style.setProperty('--c', col);
+  document.body.appendChild(P);
+  fmrFontsForChips(); fmrPanelPaint();
+  requestAnimationFrame(() => P.classList.add('show'));
+  if(window.innerWidth < 900){ const F = FM.frame; if(F && F.el){ const B = F.el.getBoundingClientRect(); if(B.top > window.innerHeight * 0.22) window.scrollBy({ top:B.top - 64, behavior:'smooth' }); } }   // (au téléphone : le texte de la leçon au-dessus du panneau)
+  P.addEventListener('click', fmrPanelClick);
+  P.addEventListener('keydown', (e) => { if(e.key === 'Escape') fmrPanelClose(); });
+  try{ bkPush('fmrP', fmrPanelClose); }catch(e){}
+  setTimeout(() => { try{ const b = P.querySelector('[aria-pressed="true"]') || P.querySelector('button'); if(b) b.focus({ preventScroll:true }); }catch(e){} }, 60);
+}
+function fmrPanelClose(){ const P = document.getElementById('fmrP'); if(!P) return; P.id = ''; P.classList.remove('show'); setTimeout(() => P.remove(), 280); try{ bkPop('fmrP'); }catch(e){} }
+function fmrPanelPaint(){
+  const P = document.getElementById('fmrP'); if(!P) return;
+  if(!document.querySelector('#fmRoot.fm-lesson')){ fmrPanelClose(); return; }
+  const c = fmrCfg(), z = fmZoom(), f = FM.frame && FM.frame.l ? fmFind(FM.frame.l) : null, nm = f ? fmMkGet(f.l.id).length : 0, st = P.scrollTop;
+  const pr = Object.keys(FMR_PRESETS).find(k => fmrSame(FMR_PRESETS[k].c, c)) || '';
+  const seg = (k, arr, cur) => `<div class="fmr-seg" role="group">${arr.map(x => `<button type="button" data-r="${k}" data-v="${x[0]}" aria-pressed="${String(x[0]) === String(cur)}">${x[1]}</button>`).join('')}</div>`;
+  P.innerHTML = `<div class="fmr-h"><b>🅰️ Ma lecture</b><small>pour toutes les leçons</small><button type="button" class="fmr-x" data-r="x" aria-label="Fermer">✕</button></div>
+    <div class="fmr-s"><span>Réglages tout prêts</span><div class="fmr-chips">${Object.keys(FMR_PRESETS).map(k => `<button type="button" class="fmr-c" data-r="p" data-v="${k}" aria-pressed="${pr === k}"><b>${FMR_PRESETS[k].i} ${FMR_PRESETS[k].n}</b><small>${FMR_PRESETS[k].d}</small></button>`).join('')}</div></div>
+    <div class="fmr-s"><span>La police</span><div class="fmr-chips">${Object.keys(FMR_FONTS).map(k => `<button type="button" class="fmr-c fmr-fc" data-r="f" data-v="${k}" aria-pressed="${c.f === k}"${FMR_FONTS[k].css ? ` style="font-family:${FMR_FONTS[k].css.replace(/"/g, '')}, sans-serif"` : ''}><b>${FMR_FONTS[k].n}</b><small>${FMR_FONTS[k].d}</small></button>`).join('')}</div></div>
+    <div class="fmr-s"><span>L’épaisseur du texte <small>(les titres restent plus gras)</small></span>${seg('w', FMR_W, c.w)}</div>
+    <div class="fmr-s"><span>La taille</span><div class="fmr-z"><button type="button" data-r="z" data-v="-1" aria-label="Plus petit">A−</button><b>${Math.round(z * 100)} %</b><button type="button" data-r="z" data-v="1" aria-label="Plus grand">A+</button></div></div>
+    <div class="fmr-s"><span>👁️ La lecture guidée <small>(le début des mots en gras : l’œil glisse plus vite)</small></span>${seg('bio', FMR_BIO, c.bio)}</div>
+    <div class="fmr-s"><span>L’interligne</span>${seg('lh', FMR_LH, c.lh)}</div>
+    <div class="fmr-s"><span>L’espacement des lettres et des mots</span>${seg('sp', FMR_SP, c.sp)}</div>
+    <div class="fmr-s"><span>La largeur des lignes <small>(sur un grand écran)</small></span>${seg('mw', FMR_MW, c.mw)}</div>
+    <div class="fmr-s"><span>L’alignement</span>${seg('al', [['', 'À gauche'], ['j', 'Justifié']], c.al)}</div>
+    <div class="fmr-s"><span>Le papier</span><div class="fmr-paps">${[['', 'Le site', '', '']].concat(Object.keys(FMR_PAPERS).map(k => [k, FMR_PAPERS[k].n, FMR_PAPERS[k].bg, FMR_PAPERS[k].ink])).map(x => `<button type="button" class="fmr-pap" data-r="pap" data-v="${x[0]}" aria-pressed="${c.pap === x[0]}"${x[2] ? ` style="background:${x[2]};color:${x[3]}"` : ''}><b>Aa</b><small>${x[1]}</small></button>`).join('')}</div></div>
+    <div class="fmr-s fmr-mk"><span>🖍️ Mes passages</span><p>Sélectionne un passage dans la leçon : <b>B</b> le met en gras, une couleur le surligne. Ils restent, même sur tes autres appareils.</p>${f ? `<button type="button" class="x-btn sm" data-r="mk"${nm ? '' : ' disabled'}>🖍️ Mes passages de cette leçon (${nm})</button>` : ''}</div>
+    <div class="fmr-foot"><button type="button" class="x-link" data-r="reset">↺ Comme la page d’origine</button></div>`;
+  P.scrollTop = st;
+}
+function fmrPanelClick(e){
+  const b = e.target.closest('[data-r]'); if(!b || b.disabled) return;
+  const k = b.dataset.r, v = b.dataset.v, c = fmrCfg();
+  if(k === 'x'){ fmrPanelClose(); return; }
+  if(k === 'z'){ fmZoomStep(+v); fmrPanelPaint(); return; }
+  if(k === 'mk'){ const f = FM.frame && fmFind(FM.frame.l); if(f) fmrMarksSheet(f.c, f.l); return; }
+  if(k === 'reset') Object.assign(c, FMR_PRESETS.site.c);
+  else if(k === 'p'){ const P0 = FMR_PRESETS[v]; if(!P0) return; Object.assign(c, P0.c); }
+  else if(k === 'f') c.f = v;
+  else if(k === 'w') c.w = +v;
+  else if(k === 'bio') c.bio = +v;
+  else if(k === 'lh') c.lh = +v;
+  else if(k === 'sp') c.sp = +v;
+  else if(k === 'mw') c.mw = v;
+  else if(k === 'al') c.al = v;
+  else if(k === 'pap') c.pap = v;
+  else return;
+  if(c.pap){ if(FMR_PAPERS[c.pap].dark) c.pd = c.pap; else c.pl = c.pap; if(xDev('fm.dark', false)) xDevSet('fm.dark', false); }   // (un papier choisi : plus d'inversion des couleurs)
+  fmrSave(c); fmrApply(); fmrPanelPaint();
+}
+/* 🖍️ tes passages en gras ou surlignés : gardés avec la leçon (grand stockage, synchronisé) */
+function fmMkGet(lid){ const s = fmBlobGet(FM_MK, lid); if(!s) return []; const o = safeParse(s, null); return o && Array.isArray(o.m) ? o.m.filter(m => m && m.id && m.x) : []; }
+function fmMkPut(lid, arr){ arr = (arr || []).slice(-400); if(!arr.length){ fmBlobDel(FM_MK, lid); return true; } return fmBlobPut(FM_MK, lid, JSON.stringify({ v:1, m:arr })); }
+window.addEventListener('message', (e) => {
+  const d = e.data, F = FM.frame;
+  if(!d || typeof d !== 'object' || !F || !F.el || d.fm !== F.tok || e.source !== F.el.contentWindow) return;
+  if(d.t === 'mk' && d.m){
+    const m = { id:String(d.m.id || '').slice(0, 40), c:/^[ygbpB]$/.test(d.m.c) ? d.m.c : 'y', x:String(d.m.x || '').slice(0, 1500), pre:String(d.m.pre || '').slice(0, 60), suf:String(d.m.suf || '').slice(0, 60), t:Date.now() };
+    if(!m.id || !m.x) return;
+    const L = fmMkGet(F.l); L.push(m); fmMkPut(F.l, L);
+    fmToast(m.c === 'B' ? '𝐁 Passage mis en gras' : '🖍️ Passage surligné'); fmrPanelPaint();
+  }
+  else if(d.t === 'mkDel' && Array.isArray(d.ids)){ const ids = d.ids.map(String); fmMkPut(F.l, fmMkGet(F.l).filter(m => !ids.includes(m.id))); fmrPanelPaint(); }
+  else if(d.t === 'mkLost' && Array.isArray(d.ids)) F.lost = d.ids.map(String);
+  else if(d.t === 'mkLong') fmToast('✋ Passage trop long : sélectionne un peu moins de texte');
+});
+function fmrMarksSheet(c, l){
+  const L = fmMkGet(l.id), lost = (FM.frame && FM.frame.l === l.id && FM.frame.lost) || [];
+  xSheet(`<div class="fmr-ml"><h3>🖍️ Mes passages</h3><p class="x-p">${fmEsc(l.t)}</p>
+    ${L.length ? `<ol class="fmr-ml-l">${L.map(m => `<li data-id="${tbAttr(m.id)}"><button type="button" class="fmr-ml-go" data-mk="go"><i class="${m.c === 'B' ? 'b' : ''}"${m.c === 'B' ? '' : ` style="background:${FMR_MKC[m.c] ? FMR_MKC[m.c][1] : '#FACC15'}"`}>${m.c === 'B' ? 'B' : ''}</i><span>${fmEsc(m.x.slice(0, 240))}${m.x.length > 240 ? '…' : ''}${lost.includes(m.id) ? '<small>⚠️ plus trouvé dans la page (elle a changé)</small>' : ''}</span></button><button type="button" class="x-mini" data-mk="rm" aria-label="Retirer ce passage">✕</button></li>`).join('')}</ol>
+      <button type="button" class="x-link fmr-ml-all" data-mk="all">🗑️ Tout retirer</button>` : '<p class="x-p">Pas encore de passage : sélectionne une phrase dans la leçon, puis <b>B</b> ou une couleur.</p>'}</div>`, (sh) => {
+    sh.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-mk]'); if(!b) return;
+      const li = b.closest('li'), id = li && li.dataset.id;
+      if(b.dataset.mk === 'go' && id){ xSheetClose(); fmrPanelClose(); setTimeout(() => fmFramePost({ t:'mkGo', id }), 260); }
+      else if(b.dataset.mk === 'rm' && id){ fmMkPut(l.id, fmMkGet(l.id).filter(m => m.id !== id)); fmFramePost({ t:'mkRm', id }); li.remove(); fmrPanelPaint(); fmToast('✕ Passage retiré'); }
+      else if(b.dataset.mk === 'all'){ if(!confirm('Retirer tous tes passages en gras et surlignés de cette leçon ?')) return; fmMkGet(l.id).forEach(m => fmFramePost({ t:'mkRm', id:m.id })); fmMkPut(l.id, []); xSheetClose(); fmrPanelPaint(); fmToast('🗑️ Passages retirés'); }
+    });
+  });
+}
+/* 📍 la leçon rouvre là où tu t'étais arrêté ; le fin trait en haut montre où tu en es */
+var FMR_POS = { t:0 };
+function fmrPosNow(){
+  const F = FM.frame, bar = document.getElementById('fmrProg');
+  if(!F || !F.el || !F.el.isConnected) return;
+  const B = F.el.getBoundingClientRect(), H = B.height; if(H < 50) return;
+  const r = Math.max(0, Math.min(1, (window.innerHeight * 0.35 - B.top) / H));
+  if(bar){ const i = bar.firstElementChild; if(i) i.style.width = (r * 100).toFixed(1) + '%'; bar.hidden = B.bottom < 0 || B.top > window.innerHeight * 0.6; }
+  if(!F.hs || !F.resumeDone) return;
+  const M = xDev('fm.pos', null) || {}, v = Math.round(r * 100) / 100, old = M[F.l];
+  if(v < 0.04 || v > 0.97){ if(old == null) return; delete M[F.l]; }
+  else { if(old === v) return; delete M[F.l]; M[F.l] = v; }
+  const ks = Object.keys(M); if(ks.length > 120) ks.slice(0, ks.length - 120).forEach(k => { delete M[k]; });
+  xDevSet('fm.pos', Object.keys(M).length ? M : null);
+}
+window.addEventListener('scroll', () => { if(FMR_POS.t) return; FMR_POS.t = setTimeout(() => { FMR_POS.t = 0; try{ fmrPosNow(); }catch(e){} }, 200); }, { passive:true });
+function fmrPosRestore(F){
+  if(!F || F.resumeDone) return;
+  const root = (F.el && F.el.closest('#fmRoot')) || document.getElementById('fmRoot');   // (une seule fois par ouverture : pas quand la page se recharge, ✂️ etc.)
+  if(root){ if(root.__fmrRes === F.l){ F.resumeDone = 1; return; } root.__fmrRes = F.l; }
+  const r = (xDev('fm.pos', null) || {})[F.l];
+  if(!(r > 0.04 && r < 0.97)){ F.resumeDone = 1; return; }
+  setTimeout(() => {
+    if(FM.frame !== F || !F.el || !F.el.isConnected) return;
+    const B = F.el.getBoundingClientRect();
+    window.scrollTo({ top:Math.max(0, window.scrollY + B.top + r * B.height - window.innerHeight * 0.35), behavior:'smooth' });
+    F.resumeDone = 1;
+    fmToast('📍 Tu reprends là où tu t’étais arrêté');
+  }, 450);
+}
+
 window.addEventListener('scroll', () => { if(FM.pill) fmPillHide(); }, { passive:true });
 
 /* ---------- ✏️ le quiz d'une leçon : ses questions ---------- */
@@ -74515,6 +75037,8 @@ function fmLessonMenu(c, l){
   const at = F.h.ls.findIndex(x => x.id === l.id), onLesson = !!document.querySelector('.fm-lesson');
   fmMenu(l.t, F.h.t, [
     { id:'qz', ic:'📝', t:l.nq ? `Les questions du quiz (${l.nq})` : 'Ajouter des questions', main:true },
+    onLesson ? { id:'aa', ic:'🅰️', t:'Ma lecture', s:'La police, le gras, l’interligne, le papier…' } : null,
+    onLesson ? { id:'mk', ic:'🖍️', t:`Mes passages en gras ou surlignés (${fmMkGet(l.id).length})` } : null,
     { id:'ren', ic:'✏️', t:'Renommer' },
     { id:'rep', ic:'🔁', t:'Remplacer le fichier', s:'Une nouvelle version de la page (le quiz reste)' },
     !onLesson ? { id:'up', ic:'↑', t:'Monter', off:at <= 0 } : null,
@@ -74525,6 +75049,8 @@ function fmLessonMenu(c, l){
   ], (a) => {
     const C = fmCat(c.id), G = fmFind(l.id); if(!C || !G) return;
     if(a === 'qz') renderFmQuizEdit(C.id, l.id);
+    else if(a === 'aa') fmrPanel();
+    else if(a === 'mk') fmrMarksSheet(C, G.l);
     else if(a === 'ren') fmAsk('Renommer la leçon', 'Le titre', G.l.t, (v) => { G.l.t = v.slice(0, 140); G.l.upd = fmNow(); fmSave(G.c); onLesson ? renderFmLesson(C.id, l.id) : renderFmCat(C.id); });
     else if(a === 'rep') fmReplace(C, G.l);
     else if(a === 'up' || a === 'dn'){ const L = G.h.ls, i = G.li, j = a === 'up' ? i - 1 : i + 1; if(j < 0 || j >= L.length) return; [L[i], L[j]] = [L[j], L[i]]; L[i].upd = L[j].upd = fmNow(); fmSave(G.c); renderFmCat(C.id); }
@@ -74628,8 +75154,9 @@ function fmWire(root){
       case 'playerr': if(c) renderFmQuiz('e|' + c.id); break;
       case 'qedit': if(f) renderFmQuizEdit(f.c.id, lid); break;
       case 'qai': if(f) fmQAi(f.c.id, lid); break;
-      case 'zi': case 'zo': { const F = FM.frame, z = fmZoom(), i = FM_ZOOMS.indexOf(z), n = FM_ZOOMS[Math.max(0, Math.min(FM_ZOOMS.length - 1, i + (a === 'zi' ? 1 : -1)))]; xDevSet('fm.zoom', n); if(F && F.el){ F.z = n; fmFrameFit(); } fmToast('🔎 ' + Math.round(n * 100) + ' %'); break; }
-      case 'dark': { const on = !xDev('fm.dark', false); xDevSet('fm.dark', on); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); fmFramePost({ t:'dark', on }); break; }
+      case 'zi': case 'zo': { const n = fmZoomStep(a === 'zi' ? 1 : -1); fmToast('🔎 ' + Math.round(n * 100) + ' %'); fmrPanelPaint(); break; }
+      case 'dark': fmrToggleDark(); break;
+      case 'aa': fmrPanel(); break;
       case 'tap': { const on = !xDev('fm.tap', true); xDevSet('fm.tap', on); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); fmFramePost({ t:'tap', on }); if(!on && WT.el) wtClose(); fmToast(on ? '👆 Touche un mot : son sens et l’arabe' : '👆 Mots touchables coupés (pour les leçons interactives)'); break; }
       case 'totab': if(f) fmToTablette(f); break;
       case 'reload': if(f) fmLoadFrame(f.c, f.l); break;
